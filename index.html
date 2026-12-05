@@ -40,9 +40,13 @@ SE MEXER EM ALGO NUM MODO, PERGUNTE: "e no outro modo, fica certo?"
 (function(){
   function aberto(){var o=document.getElementById('modalConfiguracoesApp');return !!o&&o.classList.contains('active');}
   function dentro(t){return !!(t&&t.closest&&t.closest('.settings-gear-window'));}
+  function naCamadaConfig(t){return !!(t&&t.closest&&t.closest('#modalConfiguracoesApp'));}
   function bloquear(e){
     if(!aberto())return;
-    if(!dentro(e.target)&&e.cancelable)e.preventDefault();
+    var t=e.target;
+    /* Popups que abrem POR CIMA das Configurações (ex.: Carregar dados, avisos) funcionam normalmente. */
+    if(!naCamadaConfig(t))return;
+    if(!dentro(t)&&e.cancelable)e.preventDefault();
     e.stopImmediatePropagation();
   }
   ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel','mousedown','mouseup'].forEach(function(n){
