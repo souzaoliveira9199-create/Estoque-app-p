@@ -1,7 +1,55 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+<!--
+=====================================================================
+⚠️ ATENÇÃO: ESTE ARQUIVO É UNIFICADO (TABLET + CELULAR) ⚠️
+=====================================================================
+É UM ÚNICO index.html. O modo é escolhido em Configurações (📱 Celular / 📟 Tablet)
+e fica salvo no aparelho (localStorage "estoq_modo"). A lógica (JS) é a mesma nos dois;
+o que muda entre os modos é principalmente o VISUAL e alguns detalhes pontuais.
+
+REGRA: a cada modificação (principalmente visual: botões, modais, listas, telas novas),
+CONFIRA E AJUSTE OS DOIS MODOS. Não termine a alteração sem testar tablet E celular.
+
+COMO ACHAR TUDO O QUE É DIFERENTE ENTRE OS MODOS (pesquise no arquivo):
+  - "is-tablet"                 -> CSS que só vale no tablet (classe no body)
+  - data-modo="celular"         -> CSS que só vale no celular (atributo no html)
+  - data-modo="tablet"          -> CSS que só vale no tablet (atributo no html)
+  - __ESTOQ_MODO                -> JS que se comporta diferente por modo
+
+BLOCOS PRINCIPAIS (pelo id):
+  - estoq-modo                  -> lê o modo salvo (padrão: tablet)
+  - estoq-viewport-celular      -> celular em retrato: trava o layout em 412px
+  - estoq-modo-css              -> botão 🌐 buscar imagem: só aparece no tablet
+  - estoq-modo-ui               -> botões de trocar de modo nas Configurações
+  - estoq-tablet-adaptacao      -> CSS do tablet (larguras, modais, grade do histórico)
+  - estoq-tablet-script         -> zoom do tablet (html.style.zoom) e classe is-tablet
+  - estoq-celular-ajuste        -> CSS do celular (botões, modais, histórico em 2 colunas)
+  - estoq-celular-popup-inicio  -> CSS do celular (popup e tela inicial)
+  Diferenças em JS: conferência por loja (rk.cm), início/home (cssHome) e
+  "frase do dia" (só aparece no tablet).
+
+SE MEXER EM ALGO NUM MODO, PERGUNTE: "e no outro modo, fica certo?"
+=====================================================================
+-->
 <head><style id="zaappk-immersive-base">html, body { margin: 0; padding: 0; min-height: 100dvh; box-sizing: border-box; }</style>
 <script id="sem-gestos-puxar">/* Desativa os gestos de puxar: para baixo (Estoque Geral) e para cima (Conferências). Os scripts originais continuam no arquivo, mas saem sem registrar nada. */window.__estoqPullV2=true;window.__estoqGestoSubirConferenciasV2=true;</script>
+<script id="estoq-config-trava">
+/* Enquanto as Configurações estiverem abertas: toques fora da janela e gestos (deslizar de lado, puxar, etc.)
+   são bloqueados. Dentro da janela a rolagem e os botões funcionam normalmente. Fecha só pelo ✕. */
+(function(){
+  function aberto(){var o=document.getElementById('modalConfiguracoesApp');return !!o&&o.classList.contains('active');}
+  function dentro(t){return !!(t&&t.closest&&t.closest('.settings-gear-window'));}
+  function bloquear(e){
+    if(!aberto())return;
+    if(!dentro(e.target)&&e.cancelable)e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel','mousedown','mouseup'].forEach(function(n){
+    window.addEventListener(n,bloquear,{capture:true,passive:false});
+  });
+})();
+</script>
 <script id="estoq-salvar-arquivo">
 /* Salvar/compartilhar arquivo gerado no app (PDF, JSON, TXT, imagem).
    Alguns empacotadores de APK (ex.: Zaap) tentam baixar blob:/data: pelo DownloadManager e dão
@@ -6757,6 +6805,7 @@ try {
         </div>
 
         <div class="settings-gear-window" onclick="event.stopPropagation()">
+            <button type="button" class="settings-gear-close" onclick="fecharConfiguracoesApp()" aria-label="Fechar">✕</button>
             <div class="settings-gear-title">Configurações</div>
             <div class="settings-gear-section">
                 <div class="settings-gear-label">Tema</div>
@@ -11118,7 +11167,8 @@ function fecharConfiguracoesApp() {
 }
 
 function fecharConfiguracoesFora(event) {
-    if (event.target && event.target.id === 'modalConfiguracoesApp') fecharConfiguracoesApp();
+    // Toque fora travado: Configurações só fecha pelo botão ✕ (ou ao escolher uma opção que a fecha).
+    if (event) { event.stopPropagation(); }
 }
 
 function selecionarTemaConfig(theme) {
@@ -29968,6 +30018,7 @@ html[data-modo="celular"] body #screenSetup #inicio3>.i3-card{margin-top:0 !impo
 .dist-btn-redondo.ativo,.item-card .dist-btn-redondo.ativo{border:0 !important;box-shadow:none !important;transform:none !important;animation:none !important;background:rgba(194,65,12,.28) !important;}
 </style>
 <style id="estoq-modo-css">
+/* ⚠️ DIFERENÇA ENTRE MODOS: aqui é regra do TABLET. Ao mudar, confira o CELULAR também. */
 /* modo tablet: botão 🌐 (buscar imagem) volta a aparecer no card; no celular fica só nos editores/notas */
 html[data-modo="tablet"] body.is-tablet .btn-busca-imagem-card{display:inline-flex !important;align-items:center;justify-content:center;}
 </style>
@@ -31159,6 +31210,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.addEventListener('visibilitychange',atualizar);
 })();
 </script>
+<style id="estoq-config-fechar">
+.settings-gear-window .settings-gear-close{position:sticky;top:0;float:right;z-index:3;width:34px;height:34px;margin:-2px 0 0 8px;padding:0;border-radius:50%;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-size:1rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.settings-gear-window .settings-gear-close:active{transform:scale(.92);}
+</style>
 </body>
 </html>
 
@@ -31748,6 +31803,7 @@ body.pv-abrindo .pronto-nav{pointer-events:none;animation:pvNavSome .17s ease-in
 </style>
 
 <style id="estoq-tablet-adaptacao">
+/* ⚠️ BLOCO SÓ DO TABLET. Se mudar uma tela/modal/botão, veja o equivalente no CELULAR (estoq-celular-ajuste e estoq-celular-popup-inicio). */
 /* ===== EstoQ: adaptação para tablet (Galaxy Tab S10+) ===== */
 body.is-tablet #nav3 .n3-track{width:min(92%,380px);}
 body.is-tablet.tablet-paisagem #nav3 .n3-track{width:min(92%,460px);}
@@ -31770,6 +31826,7 @@ body.is-tablet .btn-busca-imagem-card{display:none !important;}
 .nota-busca-imagem-corpo{display:inline-flex !important;}
 </style>
 <script id="estoq-tablet-script">
+/* ⚠️ Zoom/layout do TABLET. O celular usa outra regra (estoq-viewport-celular). Ao mexer aqui, teste os dois modos. */
 (function(){
   /* Largura "de projeto" do layout (px). Menor número = tudo maior na tela. */
   var LARGURA_RETRATO = 640, LARGURA_PAISAGEM = 960;
@@ -33081,6 +33138,7 @@ body.dark-mode #nav3 .n3-pill{
 </style>
 
 <style id="estoq-celular-ajuste">
+/* ⚠️ BLOCO SÓ DO CELULAR. Se mudar uma tela/modal/botão, veja o equivalente no TABLET (estoq-tablet-adaptacao). */
 @media (max-width:600px){html[data-modo="celular"],html[data-modo="celular"] body{max-width:100%;overflow-x:hidden;}
 html[data-modo="celular"] button,html[data-modo="celular"] .btn,html[data-modo="celular"] [role="button"]{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;}
 html[data-modo="celular"] [class*="acoes"],html[data-modo="celular"] [class*="actions"],html[data-modo="celular"] [class*="botoes"],html[data-modo="celular"] [class*="btn-row"],html[data-modo="celular"] [class*="btn-group"],html[data-modo="celular"] [class*="toolbar"]{flex-wrap:wrap;min-width:0;}
@@ -33102,6 +33160,7 @@ html[data-modo="celular"] .modal-content{padding-left:12px;padding-right:12px;}
 </style>
 
 <style id="estoq-celular-popup-inicio">
+/* ⚠️ BLOCO SÓ DO CELULAR. Confira também o TABLET (estoq-tablet-adaptacao). */
 #rkCM.rk-cmw{position:fixed;inset:0;z-index:99992;display:flex;align-items:center;justify-content:center;padding:22px 18px;box-sizing:border-box;background:rgba(0,0,0,.5)}
 #rkCM .rk-cmb{width:100%;max-width:380px;max-height:calc(68dvh / var(--tz,1));display:flex;flex-direction:column;background:var(--card-bg);color:var(--text-color);border:1px solid var(--input-border);border-radius:22px;overflow:hidden;animation:rkAbre .2s ease}
 #rkCM .rk-cmh{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px}
