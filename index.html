@@ -26,8 +26,8 @@ BLOCOS PRINCIPAIS (pelo id):
   - estoq-tablet-script         -> zoom do tablet (html.style.zoom) e classe is-tablet
   - estoq-celular-ajuste        -> CSS do celular (botões, modais, histórico em 2 colunas)
   - estoq-celular-popup-inicio  -> CSS do celular (popup e tela inicial)
-  Diferenças em JS: conferência por loja (rk.cm), início/home (cssHome) e
-  "frase do dia" (só aparece no tablet).
+  Diferenças em JS: conferência por loja (rk.cm) e início/home (cssHome).
+  (A "frase do dia" do tablet foi removida: tablet e celular agora iguais nesse ponto.)
 
 SE MEXER EM ALGO NUM MODO, PERGUNTE: "e no outro modo, fica certo?"
 =====================================================================
@@ -32946,7 +32946,7 @@ function injetar(){
   var divs=Object.keys(d.div).map(function(k){return d.div[k];}).sort(function(a,b){return b.v-a.v;}).slice(0,5);
   var dia=new Date().getDay();
   var h='';
-  if(window.__ESTOQ_MODO!=='celular')h+='<div class="an-x i3-card an-frase">'+esc(fr)+'<small>FRASE DO DIA</small></div>';
+  /* Frase do dia removida (tablet e celular agora iguais nesse ponto). */
   h+='<div class="an-x an-2 an-kpis"><div class="i3-card"><div class="i3-lab">ITENS CONFERIDOS</div><div class="an-big">'+fmt(conf)+'</div><div class="an-sm">'+d.regs+(d.regs===1?' conferência no mês':' conferências no mês')+'</div><div class="an-pb"><i style="width:'+(conf?100:0)+'%"></i></div></div>'+
      '<div class="i3-card"><div class="i3-lab">TAXA DE ACERTO</div><div class="an-big">'+acerto+'%</div><div class="an-sm">'+(conf?(d.falta+d.sobra)+' divergências em '+fmt(conf)+' itens':'Sem conferências no mês')+'</div><div class="an-pb"><i style="width:'+acerto+'%;background:#2ee59d"></i></div></div></div>';
   h+='<div class="an-x an-2 an-charts"><div class="i3-card"><div class="i3-lab" style="margin-bottom:8px">DIVERGÊNCIAS POR LOJA</div>'+(lojas.length?barras(lojas.map(function(x){return x.v;}),lojas.map(function(x){return x.k.slice(0,6);}),0):'<div class="i3-vazio">Sem divergências no mês.</div>')+'</div>'+
