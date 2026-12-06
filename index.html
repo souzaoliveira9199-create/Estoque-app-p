@@ -13149,6 +13149,9 @@ async function abrirExploradorPlanilha(inputId = 'fileInput') {
 }
 
 function selecionarGrupoParaConferencia(grupoId) {
+    // Pasta da conferência que está em andamento (ex.: CD Central). Na conferência específica / de diferenças
+    // a pasta escolhida é só a DESTINO da nova conferência e não pode trocar a pasta da conferência de origem.
+    const _grupoAnteriorEmAndamento = grupoConferenciaAtual;
     grupoConferenciaAtual = grupoId || null;
     localStorage.setItem('estoque_grupo_atual', grupoConferenciaAtual || '');
     const grupoEscolhidoObj = obterGrupos().find(g => g.id === grupoConferenciaAtual);
@@ -13169,12 +13172,15 @@ function selecionarGrupoParaConferencia(grupoId) {
         if (typeof especificaAplicarPastaSelecionada === 'function') {
             especificaAplicarPastaSelecionada(nomeGrupoEscolhido);
         }
+        // a pasta escolhida fica só no estado da conferência específica; a de origem continua onde estava
+        try { grupoConferenciaAtual = _grupoAnteriorEmAndamento || null; localStorage.setItem('estoque_grupo_atual', grupoConferenciaAtual || ''); } catch (_) {}
         return;
     }
     if (grupoModalAlvoInput === '__provedor_pasta__') {
         if (typeof provedorAplicarPastaSelecionada === 'function') {
             provedorAplicarPastaSelecionada(nomeGrupoEscolhido);
         }
+        try { grupoConferenciaAtual = _grupoAnteriorEmAndamento || null; localStorage.setItem('estoque_grupo_atual', grupoConferenciaAtual || ''); } catch (_) {}
         return;
     }
     if (grupoModalAlvoInput === '__compartilhada_pasta__') {
@@ -27189,7 +27195,7 @@ body.dark-mode #estoq-pull-hint{background:rgba(24,34,54,.8);color:#cfe6ff;borde
     var home=document.getElementById('screenSetup');
     return !!home && !home.classList.contains('hidden') &&
       !document.body.classList.contains('modal-bloqueado') &&
-      !document.querySelector('.modal-overlay.active, .settings-gear-overlay.active, #popupCarregarDadosConferencia.aberto');
+      !document.querySelector('.modal-overlay.active, .settings-gear-overlay.active, #rkOverlay.on, #popupCarregarDadosConferencia.aberto');
   }
   function topoDaBarra(){
     var n=document.getElementById('prontoNav');
@@ -27370,7 +27376,7 @@ body.dark-mode #pvb{background:rgba(74,80,94,.85);box-shadow:0 2px 10px rgba(0,0
   function ehInicio(v){ return !v||v==='screenSetup'||v==='screenWelcome'; }
   function livre(){
     return !document.body.classList.contains('modal-bloqueado') &&
-      !document.querySelector('.modal-overlay.active, .settings-gear-overlay.active, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto');
+      !document.querySelector('.modal-overlay.active, .settings-gear-overlay.active, #rkOverlay.on, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto');
   }
   function vib(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(_){} }
   function yBolha(y){ var H=window.innerHeight; return Math.max(70,Math.min(H-70,y)); }
@@ -27921,7 +27927,7 @@ body.espec-popup-prov #modalConferenciaProvedor,body.espec-popup-prov #modalAjud
   document.getElementById('screenHub').addEventListener('click',function(e){ var b=e.target.closest('[data-hub]'); if(!b) return; if(b.dataset.hub==='vendidos'){ if(typeof window.__rkAbrir==='function') window.__rkAbrir(); return; } hub(AC[b.dataset.hub]); });
   // deslizar de lado troca de aba (ignora bordas, campos, rolagens horizontais e janelas abertas)
   var sx=0,sy=0,st=0,ok=false;
-  function modalAberto(){ return !!document.querySelector('.modal-overlay.active,.modal-overlay.show,.settings-gear-overlay.active,#popupCarregarDadosConferencia.aberto'); }
+  function modalAberto(){ return !!document.querySelector('.modal-overlay.active,.modal-overlay.show,.settings-gear-overlay.active,#rkOverlay.on,#popupCarregarDadosConferencia.aberto'); }
   document.addEventListener('touchstart',function(e){
     ok=false; if(e.touches.length!==1||!barra()||modalAberto()) return;
     var t=e.touches[0]; if(t.clientX<28||t.clientX>innerWidth-28) return;
@@ -32041,6 +32047,7 @@ function criarOverlay(){
   function vibr(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(_){}}
   function escB(){if(!bolha)return;bolha.classList.add('solta');bolha.style.setProperty('--b','0');bolha.style.opacity='0';bolha.classList.remove('armado');}
   overlay.addEventListener('touchstart',function(e){
+    e.stopPropagation();
     sw=null;
     if(!aberto||e.touches.length!==1||(modal&&modal.classList.contains('on')))return;
     var t=e.touches[0];
@@ -32052,6 +32059,7 @@ function criarOverlay(){
     sw={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0,lado:'e',arm:false};
   },{passive:true});
   overlay.addEventListener('touchmove',function(e){
+    e.stopPropagation();
     if(!sw)return;
     var t=e.touches[0],mx=t.clientX-sw.x,my=t.clientY-sw.y;
     if(!sw.on){
@@ -32071,10 +32079,10 @@ function criarOverlay(){
     var vel=s.dx/Math.max(1,Date.now()-s.t);
     var vai=!cancelar&&(s.dx>=70||(s.dx>=28&&vel>.55));
     escB();
-    if(vai)fecharTudo();
+    if(vai)passoVoltar();
   }
-  overlay.addEventListener('touchend',function(){fimSw(false);},{passive:true});
-  overlay.addEventListener('touchcancel',function(){fimSw(true);},{passive:true});
+  overlay.addEventListener('touchend',function(e){e.stopPropagation();fimSw(false);},{passive:true});
+  overlay.addEventListener('touchcancel',function(e){e.stopPropagation();fimSw(true);},{passive:true});
   modal.addEventListener('input',function(e){if(e.target&&e.target.id==='rkQ'){rk.q=e.target.value;atualizarBusca();}});
   modal.addEventListener('click',function(e){
     if(e.target===modal){fecharModal();return;}
@@ -32466,9 +32474,26 @@ function abrirProduto(cod,nome){
 }
 function abrir(){if(!KV.pronto()){KV.quando(abrir);return;}criarOverlay();garantirCss();rk.tela='home';rk.loja=null;rk.cats={};rk.mr=null;rk.ig=null;overlay.style.transition='';overlay.style.transform='';overlay.style.opacity='';overlay.style.background=corFundo();render();aberto=true;void overlay.offsetWidth;overlay.classList.add('on');}
 function fecharTudo(){cmFechar();aberto=false;if(overlay)overlay.classList.remove('on');fecharModal();}
-function voltar(){fecharTudo();}
+/* Voltar (gesto, botão do Android): desfaz UM nível por vez, de cima para baixo:
+   categoria em popup, janela de produto, janela de busca, resumo/categoria aberta, loja expandida e, só no fim, fecha o Mais vendidos. */
+function passoVoltar(){
+  if(rk.cm){cmFechar();return true;}
+  if(modal&&modal.classList.contains('on')){fecharModal();return true;}
+  if(JP&&JP.open&&!JP.min){JP.open=false;janAplicar(JP);return true;}
+  if(JB&&JB.open&&!JB.min){JB.open=false;janAplicar(JB);return true;}
+  if(aberto){
+    if(rk.resCat){rk.resCat=null;render();return true;}
+    if(rk.resLoja){rk.resLoja=null;rk.resCat=null;render();return true;}
+    var ck=Object.keys(rk.cats||{}).filter(function(k){return rk.cats[k]!==undefined;});
+    if(ck.length){delete rk.cats[ck[ck.length-1]];render();return true;}
+    if(rk.loja){rk.loja=null;rk.busca='';render();return true;}
+    fecharTudo();return true;
+  }
+  return false;
+}
+function voltar(){passoVoltar();}
 window.__rkAbrir=abrir;
-window.__rkVoltar=function(){if(rk.cm){cmFechar();return true;}if(modal&&modal.classList.contains('on')){fecharModal();return true;}if(aberto){fecharTudo();return true;}return false;};
+window.__rkVoltar=function(){return passoVoltar();};
 /* Toca na loja: expande a lista logo abaixo; toca de novo: fecha. */
 function abrirLoja(id){var l=lojaPorId(id);if(!l)return;if(rk.loja&&rk.loja.id===id){rk.loja=null;}else{rk.loja=l;rk.qtd=TAM;}rk.busca='';render();}
 var CATS={MOTO:'Motos',CUACICLON:'Motos',CASCO:'Cascos',SOPORTE:'Soportes',AIRE:'Aires',LAV:'Lavarropas',CEL:'Celulares',CELL:'Celulares',HEL:'Heladeras',CONG:'Freezers',SILLA:'Sillas',TV:'TVs',BICI:'Bicicletas',COL:'Colchones',COLCHON:'Colchones',COC:'Cocinas',COCINA:'Cocinas',ROP:'Roperos',ROPERO:'Roperos',LIC:'Licuadoras',NB:'Notebooks',SECARROPA:'Secarropas',SECARROPAS:'Secarropas',CENTRIFUGA:'Centrífugas',SOFA:'Sofás',HORNO:'Hornos',VENTILADOR:'Ventiladores',MICROONDAS:'Microondas',AIRFRYER:'Airfryers',KIT:'Kits',BASE:'Bases',ALMOHADA:'Almohadas'};
