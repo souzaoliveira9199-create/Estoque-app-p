@@ -33,6 +33,69 @@ SE MEXER EM ALGO NUM MODO, PERGUNTE: "e no outro modo, fica certo?"
 =====================================================================
 -->
 <head><style id="zaappk-immersive-base">html, body { margin: 0; padding: 0; min-height: 100dvh; box-sizing: border-box; }</style>
+<script id="busca-inteligente-js">
+/* Busca inteligente única do EstoQ: sem acento/maiúscula, traços opcionais (LC193 = LC-193),
+   palavras em qualquer ordem (Plus 4 = 4 PLUS), palavra parcial (col = colchão) e
+   ordenação do resultado do mais parecido com o digitado para o menos. */
+(function(){
+  function norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+  function alnum(s){ return s.replace(/[^a-z0-9]/g,''); }
+  function preparar(termo){
+    if(termo && typeof termo==='object' && termo.toks) return termo;
+    var n=norm(termo).trim();
+    var toks=n.split(/[^a-z0-9]+/).filter(Boolean);
+    return {n:n,toks:toks,comp:toks.join(''),vazio:!toks.length};
+  }
+  function tokOk(tok,tn,tc){ return tn.indexOf(tok)>=0 || (tok.length>=3 && tc.indexOf(tok)>=0); }
+  function casa(texto,p){
+    var tn=norm(texto), tc=alnum(tn);
+    for(var i=0;i<p.toks.length;i++){ if(!tokOk(p.toks[i],tn,tc)) return false; }
+    return true;
+  }
+  function corresponde(texto,termo){ var p=preparar(termo); if(p.vazio) return true; return casa(texto,p); }
+  /* -1 = não corresponde; quanto maior, mais parecido com o digitado */
+  function pontuar(campos,termo){
+    var p=preparar(termo); if(p.vazio) return 0;
+    if(!Array.isArray(campos)) campos=[campos];
+    var fs=[], junto='';
+    for(var i=0;i<campos.length;i++){ var f=norm(campos[i]); fs.push(f); junto+=' '+f; }
+    if(!casa(junto,p)) return -1;
+    var melhor=300;
+    for(var j=0;j<fs.length;j++){
+      var fn=fs[j]; if(!fn) continue;
+      var fc=alnum(fn), s=0, pos=fc.indexOf(p.comp);
+      if(fc===p.comp) s=1000;
+      else if(pos===0) s=900;
+      else if(pos>0) s=800;
+      else if(casa(fn,p)){
+        var ws=fn.split(/[^a-z0-9]+/).filter(Boolean), ult=-1, ordem=true, ini=true;
+        for(var k=0;k<p.toks.length;k++){
+          var t=p.toks[k], at=-1;
+          for(var w=0;w<ws.length;w++){ if(ws[w].indexOf(t)===0){ at=w; break; } }
+          if(at<0){ ini=false; break; }
+          if(at<=ult) ordem=false;
+          ult=at;
+        }
+        s=ini?(ordem?730:700):500;
+      }
+      if(s){ s-=j*2; if(s>melhor) melhor=s; }
+    }
+    return melhor-Math.min(99,junto.length)/1000;
+  }
+  function filtrar(arr,termo,getCampos){
+    var p=preparar(termo);
+    if(p.vazio) return arr.slice();
+    var out=[];
+    for(var i=0;i<arr.length;i++){
+      var sc=pontuar(getCampos(arr[i]),p);
+      if(sc>=0) out.push({x:arr[i],s:sc,i:i});
+    }
+    out.sort(function(a,b){ return (b.s-a.s)||(a.i-b.i); });
+    return out.map(function(o){ return o.x; });
+  }
+  window.EstoqBusca={norm:norm,preparar:preparar,corresponde:corresponde,pontuar:pontuar,filtrar:filtrar};
+})();
+</script>
 <script id="sem-gestos-puxar">/* Desativa os gestos de puxar: para baixo (Estoque Geral) e para cima (Conferências). Os scripts originais continuam no arquivo, mas saem sem registrar nada. */window.__estoqPullV2=true;window.__estoqGestoSubirConferenciasV2=true;</script>
 <script id="estoq-config-trava">
 /* Enquanto as Configurações estiverem abertas: toques fora da janela e gestos (deslizar de lado, puxar, etc.)
@@ -7611,7 +7674,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
             lista.innerHTML='<div class="notas-busca-vazia">Digite o código, nome ou referência para pesquisar o item.</div>';
             return;
         }
-        const itens=catalogoNotas.filter(i=>normalizar(`${i.cod} ${i.ref} ${i.nome}`).includes(busca));
+        const itens=window.EstoqBusca.filtrar(catalogoNotas,busca,i=>[i.ref,i.cod,i.nome]);
         if(!itens.length){lista.innerHTML='<div class="notas-vazio">Nenhum item encontrado.</div>';return;}
         lista.innerHTML=itens.map(i=>{const existe=!!notaParaCatalogo(i.key);return `<button type="button" class="nota-seletor-item" onclick="selecionarItemParaNota('${String(i.key).replace(/'/g,"\\'")}')"><span class="nota-seletor-icone">${existe?'📝':'📦'}</span><span class="nota-seletor-info"><span class="nota-seletor-nome">${escapar(i.nome)}</span><span class="nota-seletor-meta">COD: ${escapar(i.cod)}${i.ref?' · REF: '+escapar(i.ref):''} · Sis: ${i.sis}</span></span><span>›</span></button>`;}).join('');
     };
@@ -8784,17 +8847,7 @@ function sincronizarFisicoManualComMoveis(movel) {
 // Busca flexível: palavras em qualquer ordem e traços/pontuação opcionais
 // (LC193 acha LC-193; "Plus 4" acha "4 PLUS").
 function buscaTextoCorresponde(textoNormalizado, termoNormalizado) {
-    const texto = String(textoNormalizado || '');
-    const termo = String(termoNormalizado || '').trim();
-    if (!termo) return true;
-    if (texto.includes(termo)) return true;
-    const compacto = texto.replace(/[^a-z0-9]/g, '');
-    return termo.split(/\s+/).every(tok => {
-        if (!tok) return true;
-        if (texto.includes(tok)) return true;
-        const c = tok.replace(/[^a-z0-9]/g, '');
-        return !c || compacto.includes(c);
-    });
+    return window.EstoqBusca.corresponde(textoNormalizado, termoNormalizado);
 }
 function removerAcentos(str) {
     if (!str) return '';
@@ -9747,7 +9800,7 @@ function renderizarFabricantesEspecifica() {
         return;
     }
     const q = removerAcentos((document.getElementById('especFabBusca') || {}).value || '').toLowerCase().trim();
-    const itens = especFabLista.filter(f => !q || f.chave.includes(q) || f.catsLista.some(c => c.chave.includes(q)));
+    const itens = !q ? especFabLista.slice() : window.EstoqBusca.filtrar(especFabLista, q, f => [f.chave].concat(f.catsLista.map(c => c.chave)));
     const topo = box.scrollTop;
     if (!itens.length) {
         box.innerHTML = '<div class="no-results">Nenhum fabricante encontrado.</div>';
@@ -9757,7 +9810,7 @@ function renderizarFabricantesEspecifica() {
     box.innerHTML = itens.map(f => {
         const inteiro = especFabSelecao.has(f.chave);
         const algumaCat = !inteiro && f.catsLista.some(c => especFabCatSelecao.has(f.chave + '||' + c.chave));
-        const aberto = especFabAbertos.has(f.chave) || (q && f.catsLista.some(c => c.chave.includes(q)) && !f.chave.includes(q));
+        const aberto = especFabAbertos.has(f.chave) || (q && f.catsLista.some(c => window.EstoqBusca.corresponde(c.chave, q)) && !window.EstoqBusca.corresponde(f.chave, q));
         let cats = '';
         if (aberto) {
             cats = '<div class="espec-fab-cats">' + f.catsLista.map(c => {
@@ -9867,12 +9920,9 @@ function renderListaEspecifica(reset = true) {
     if (reset) {
         container.innerHTML = '';
         especRenderOffset = 0;
-        especRenderFiltrados = especItensTodos.filter(item => {
-            if (especItemRemovido(item)) return false;
-            if (!search) return true;
-            const textoBusca = removerAcentos(`${item.cod || ''} ${item.nome || ''} ${item.ref || ''}`).toLowerCase();
-            return buscaTextoCorresponde(textoBusca, search);
-        });
+        especRenderFiltrados = window.EstoqBusca.filtrar(
+            especItensTodos.filter(item => !especItemRemovido(item)),
+            search, item => [item.ref, item.cod, item.nome]);
         if (especRenderFiltrados.length === 0) {
             container.innerHTML = `<div class="no-results">Nenhum item encontrado.</div>`;
             return;
@@ -12422,6 +12472,7 @@ function prepararItensFiltrados() {
     // completo antes desta ordenação, então itens ainda não renderizados
     // continuam sendo encontrados normalmente.
     itensRenderFiltrados.sort((a,b)=>{
+        if(search && a.prioridade!==b.prioridade) return b.prioridade-a.prioridade;
         const na=removerAcentos(String(a.item?.nome||'')).toLowerCase().trim();
         const nb=removerAcentos(String(b.item?.nome||'')).toLowerCase().trim();
         return na.localeCompare(nb,'pt-BR',{numeric:true,sensitivity:'base'}) ||
@@ -12431,16 +12482,7 @@ function prepararItensFiltrados() {
 }
 
 function calcularPrioridadeBuscaItem(item, search) {
-    const ref = removerAcentos(String(item.ref || '')).toLowerCase();
-    const cod = removerAcentos(String(item.cod || '')).toLowerCase();
-    const nome = removerAcentos(String(item.nome || '')).toLowerCase();
-
-    if (ref.startsWith(search)) return 0;
-    if (ref.includes(search)) return 1;
-    if (cod.startsWith(search)) return 2;
-    if (cod.includes(search)) return 3;
-    if (nome.startsWith(search)) return 4;
-    return 5;
+    return window.EstoqBusca.pontuar([item.ref, item.cod, item.nome], search);
 }
 
 function renderizarMaisItens() {
@@ -14033,10 +14075,7 @@ function renderListaImportarItensObs() {
     else if (tipo === 'automatica') itens = itens.filter(itemTemObsAutomatica);
 
     if (busca) {
-        itens = itens.filter(item => {
-            const texto = removerAcentos(`${item.cod || ''} ${item.ref || ''} ${item.nome || ''}`).toLowerCase();
-            return texto.includes(busca);
-        });
+        itens = window.EstoqBusca.filtrar(itens, busca, item => [item.ref, item.cod, item.nome]);
     }
 
     if (itens.length === 0) {
@@ -15138,13 +15177,15 @@ function renderDiferencas() {
     const tipo = String(document.getElementById('difTipo')?.value || '');
     const esc = escaparHtml;
     let html = '', mostrados = 0;
-    listaDiferencas.forEach((d, idx) => {
+    const __ordDif = listaDiferencas.map((d, idx) => ({ d, idx, s: termo ? window.EstoqBusca.pontuar([d.ref, d.cod, d.nome, d.grupo], termo) : 0 }));
+    if (termo) __ordDif.sort((a, b) => (b.s - a.s) || (a.idx - b.idx));
+    __ordDif.forEach(({ d, idx }) => {
         const r = resolucoes[d.chave];
         const resolvido = !!(r && r.resolvido);
         if (filtroEstadoDif === 'pendente' && resolvido) return;
         if (filtroEstadoDif === 'resolvido' && !resolvido) return;
         if (tipo && !String(d.status).toUpperCase().includes(tipo)) return;
-        if (termo && !removerAcentos(`${d.nome} ${d.cod} ${d.ref} ${d.grupo}`).toLowerCase().includes(termo)) return;
+        if (termo && window.EstoqBusca.pontuar([d.ref, d.cod, d.nome, d.grupo], termo) < 0) return;
         mostrados++;
         const obsEd = obterObsEditadaDif(confId, d.chave);
         const obsEfetiva = obsEd !== null ? obsEd : d.obs;
@@ -15532,7 +15573,7 @@ function renderPendencias() {
         const pendTotal = x.lista.filter(d => !ehRes(confId, d)).length;
         totalPend += pendTotal;
         let vis = pendFiltroEstado === 'pendente' ? x.lista.filter(d => !ehRes(confId, d)) : x.lista.filter(d => ehRes(confId, d));
-        if (termo) vis = vis.filter(d => removerAcentos(`${d.nome} ${d.cod} ${d.ref}`).toLowerCase().includes(termo));
+        if (termo) vis = window.EstoqBusca.filtrar(vis, termo, d => [d.ref, d.cod, d.nome]);
         if (!vis.length) return;
         const k = pendConfsVisiveis.length;
         pendConfsVisiveis.push(x);
@@ -16339,11 +16380,7 @@ function neBuscarProduto() {
             res.innerHTML = '<div class="ne-busca-msg">Estoque geral vazio. Preencha manualmente abaixo.</div>';
             return;
         }
-        const qn = removerAcentos(q.toLowerCase());
-        const qc = normalizarCodigoMovel(q);
-        const palavras = qn.split(/\s+/).filter(Boolean);
-        const achados = neBuscaCatalogo.filter(x => (qc && x.codN.includes(qc)) || palavras.every(w => x.txt.includes(w)));
-        achados.sort((a, b) => (b.codN === qc) - (a.codN === qc) || (b.codN.startsWith(qc)) - (a.codN.startsWith(qc)));
+        const achados = window.EstoqBusca.filtrar(neBuscaCatalogo, q, x => [x.ref, x.cod, x.nome]);
         neBuscaResultadosAtuais = achados.slice(0, 30);
         if (!neBuscaResultadosAtuais.length) {
             res.innerHTML = '<div class="ne-busca-msg">Nenhum produto encontrado. Preencha manualmente abaixo.</div>';
@@ -18735,11 +18772,12 @@ function renderizarTodosItens(reset = true) {
             if (!search) return true;
             const item = entry.item || {};
             const motoBusca = Array.isArray(item.chassis) ? item.chassis.map(c => `${c.chassi || ''} ${c.cor || ''} ${c.chapa || ''}`).join(' ') : '';
-            const textoBusca = removerAcentos(
-                `${String(item.cod || '')} ${String(item.nome || '')} ${String(item.ref || '')} ${motoBusca}`
-            ).toLowerCase();
-            return textoBusca.includes(search);
+            const bsc = window.EstoqBusca.pontuar([item.ref, item.cod, item.nome, motoBusca], search);
+            if (bsc < 0) return false;
+            entry.__bs = bsc;
+            return true;
         });
+        if (search) todosItensRenderFiltrados.sort((a, b) => (b.__bs || 0) - (a.__bs || 0));
     }
 
     const encontrados = todosItensRenderFiltrados.length;
@@ -19517,6 +19555,7 @@ function prepararStockEspecialFiltrados(tipo) {
     const input=stockEspecialInput(tipo);
     const termo=removerAcentos(input?.value||'').toLowerCase().trim();
     const arr=stockEspecialArray(tipo)||[];
+    const __bs=new Map();
     stockEspecialRenderFiltrados=arr.map((item,index)=>({item,index})).filter(({item})=>{
         // Item já iniciado em outra tela não aparece aqui. O dono permanece
         // visível somente na tela onde a contagem foi iniciada.
@@ -19525,10 +19564,13 @@ function prepararStockEspecialFiltrados(tipo) {
         if(donoConferencia !== null && donoConferencia !== tipo) return false;
         if(!filtroRapidoClassifica(item,tipo)) return false;
         if(!termo) return true;
-        const alvo=removerAcentos(`${item.nome||''} ${item.ref||''} ${item.cod||''}`).toLowerCase();
-        return alvo.includes(termo);
+        const bsc=window.EstoqBusca.pontuar([item.ref,item.cod,item.nome],termo);
+        if(bsc<0) return false;
+        __bs.set(item,bsc);
+        return true;
     });
     stockEspecialRenderFiltrados.sort((a,b)=>{
+        if(termo){ const dbs=(__bs.get(b.item)||0)-(__bs.get(a.item)||0); if(dbs) return dbs; }
         const na=removerAcentos(String(a.item?.nome||'')).toLowerCase().trim();
         const nb=removerAcentos(String(b.item?.nome||'')).toLowerCase().trim();
         return na.localeCompare(nb,'pt-BR',{numeric:true,sensitivity:'base'}) ||
@@ -19714,15 +19756,15 @@ function prepararMoveisFiltrados() {
         // o de outro item já conferido lá, ele NÃO deve sumir da lista.
         // A tela de Móveis também é uma visão do catálogo completo.
         // O estado de conferência é global e só os filtros eliminam itens.
+        let bsc = 0;
         if (termo) {
-            const codClean = removerAcentos(String(m.cod)).toLowerCase();
-            const nomeClean = removerAcentos(String(m.nome)).toLowerCase();
-            const refClean = removerAcentos(String(m.ref || '')).toLowerCase();
-            if (!(codClean.includes(termo) || nomeClean.includes(termo) || refClean.includes(termo))) return;
+            bsc = window.EstoqBusca.pontuar([m.ref, m.cod, m.nome], termo);
+            if (bsc < 0) return;
         }
-        moveisRenderFiltrados.push({ movel: m, indexOriginal });
+        moveisRenderFiltrados.push({ movel: m, indexOriginal, bs: bsc });
     });
     moveisRenderFiltrados.sort((a,b)=>{
+        if(termo && a.bs!==b.bs) return b.bs-a.bs;
         const na=removerAcentos(String(a.movel?.nome||'')).toLowerCase().trim();
         const nb=removerAcentos(String(b.movel?.nome||'')).toLowerCase().trim();
         return na.localeCompare(nb,'pt-BR',{numeric:true,sensitivity:'base'}) ||
@@ -20698,16 +20740,21 @@ function renderizarListaMotos() {
         if (!moto.isAdicionadoManual && !itemPodeAparecerNaTelaConferencia(moto.cod, 'motos')) return;
         if(!filtroRapidoClassifica(moto,'motos')) return;
         const nome=String(moto.nome||''),cod=String(moto.cod||''),ref=String(moto.ref||'');
-        const nomeMatch=!termo||removerAcentos(nome).toLowerCase().includes(termo)||removerAcentos(cod).toLowerCase().includes(termo)||removerAcentos(ref).toLowerCase().includes(termo);
-        const chassisMatch=(moto.chassis||[]).some(c=>{
-            const dados = `${c.chassi || ''} ${c.chapa || ''} ${c.cor || ''}`;
-            return removerAcentos(dados).toLowerCase().includes(termo);
-        });
-        if(termo&&!nomeMatch&&!chassisMatch)return; filtradas.push({moto,mIndex});
+        let bsc=0;
+        if(termo){
+            bsc=window.EstoqBusca.pontuar([ref,cod,nome],termo);
+            (moto.chassis||[]).forEach(c=>{
+                const sch=window.EstoqBusca.pontuar([c.chassi,c.chapa,c.cor],termo);
+                if(sch>bsc) bsc=sch;
+            });
+            if(bsc<0) return;
+        }
+        filtradas.push({moto,mIndex,bs:bsc});
     });
 
     // Só 15 cards por vez; o resto entra conforme a rolagem. Se a lista é a mesma
     // de antes (ex.: salvou uma observação), mantém quantos cards já estavam na tela.
+    if(termo) filtradas.sort((a,b)=>(b.bs-a.bs)||(a.mIndex-b.mIndex));
     const assinatura=termo+'|'+filtradas.map(f=>f.mIndex).join(',');
     const quantidade=assinatura===motosRenderAssinatura?Math.max(motosRenderOffset,MOTOS_LOTE_RENDER):MOTOS_LOTE_RENDER;
     motosRenderAssinatura=assinatura; motosRenderFiltrados=filtradas; motosRenderTermo=termo; motosRenderOffset=0;
@@ -21996,11 +22043,12 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var sel=Object.keys(selLj);
     if(sel.length) src=src.filter(function(r){ return sel.some(function(k){ return r.qs[+k]>0; }); });
     if(soFalta&&selOrd.length>1) src=src.filter(function(r){ var pl=planoCmp(r); return r.qs[pl.o]>0&&pl.ds.length>0; });
-    lista=t?src.filter(function(r){ return r.txt.indexOf(t)>=0; }):src.slice();
+    var __bs=null;
+    if(t){ __bs=new Map(); lista=src.filter(function(r){ var sc=window.EstoqBusca.pontuar([r.it.ref,r.it.cod,r.it.nome],t); if(sc<0) return false; __bs.set(r,sc); return true; }); } else lista=src.slice();
     if(ordemLoja>=0){
       var li=ordemLoja, d=ordemDir==='desc'?-1:1;
       lista.sort(function(a,b){ return ((a.qs[li]-b.qs[li])*d)||(b.tot-a.tot); });
-    } else lista.sort(function(a,b){ return b.tot-a.tot; });
+    } else lista.sort(function(a,b){ return (__bs?((__bs.get(b)||0)-(__bs.get(a)||0)):0)||(b.tot-a.tot); });
   }
   function vendChip(it,c){
     if(!Object.keys(selLj).length||!window.__rkVendas) return '';
@@ -22104,11 +22152,11 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     if(ap) ap.textContent=Object.keys(provTmp).length?('Ver '+n+' produto'+(n===1?'':'s')):'Aplicar';
     if(!provLista.length){ box.innerHTML='<div class="ro-vazio">Nenhum provedor encontrado.<br>Carregue o “Resumo de Mercadorias” em Configurações para trazer os provedores.</div>'; return; }
     var q=norm(($('repoEsProvBusca').value||'').trim());
-    var vis=provLista.filter(function(g){ return !q||norm(g.nome).indexOf(q)>=0||g.itens.some(function(it){ return norm((it.nome||'')+' '+it.cod+' '+(it.ref||'')).indexOf(q)>=0; }); });
+    var vis=!q?provLista.slice():provLista.map(function(g){ var s1=window.EstoqBusca.pontuar([g.nome],q), s2=-1; g.itens.forEach(function(it){ var x=window.EstoqBusca.pontuar([it.ref,it.cod,it.nome],q); if(x>s2) s2=x; }); return {g:g,s:Math.max(s1,s2>=0?s2-100:-1)}; }).filter(function(o){ return o.s>=0; }).sort(function(a,b){ return b.s-a.s; }).map(function(o){ return o.g; });
     if(!vis.length){ box.innerHTML='<div class="ro-vazio">Nenhum provedor encontrado.</div>'; return; }
     var topo=box.scrollTop;
     box.innerHTML=vis.map(function(g,gi){
-      var aberto=provAbertos[g.k]||(q&&norm(g.nome).indexOf(q)<0);
+      var aberto=provAbertos[g.k]||(q&&!window.EstoqBusca.corresponde(g.nome,q));
       var prods='';
       if(aberto){
         var ls=g.itens.slice(0,100).map(function(it){ return '<div class="rp-prod">'+esc(it.nome||'(sem nome)')+' <small>· '+esc(it.cod)+'</small></div>'; }).join('');
@@ -22789,16 +22837,17 @@ body.is-tablet #repoSugModal .rs-lista{max-height:none;flex:1 1 auto;min-height:
   function diasBadge(d,u){ return d==null?'':' · <b style="color:'+corDias(d)+'">⏱ '+d+' dias sem venda</b>'+(u?' · 🛒 última compra '+esc(u):''); }
 
   function lista(){
-    var b=S().base(), nq=norm(q).split(' ').filter(Boolean);
+    var b=S().base(), nq=norm(q).split(' ').filter(Boolean), bsr=new Map();
     var out=b.filter(function(e){
       if(lj>=0 && !(e.qs[lj]>0)) return false;
-      if(nq.length){ var t=norm((e.it.nome||'')+' '+e.it.cod+' '+(e.it.ref||'')); for(var i=0;i<nq.length;i++) if(t.indexOf(nq[i])<0) return false; }
+      if(nq.length){ var sc=window.EstoqBusca.pontuar([e.it.ref,e.it.cod,e.it.nome],q); if(sc<0) return false; bsr.set(e,sc); }
       return true;
     });
     var dm={};
     if(ord) out.forEach(function(e){ var m=null; if(lj>=0) m=diasDe(e,lj); else for(var i=0;i<e.qs.length;i++){ if(e.qs[i]>0){ var d=diasDe(e,i); if(d!=null&&(m==null||d>m)) m=d; } } dm[e.it.cod]=m; });
     out.sort(function(a,b){
       var A=sel[a.it.cod]?0:1, B=sel[b.it.cod]?0:1; if(A!==B) return A-B;
+      if(nq.length){ var X=bsr.get(a)||0, Y=bsr.get(b)||0; if(X!==Y) return Y-X; }
       if(!ord) return 0;
       var da=dm[a.it.cod], db=dm[b.it.cod];
       if(da==null&&db==null) return 0; if(da==null) return 1; if(db==null) return -1; return (db-da)*ord;
@@ -24461,12 +24510,7 @@ function renderizarPesquisaEstoque(termo){
     return;
   }
   const dados=Array.isArray(pesquisaEstoqueDados)?pesquisaEstoqueDados:[];
-  const encontrados=dados.filter(item=>{
-    const cod=pesquisaEstoqueNormalizar(item?.cod);
-    const nome=pesquisaEstoqueNormalizar(item?.nome);
-    const ref=pesquisaEstoqueNormalizar(item?.ref);
-    return cod.includes(q)||nome.includes(q)||ref.includes(q)||pesquisaEstoqueNormalizar(pesquisaEstoqueProvedor(item)).includes(q);
-  }).slice(0,80);
+  const encontrados=window.EstoqBusca.filtrar(dados,termo,item=>[item?.ref,item?.cod,item?.nome,pesquisaEstoqueProvedor(item)]).slice(0,80);
   if(!encontrados.length){
     resultados.innerHTML='<div class="pesquisa-estoque-empty">Nenhum produto encontrado.</div>';
     if(status) status.textContent='Nenhum resultado para essa pesquisa.';
@@ -29269,7 +29313,7 @@ function rcRender() {
     }
     if (e.etapa === 'contar') {
         const t = removerAcentos(String(e.busca || '')).toLowerCase().trim();
-        const vis = e.itens.map((it, i) => ({ it, i })).filter(({ it }) => !t || removerAcentos(`${it.d.nome} ${it.d.cod} ${it.d.ref}`).toLowerCase().includes(t));
+        const vis = window.EstoqBusca.filtrar(e.itens.map((it, i) => ({ it, i })), t, x => [x.it.d.ref, x.it.d.cod, x.it.d.nome]);
         ov.innerHTML = `<div class="rc-top"><h2>Reconferir pendências</h2><small>${esc(e.reg.titulo || 'Conferência')} · ${e.itens.length} iten${e.itens.length === 1 ? '' : 's'}</small><small>${sub}</small>
             <input class="rc-busca" id="rcBusca" placeholder="Buscar por nome, código ou ref..." value="${esc(e.busca || '')}" oninput="rcBuscar(this.value)"></div>
             <div class="rc-lista" id="rcLista">${vis.map(({ it, i }) => rcCardHtml(it, i)).join('') || '<div class="rc-meta" style="padding:20px;text-align:center">Nada encontrado.</div>'}</div>
@@ -29728,7 +29772,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     var ap=document.getElementById('todosProvAplicar'), n=contaSel();
     if(ap) ap.textContent=Object.keys(tmp).length?('Ver '+n+' item'+(n===1?'':'s')):'Aplicar';
     var q=norm((document.getElementById('todosProvBusca').value||''));
-    var vis=lista.filter(function(g){ return !q||norm(g.nome).indexOf(q)>=0; });
+    var vis=!q?lista.slice():window.EstoqBusca.filtrar(lista,q,function(g){ return [g.nome]; });
     if(!vis.length){ box.innerHTML='<div style="padding:18px;text-align:center;color:var(--text-muted)">Nenhum provedor encontrado.</div>'; return; }
     var topo=box.scrollTop;
     box.innerHTML=vis.map(function(g){
@@ -30757,11 +30801,11 @@ function setTab(t){
   $('relPickManual').style.display=t==='manual'?'block':'none';$('relPickRodape').style.display=t==='manual'?'none':'flex';
   if(t==='manual')manualTipo('');else renderPick();
 }
-function match(it,q){if(!q||!q.trim())return true;var h=it._h||(it._h=alnum(it.cod+' '+it.ref+' '+it.nome));return q.split(/\s+/).every(function(tk){tk=alnum(tk);return !tk||h.indexOf(tk)>=0;});}
+function match(it,q){if(!q||!q.trim())return true;return window.EstoqBusca.corresponde(it.cod+' '+it.ref+' '+it.nome,q);}
 function renderPick(){
   var fonte;if(P.tab==='dif')fonte=catDif();else{if(!P.cacheTodos)P.cacheTodos=catTodos();fonte=P.cacheTodos;}
   var noRel={};if(P.modo==='multi')S.d.itens.forEach(function(x){noRel[chave(x)]=1;});else if(P.modo==='trocaB'&&T.a)noRel[chave(T.a)]=1;
-  var lista=fonte.filter(function(x){return match(x,P.q);}),LIM=60,h='';
+  var lista=window.EstoqBusca.filtrar(fonte,P.q,function(x){return [x.ref,x.cod,x.nome];}),LIM=60,h='';
   lista.slice(0,LIM).forEach(function(x){
     var k=chave(x),ja=!!noRel[k],on=!!P.sel[k];
     P.map=P.map||{};P.map[k]=x;
@@ -32355,10 +32399,10 @@ function flLista(){
   var q=sn(rk.q||'').split(/\s+/).filter(Boolean),r=[],ano=new Date().getFullYear(),lj=rk.bLoja||null;
   if(!rk.idx||!rk.idx.length){box.innerHTML='<div class="rkf-vz">Nenhuma planilha carregada ainda.</div>';return;}
   if(!q.length){box.innerHTML='<div class="rkf-vz">Digite o nome, o código ou a referência do produto.</div>';return;}
-  for(var i=0;i<rk.idx.length;i++){var e=rk.idx[i];if(q.every(function(w){return e.tx.indexOf(w)>=0;})){
+  for(var i=0;i<rk.idx.length;i++){var e=rk.idx[i];var sc=window.EstoqBusca.pontuar([e.ref,e.cod,e.nome,e.tx],rk.q);if(sc>=0){
     var n=0;if(lj)n=e.v[lj]||0;else Object.keys(e.v).forEach(function(k){n+=e.v[k];});
-    r.push({e:e,n:n,i:i});}}
-  r.sort(function(a,b){return b.n-a.n||a.i-b.i;});
+    r.push({e:e,n:n,i:i,s:sc});}}
+  r.sort(function(a,b){return (b.s-a.s)||b.n-a.n||a.i-b.i;});
   r=r.slice(0,50);
   var sem=lj&&!lojaAnoAtual(lj);
   box.innerHTML=r.length?r.map(function(x){var e=x.e;return '<div class="rkf-br rkf-brv" data-sc="'+esc(e.cod)+'" data-sn="'+esc(e.nome)+'"><div class="rkf-brt"><b>'+esc(e.nome)+'</b><small>Cód '+esc(e.cod)+(e.ref?' · Ref '+esc(e.ref):'')+'</small></div><div class="rkf-vb"><b>'+(sem?'–':fmt(x.n))+'</b><small>'+(sem?'sem planilha '+ano:'vend. '+ano)+(function(){var dp=depDe(e);return dp===null?'':' · dep. '+fmt(dp);})()+'</small></div></div>';}).join(''):'<div class="rkf-vz">Nenhum produto encontrado.</div>';
@@ -32429,11 +32473,12 @@ function flListaE(){
   var arr=geralArr(),q=sn(rk.qe||'').split(/\s+/).filter(Boolean),r=[];
   if(!arr.length){box.innerHTML='<div class="rkf-vz">Estoque Geral ainda não carregado. Abra o Estoque Geral uma vez para carregar os dados.</div>';return;}
   if(!q.length){box.innerHTML='<div class="rkf-vz">Digite o nome, o código ou a referência do produto.</div>';return;}
-  for(var i=0;i<arr.length&&r.length<40;i++){
+  for(var i=0;i<arr.length;i++){
     var it=arr[i];if(!it)continue;
-    var tx=sn(String(it.nome||'')+' '+String(it.cod||'')+' '+String(it.ref||''));
-    if(q.every(function(w){return tx.indexOf(w)>=0;}))r.push(it);
+    var sc=window.EstoqBusca.pontuar([it.ref,it.cod,it.nome],rk.qe);
+    if(sc>=0)r.push({it:it,s:sc});
   }
+  r.sort(function(a,b){return b.s-a.s;});r=r.slice(0,40).map(function(x){return x.it;});
   box.innerHTML=r.length?r.map(function(it){
     var ch='';
     Object.keys(it.lojas||{}).forEach(function(k){var n=qtdLoja(it,k);if(n>0)ch+='<span class="rkf-s">'+esc(nomeCod(k))+' · '+fmt(n)+'</span>';});
@@ -32654,7 +32699,7 @@ function atualizarBuscaOld(){
   var q=sn(rk.q||'').split(/\s+/).filter(Boolean),r=[];
   if(!rk.idx||!rk.idx.length){box.innerHTML='<div class="rk-vz">Nenhuma planilha carregada ainda.</div>';return;}
   if(!q.length){box.innerHTML='<div class="rk-vz">Digite o nome, o código ou a referência do produto.</div>';return;}
-  for(var i=0;i<rk.idx.length&&r.length<50;i++){var e=rk.idx[i];if(q.every(function(w){return e.tx.indexOf(w)>=0;}))r.push(e);}
+  for(var i=0;i<rk.idx.length;i++){var e=rk.idx[i];var sc=window.EstoqBusca.pontuar([e.ref,e.cod,e.nome,e.tx],rk.q);if(sc>=0)r.push({e:e,s:sc});}r.sort(function(a,b){return b.s-a.s;});r=r.slice(0,50).map(function(x){return x.e;});
   box.innerHTML=r.length?r.map(function(e){return '<div class="rk-br" data-sc="'+esc(e.cod)+'" data-sn="'+esc(e.nome)+'"><b>'+esc(e.nome)+'</b><small>Cód '+esc(e.cod)+(e.ref?' · Ref '+esc(e.ref):'')+'</small></div>';}).join(''):'<div class="rk-vz">Nenhum produto encontrado.</div>';
 }
 function abrirProdutoOld(cod,nome,busca){
@@ -32843,8 +32888,9 @@ function render(){
   if(rk.dev)atualizarEspaco();
 }
 function visiveis(d){
-  var q=sn(rk.busca||'').split(/\s+/).filter(Boolean),r=[];
-  d.lista.forEach(function(p,i){var tx=sn(p[1]+' '+p[0]);if(q.every(function(w){return tx.indexOf(w)>=0;}))r.push([i,p]);});
+  var r=[];
+  d.lista.forEach(function(p,i){var sc=window.EstoqBusca.pontuar([p[0],p[1]],rk.busca||'');if(sc>=0)r.push([i,p,sc]);});
+  if(sn(rk.busca||'').trim())r.sort(function(a,b){return (b[2]-a[2])||(a[0]-b[0]);});
   return r;
 }
 function linhas(d,de,ate){
