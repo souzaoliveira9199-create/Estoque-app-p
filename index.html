@@ -26002,29 +26002,9 @@ body.dark-mode #screenStockGeral{background:radial-gradient(130% 200px at 18% 0%
     var mo=new MutationObserver(function(){pintar();});
     ['especBuscaWrap','minimalLoadPanel'].forEach(function(id){var el=document.getElementById(id);if(el)mo.observe(el,{attributes:true,attributeFilter:['class']});});
 
-    // Cria uma entrada de histórico para o botão voltar do celular ter para onde ir.
-    // Usa o hash do endereço (funciona também em apps que carregam o arquivo local) e,
-    // se não der, tenta pushState.
-    var nHist=0, ultimoHash='';
-    function empurrar(){
-      try{nHist++;ultimoHash='#p'+nHist;location.hash='p'+nHist;return;}catch(e){}
-      try{history.pushState({pronto:1},'');}catch(e2){}
-    }
-    // Voltar do celular: nunca fecha o app; sai da tela atual pela saída que ela já tem.
-    empurrar();
-    // O Chrome só considera entradas criadas após um toque: cria mais uma no primeiro toque.
-    document.addEventListener('pointerdown',function(){empurrar();},{once:true,capture:true});
-    window.addEventListener('popstate',function(){
-      // ignora o popstate causado pelo próprio empurrar() (evitava repetir o voltar várias vezes e ir ao início)
-      if(ultimoHash&&location.hash===ultimoHash)return;
-      empurrar();
-      if(window.__rkVoltar&&window.__rkVoltar())return;
-      var abertos=document.querySelectorAll('.modal-overlay.active');
-      if(abertos.length){closeModal(abertos[abertos.length-1].id);return;}
-      var v=visivel();
-      if(!v||v==='screenSetup'||v==='screenWelcome')return;
-      if(typeof window.__prontoVoltar==='function')window.__prontoVoltar(); else voltarCelular();
-    });
+    // Voltar do Android DESLIGADO de propósito: sem entradas falsas de histórico (#p1, #p2...)
+    // e sem tratar o popstate. A navegação para trás é só pelo gesto de puxar de lado
+    // (window.__prontoVoltar), que continua igual.
     pintar();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
