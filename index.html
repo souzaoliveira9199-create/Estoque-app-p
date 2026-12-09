@@ -15050,7 +15050,7 @@ function coletarDiferencasConferencia(reg) {
     });
     dados.itensAdicionados.forEach(i => {
         const g = i._motoAdicionada ? 'Motos' : i._especialTipo === 'aires' ? 'Aires' : i._especialTipo === 'sofas' ? 'Sofás' : i._movelManualStatus ? 'Móveis' : 'Produtos';
-        add(i, g, dados.gerarStatusTexto(i));
+        add(i, g, i._movelManualStatus ? 'ADICIONADO' : dados.gerarStatusTexto(i));
     });
 
     const confMoto = m => {
@@ -15166,6 +15166,13 @@ function selecionarDifTipo(valor) {
     renderDiferencas();
 }
 
+// Observação + "Resolvido: como foi resolvido" (e "Reconferido") juntos, na mesma linha.
+function difObsComResolvido(obs, editada, r, esc) {
+    const partes = [];
+    if (obs) partes.push(`Obs${editada ? ' (editada)' : ''}: ${esc(obs)}`);
+    if (r && r.resolvido && r.comentario) partes.push(`<b>Resolvido:</b> ${esc(r.comentario)}`);
+    return partes.length ? partes.join(' &nbsp;|&nbsp; ') : 'Sem observação';
+}
 function renderDiferencas() {
     const cont = document.getElementById('difLista');
     if (!cont || !regDiferencas) return;
@@ -15207,10 +15214,9 @@ function renderDiferencas() {
                 </div>
             </div>
             <div class="dif-obs-linha">
-                <div class="dif-obs">${obsEfetiva ? `Obs${obsEd !== null ? ' (editada)' : ''}: ${esc(obsEfetiva)}` : 'Sem observação'}</div>
+                <div class="dif-obs">${difObsComResolvido(obsEfetiva, obsEd !== null, resolvido ? r : null, esc)}</div>
                 <button type="button" class="dif-btn-mini" onclick="abrirModalObsDif(${idx})">✏️ Obs.</button>
             </div>
-            ${resolvido && r.comentario ? `<div class="dif-coment"><b>Como foi resolvido:</b> ${esc(r.comentario)}</div>` : ''}
             <div class="dif-acoes">
                 ${resolvido
                     ? `<button type="button" class="dif-btn" onclick="abrirModalResolverDif(${idx})">✏️ Editar</button><button type="button" class="dif-btn" onclick="reabrirDiferenca(${idx})">↩️ Voltar p/ pendente</button><button type="button" class="dif-btn verificar verif-linha-cheia" onclick="verificarDif(${idx})">🔍 Verificar</button>`
@@ -15466,10 +15472,9 @@ function htmlCardPendencia(d, idx, confId, resolucoes, obsTodos, prios) {
         </div>
         ${rcHtmlHist(confId, d)}
         <div class="dif-obs-linha">
-            <div class="dif-obs">${obsEf ? `Obs${obsEd !== null ? ' (editada)' : ''}: ${esc(obsEf)}` : 'Sem observação'}</div>
+            <div class="dif-obs">${difObsComResolvido(obsEf, obsEd !== null, resolvido ? r : null, esc)}</div>
             <button type="button" class="dif-btn-mini" onclick="abrirModalObsDif(${idx}, 'pend')">✏️ Obs.</button>
         </div>
-        ${resolvido && r.comentario ? `<div class="dif-coment"><b>Como foi resolvido:</b> ${esc(r.comentario)}</div>` : ''}
         <div class="dif-acoes">
             ${resolvido
                 ? `<button type="button" class="dif-btn" onclick="abrirModalResolverDif(${idx}, 'pend')">✏️ Editar</button><button type="button" class="dif-btn" onclick="reabrirDiferenca(${idx}, 'pend')">↩️ Voltar p/ pendente</button>`
@@ -16698,6 +16703,15 @@ function salvarNaoEncontrado() {
             movelExistente.maxVolumes = maxVolumes;
             movelExistente.quantidadeEncontrada = quantidadeEncontrada;
             movelExistente.sis = quantidadeEncontrada;
+            {
+                const volSelEd = obterVolumesEncontradosManualDoModal();
+                if (!movelExistente.volumes || typeof movelExistente.volumes !== 'object') movelExistente.volumes = {};
+                for (let v = 1; v <= MOVEIS_MAX_VOLUMES; v++) {
+                    if (v > maxVolumes || !volSelEd[v]) delete movelExistente.volumes[v];
+                    else movelExistente.volumes[v] = Math.max(1, Number(movelExistente.volumes[v]) || 0);
+                }
+                invalidarCacheProprietarioConferencia();
+            }
 
             idMovelManualEmEdicao = null;
             autoSalvar();
@@ -16733,6 +16747,8 @@ function salvarNaoEncontrado() {
             return;
         }
 
+        const volumesEncontradosMovel = obterVolumesEncontradosManualDoModal();
+        Object.keys(volumesEncontradosMovel).forEach(v => { if (Number(v) > maxVolumes) delete volumesEncontradosMovel[v]; });
         const movelManual = {
             idManualMovel: 'movel_manual_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
             cod: codFinal,
@@ -16742,7 +16758,7 @@ function salvarNaoEncontrado() {
             sis: quantidadeEncontrada,
             quantidadeEncontrada,
             maxVolumes,
-            volumes: {},
+            volumes: volumesEncontradosMovel,
             obs,
             isAdicionadoManual: true,
             dataConferencia: new Date().toISOString(),
@@ -16750,6 +16766,7 @@ function salvarNaoEncontrado() {
         };
 
         moveisData.push(movelManual);
+        invalidarCacheProprietarioConferencia();
         autoSalvar();
         closeModal('modalNaoEncontrado');
 
@@ -29797,10 +29814,28 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
 #modalConfComp .cc-btn:active{transform:scale(.99)}
 #modalConfComp .cc-info{font-size:.76rem;color:var(--text-muted);margin-top:6px}
 </style>
+<style id="estoq-sync-manual-css">
+#ccOnlineSyncBtn{display:none;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border:0;border-radius:12px;background:#1677d2;color:#fff;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+#ccOnlineSyncBtn:disabled{opacity:.65;cursor:wait}
+#ccOnlineSyncBtn.syncing .sync-icon{display:inline-block;animation:estoqSyncSpin .8s linear infinite}
+@keyframes estoqSyncSpin{to{transform:rotate(360deg)}}
+</style>
+
 <div class="modal-overlay" id="modalConfComp" onclick="if(event.target===this) ccFechar()">
   <div class="modal-content">
     <div class="ro-m-cab"><span>Conferência compartilhada</span><button type="button" class="ro-m-x" onclick="ccFechar()" aria-label="Fechar">✕</button></div>
-    <p class="cc-sub">Duas pessoas conferem a mesma loja, cada uma no seu celular, e depois somam as contagens. Os arquivos podem ser enviados pelo WhatsApp.</p>
+    <p class="cc-sub">Conecte dois aparelhos à mesma sala para acompanhar a conferência. O modo por arquivo continua disponível abaixo como alternativa.</p>
+    <div class="cc-sec">CONFERÊNCIA ONLINE (ATÉ 2 PESSOAS)</div>
+    <label style="display:block;font-size:.76rem;margin:6px 0 4px;">Nome do conferente</label>
+    <input id="ccOnlineNome" type="text" placeholder="Seu nome" style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+    <button type="button" class="cc-btn" onclick="ccOnlineCriar()"><span>🌐</span><span>Criar sala online<small>Gera um código para a outra pessoa entrar.</small></span></button>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+      <input id="ccOnlineCodigo" type="text" maxlength="8" placeholder="Código da sala" autocapitalize="characters" style="flex:1;min-width:0;box-sizing:border-box;">
+      <button type="button" class="cc-btn" style="width:auto;flex:0 0 auto;margin:0;" onclick="ccOnlineEntrar()">Entrar</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 12px;"><div id="ccOnlineStatus" class="cc-info" style="flex:1;min-width:160px;">Não conectado a uma sala online.</div><button type="button" id="ccOnlineSyncBtn" onclick="ccOnlineSincronizarManual()" aria-label="Sincronizar conferência compartilhada"><span class="sync-icon">↻</span><span class="sync-label">Sincronizar</span></button></div>
+    <button type="button" class="cc-btn" onclick="ccOnlineFinalizar()"><span>🔒</span><span>Finalizar sala online<small>Somente quem criou a sala pode finalizar.</small></span></button>
+    <div class="cc-sec">ALTERNATIVA MANUAL POR ARQUIVO</div>
     <div class="cc-sec">1 · NO COMEÇO</div>
     <button type="button" class="cc-btn" onclick="ccCompartilhar()"><span>📤</span><span>Compartilhar conferência atual<small>Envia a conferência igual está agora, com o mesmo saldo do sistema.</small></span></button>
     <button type="button" class="cc-btn" onclick="ccEscolherArquivo('conf')"><span>📥</span><span>Receber conferência<small>Abre a conferência enviada pelo colega, com o saldo dele.</small></span></button>
@@ -29867,6 +29902,13 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     uniao(cur,base,rem).forEach(function(k){ var v=(cur[k]||0)-(base[k]||0)-(rem[k]||0); if(v) d[k]=v; });
     return d;
   }
+  // chassis de motos já conferidos neste aparelho e ainda não enviados (cod|loja|chassi)
+  function meuMt(meta){
+    var have={}, r=[]; (meta.baseMt||[]).forEach(function(k){ have[k]=1; });
+    (motosData||[]).forEach(function(x){ if(!x||x.isAdicionadoManual) return;
+      (x.chassis||[]).forEach(function(c){ if(!c||!c.checado) return; var k=cod(x)+'|'+String(x.loja||'')+'|'+String(c.chassi||''); if(!have[k]){ have[k]=1; r.push(k); } }); });
+    return r;
+  }
   function dataStr(){ var a=new Date(),p=function(n){return String(n).padStart(2,'0');}; return a.getFullYear()+'-'+p(a.getMonth()+1)+'-'+p(a.getDate())+'-'+p(a.getHours())+p(a.getMinutes()); }
   function nomeArq(pref){ var t=String(tituloConferenciaAtual||'conferencia').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30)||'conferencia'; return pref+'-'+t+'-'+dataStr()+'.json'; }
   function baixa(obj,nome){ var blob=new Blob([JSON.stringify(obj)],{type:'application/json'}); window.estoqSalvarBlob(blob,nome); }
@@ -29879,6 +29921,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
       else i.textContent='';
     }
     document.getElementById('modalConfComp').classList.add('active');
+    try{ if(window.ccOnlineRestaurar) window.ccOnlineRestaurar(); }catch(_){}
     try{ atualizarBloqueioModais(); }catch(_){}
   };
   window.ccFechar=function(){ document.getElementById('modalConfComp').classList.remove('active'); try{ atualizarBloqueioModais(); }catch(_){} };
@@ -29955,6 +29998,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     var d=pendenteRecebida; pendenteRecebida=null;
     if(d) receber(d,grupoId);
   };
+  window.__estoqReceberManual=function(d,grupoId){ receber(d,grupoId); };
   function receber(d,grupoId){
     try{
       if(d.especifica){
@@ -29982,7 +30026,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
       dataInicioConferencia=d.dataInicio||new Date().toISOString(); dataHoraPlanilhaImportada=d.dataHoraPlanilha||'';
       lojaSelecionadaConferencia=d.loja||''; lojaSelecionadaConferenciaNome=d.lojaNome||'';
       grupoConferenciaAtual=grupoId||null;
-      salvaMeta({shareId:d.shareId,deviceId:deviceId(),base:d.base||{},baseManual:d.baseManual||[],remotos:{},recebidaDe:d.de||''});
+      var metaRec={shareId:d.shareId,deviceId:deviceId(),base:d.base||{},baseManual:d.baseManual||[],remotos:{},recebidaDe:d.de||''}; try{ iniciaSent(metaRec); }catch(_){} salvaMeta(metaRec);
       autoSalvar();
       estadoContinuarSalvo=null;
       ccFechar();
@@ -29992,7 +30036,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     }catch(e){ console.error(e); alerta('Não foi possível abrir essa conferência.','⚠️'); }
   }
 
-  function carregarResultado(res){
+  function carregarResultado(res, silencioso){
     var meta=lerMeta();
     if(!meta||!meta.shareId){ alerta('A conferência aberta não faz parte de uma conferência compartilhada. Use a mesma conferência que foi compartilhada ou recebida.','⚠️'); return; }
     if(res.shareId!==meta.shareId){ alerta('Esse resultado é de outra conferência compartilhada. Confira se é o arquivo certo.','⚠️'); return; }
@@ -30026,7 +30070,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     Object.keys(res.obs||{}).forEach(function(k){ var p=k.split('|'), t=p[0], c=p[1], it=t==='e'?acha(estoque,c,false):achaV(t==='m'?moveisData:(t==='a'?airesData:sofasData),c); if(it&&!(it.obs&&String(it.obs).trim())) it.obs=res.obs[k]; });
     // chassis de motos: quem conferiu em qualquer aparelho vale
     var mt=0;
-    (res.mt||[]).forEach(function(k){ var p=k.split('|'), c=p[0], lj=p[1], ch=p.slice(2).join('|'); var m=(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===c&&String(x.loja||'')===lj; })||(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===c; }); if(!m) return; var cc=(m.chassis||[]).find(function(x){ return x&&String(x.chassi||'')===ch; }); if(cc&&!cc.checado){ cc.checado=true; mt++; m.encontrado=(m.chassis||[]).filter(function(x){ return x.checado; }).length; } });
+    (res.mt||[]).forEach(function(k){ var p=k.split('|'), c=p[0], lj=p[1], ch=p.slice(2).join('|'); var m=(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===c&&String(x.loja||'')===lj; })||(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===c; }); if(!m) return; var cc=(m.chassis||[]).find(function(x){ return x&&String(x.chassi||'')===ch; }); if(!cc) return; meta.baseMt=meta.baseMt||[]; if(meta.baseMt.indexOf(k)<0) meta.baseMt.push(k); if(!cc.checado){ cc.checado=true; mt++; m.encontrado=(m.chassis||[]).filter(function(x){ return x.checado; }).length; try{ sincronizarFisicoMoto(m); }catch(_){} } });
     // itens adicionados por quem conferiu
     var novos=0, alvo={e:estoque,m:moveisData,a:airesData,s:sofasData,t:motosData};
     Object.keys(res.man||{}).forEach(function(t){ var arr=alvo[t]; if(!Array.isArray(arr)) return; var tem={}; arr.forEach(function(it){ if(it&&(t==='e'?ehManual(it):it.isAdicionadoManual)) tem[chaveManual(it)]=1; });
@@ -30041,9 +30085,163 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
     autoSalvar();
     try{ renderItems(); }catch(_){}
     try{ construirMapaMoveis(); }catch(_){}
-    ccFechar();
-    alerta('Resultado'+(res.de?' de '+res.de:'')+' somado: '+ok+' contagens'+(mt?', '+mt+' chassis':'')+(novos?', '+novos+' itens adicionados':'')+'.'+(ign?' '+ign+' contagens não entraram (item não encontrado ou já contado em outra tela).':''),'🧮');
+    if(!silencioso){ ccFechar(); alerta('Resultado'+(res.de?' de '+res.de:'')+' somado: '+ok+' contagens'+(mt?', '+mt+' chassis':'')+(novos?', '+novos+' itens adicionados':'')+'.'+(ign?' '+ign+' contagens não entraram (item não encontrado ou já contado em outra tela).':''),'🧮'); }
   }
+  // ===== Observações + problemas resolvidos (Pendente/Resolvido) =====
+  function mapaObs(){
+    var o={}, seen={};
+    (estoque||[]).forEach(function(it){ if(!it||ehManual(it)) return; var c=cod(it); if(!c) return; var kk=c+'|'+String(it.ref==null?'':it.ref).trim(); seen[kk]=(seen[kk]||0)+1; var t=String(it.obs||'').trim(); if(t) o['e|'+kk+'|'+(seen[kk]-1)]=t; });
+    [['m',moveisData],['a',airesData],['s',sofasData]].forEach(function(p){ var v2={}; (p[1]||[]).forEach(function(it){ if(!it||it.isAdicionadoManual) return; var c=cod(it); if(!c||v2[c]) return; v2[c]=1; var t=String(it.obs||'').trim(); if(t) o[p[0]+'|'+c]=t; }); });
+    (motosData||[]).forEach(function(m){ if(!m||m.isAdicionadoManual) return; var c=cod(m), lj=String(m.loja||''); var t=String(m.obs||'').trim(); if(t) o['t|'+c+'|'+lj]=t;
+      (m.chassis||[]).forEach(function(ch){ var u=String(ch&&ch.obs||'').trim(); if(u) o['c|'+c+'|'+lj+'|'+String(ch.chassi||'')]=u; }); });
+    return o;
+  }
+  function mapaMa(){ var o={}, l=listaManuais(); Object.keys(l).forEach(function(t){ l[t].forEach(function(it){ o[t+'|'+chaveManual(it)]=it; }); }); return o; }
+  function mapaMv(){
+    var o={};
+    [['m',moveisData],['a',airesData],['s',sofasData]].forEach(function(p){ var v2={}; (p[1]||[]).forEach(function(it){ if(!it||it.isAdicionadoManual) return; var c=cod(it); if(!c||v2[c]) return; v2[c]=1;
+      var temVol=Object.keys(it.volumes||{}).some(function(k){ return (Number(it.volumes[k])||0)>0; }); var mx=Number(it.maxVolumes)||0; if(temVol&&mx>0) o[p[0]+'|'+c]=mx; }); });
+    return o;
+  }
+  function iniciaSent(m){ var cur=extrasAtuais(); function cl(x){ return JSON.parse(JSON.stringify(x||{})); } m.sentEx={ob:cl(cur.ob),ma:cl(cur.ma),mv:cl(cur.mv),rs:{},oe:{}}; }
+  function extrasAtuais(){
+    var id=idConferenciaAtual||'', rs={}, oe={};
+    try{ rs=(lerResolucoesDif()[id])||{}; }catch(_){}
+    try{ oe=(lerObsDif()[id])||{}; }catch(_){}
+    return {ob:mapaObs(),rs:rs,oe:oe,ma:mapaMa(),mv:mapaMv()};
+  }
+  function diffExtras(meta){
+    var cur=extrasAtuais(), sent=meta.sentEx||{}, out={ob:{},rs:{},oe:{},ma:{},mv:{}}, n=0;
+    ['ob','rs','oe','ma','mv'].forEach(function(k){ var c=cur[k]||{}, s0=sent[k]||{};
+      Object.keys(c).forEach(function(x){ if(JSON.stringify(c[x])!==JSON.stringify(s0[x])){ out[k][x]=c[x]; n++; } });
+      Object.keys(s0).forEach(function(x){ if(k==='ob'&&x.charAt(0)==='e'&&x.split('|').length<4) return; if(!(x in c)){ out[k][x]=null; n++; } }); });
+    return n?out:null;
+  }
+  function marcaExtras(m,ex){
+    if(!m||!ex) return; m.sentEx=m.sentEx||{};
+    ['ob','rs','oe','ma','mv'].forEach(function(k){ m.sentEx[k]=m.sentEx[k]||{}; Object.keys(ex[k]||{}).forEach(function(x){ if(ex[k][x]===null||ex[k][x]===undefined) delete m.sentEx[k][x]; else m.sentEx[k][x]=ex[k][x]; }); });
+  }
+  function aplicaExtras(ex){
+    if(!ex) return; var meta=lerMeta(); if(!meta) return; marcaExtras(meta,{ob:{},rs:{},oe:{}});
+    var need={m:0,a:0,s:0}; Object.keys(ex.ob||{}).concat(Object.keys(ex.mv||{})).forEach(function(k){ var t=k.charAt(0); if(need[t]===0) need[t]=1; });
+    try{ if(need.m&&typeof sincronizarCatalogoCompletoStockMoveis==='function') sincronizarCatalogoCompletoStockMoveis(); }catch(e){ console.warn(e); }
+    try{ if(need.a&&typeof sincronizarCatalogoStockEspecial==='function') sincronizarCatalogoStockEspecial('aires'); }catch(e){ console.warn(e); }
+    try{ if(need.s&&typeof sincronizarCatalogoStockEspecial==='function') sincronizarCatalogoStockEspecial('sofas'); }catch(e){ console.warn(e); }
+    function acha(arr,c){ for(var i=0;i<(arr||[]).length;i++){ var it=arr[i]; if(it&&!ehManual(it)&&cod(it)===c&&!derivado(it)) return it; } return null; }
+    function achaV(arr,c){ for(var i=0;i<(arr||[]).length;i++){ var it=arr[i]; if(it&&!it.isAdicionadoManual&&cod(it)===c) return it; } return null; }
+    Object.keys(ex.ob||{}).forEach(function(k){
+      var p=k.split('|'), t=p[0], v=ex.ob[k], alvo=null;
+      if(t==='e'){
+        if(p.length<4) return;
+        var nn=Number(p[p.length-1]), rf=p.slice(2,p.length-1).join('|'), cnt=0;
+        for(var q=0;q<(estoque||[]).length;q++){ var row=estoque[q]; if(!row||ehManual(row)||cod(row)!==p[1]||String(row.ref==null?'':row.ref).trim()!==rf) continue; if(cnt===nn){ alvo=row; break; } cnt++; }
+      }
+      else if(t==='m'||t==='a'||t==='s') alvo=achaV(t==='m'?moveisData:(t==='a'?airesData:sofasData),p[1]);
+      else if(t==='t'||t==='c'){
+        var m=(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===p[1]&&String(x.loja||'')===p[2]; })||(motosData||[]).find(function(x){ return x&&!x.isAdicionadoManual&&cod(x)===p[1]; });
+        if(m) alvo=(t==='t')?m:(m.chassis||[]).find(function(c){ return c&&String(c.chassi||'')===p.slice(3).join('|'); });
+      }
+      if(!alvo) return;
+      if(v===null||v===undefined){ alvo.obs=''; delete meta.sentEx.ob[k]; } else { alvo.obs=String(v); meta.sentEx.ob[k]=v; }
+    });
+    Object.keys(ex.rs||{}).forEach(function(k){ var v=ex.rs[k]; try{ salvarResolucaoDif(idConferenciaAtual,k,(v===undefined)?null:v); }catch(_){} if(v===null||v===undefined) delete meta.sentEx.rs[k]; else meta.sentEx.rs[k]=v; });
+    Object.keys(ex.oe||{}).forEach(function(k){ var v=ex.oe[k]; try{ salvarObsEditadaDif(idConferenciaAtual,k,(v===null||v===undefined)?null:v); }catch(_){} if(v===null||v===undefined) delete meta.sentEx.oe[k]; else meta.sentEx.oe[k]=v; });
+    // itens adicionados manualmente (novos, alterados ou excluídos)
+    Object.keys(ex.ma||{}).forEach(function(k){
+      var i=k.indexOf('|'), t=k.slice(0,i), ck=k.slice(i+1), arr=({e:estoque,m:moveisData,a:airesData,s:sofasData,t:motosData})[t]; if(!Array.isArray(arr)) return;
+      var idx=-1; for(var j=0;j<arr.length;j++){ var it=arr[j]; if(it&&(t==='e'?ehManual(it):it.isAdicionadoManual)&&chaveManual(it)===ck){ idx=j; break; } }
+      var v=ex.ma[k];
+      if(v===null||v===undefined){ if(idx>=0) arr.splice(idx,1); delete meta.sentEx.ma[k]; }
+      else { var cp=JSON.parse(JSON.stringify(v)); if(idx>=0) arr[idx]=cp; else arr.push(cp); meta.sentEx.ma[k]=JSON.parse(JSON.stringify(cp)); }
+    });
+    // quantidade de volumes (V1..Vn) dos móveis/aires/sofás
+    var antigoAtivo=stockEspecialAtivo;
+    Object.keys(ex.mv||{}).forEach(function(k){
+      var p=k.split('|'), t=p[0], arr=t==='m'?moveisData:(t==='a'?airesData:sofasData), v=achaV(arr,p[1]), n=Number(ex.mv[k])||0; if(!v||n<1) return;
+      var maior=0; Object.keys(v.volumes||{}).forEach(function(x){ if((Number(v.volumes[x])||0)>0&&Number(x)>maior) maior=Number(x); });
+      v.maxVolumes=Math.max(n,maior); meta.sentEx.mv[k]=ex.mv[k];
+      if(t!=='m'){ try{ stockEspecialAtivo=t==='s'?'sofas':'aires'; sincronizarEstoqueTotalComStockEspecial(v); }catch(_){} }
+    });
+    stockEspecialAtivo=antigoAtivo;
+    salvaMeta(meta);
+    try{ invalidarCacheProprietarioConferencia(); }catch(_){}
+    try{ autoSalvar(); }catch(_){}
+    try{ renderItems(); }catch(_){}
+    try{ construirMapaMoveis(); }catch(_){}
+    var vis=function(id){ var e=document.getElementById(id); return !!(e&&!e.classList.contains('hidden')); };
+    try{ if(typeof renderizarListaMotos==='function') renderizarListaMotos(); }catch(_){}
+    try{ if(typeof renderizarListaMoveis==='function'&&vis('screenStockMoveis')) renderizarListaMoveis(true); }catch(_){}
+    try{ if(typeof renderStockEspecial==='function'&&(vis('screenStockAires')||vis('screenStockSofas'))) renderStockEspecial(true); }catch(_){}
+    try{ if(typeof renderRealtimeItems==='function'&&vis('screenRealtime')) renderRealtimeItems(); }catch(_){}
+    try{ if(typeof renderizarTodosItens==='function'&&vis('screenTodosItens')) renderizarTodosItens(true); }catch(_){}
+  }
+  // ===== Tela de Observações (Anotações Importantes): só texto, sem fotos =====
+  function notaOk(n){ return !!(n&&(String(n.texto||'').trim()||String(n.titulo||'').trim())); }
+  function notaLimpa(n){ var c=JSON.parse(JSON.stringify(n)); c.fotos=[]; c.foto=''; return c; }
+  window.ccOnlineLerNotas=async function(){
+    var m=lerMeta(); if(!m||!window.NotasImportantesStore) return null;
+    var todas=await window.NotasImportantesStore.lerTodas(), id=String(idConferenciaAtual||''), cur={}, out={}, c=0, sent=m.sentNt||{};
+    todas.forEach(function(n){ if(n&&String(n.conferenciaId)===id&&notaOk(n)) cur[n.id]=notaLimpa(n); });
+    Object.keys(cur).forEach(function(k){ if(JSON.stringify(cur[k])!==JSON.stringify(sent[k])){ out[k]=cur[k]; c++; } });
+    Object.keys(sent).forEach(function(k){ if(!(k in cur)){ out[k]=null; c++; } });
+    return c?out:null;
+  };
+  window.ccOnlineMarcarNotasEnviadas=function(nt){
+    var m=lerMeta(); if(!m||!nt) return; m.sentNt=m.sentNt||{};
+    Object.keys(nt).forEach(function(k){ if(nt[k]===null) delete m.sentNt[k]; else m.sentNt[k]=nt[k]; });
+    salvaMeta(m);
+  };
+  window.ccOnlineAplicarNotas=async function(nt){
+    var store=window.NotasImportantesStore; if(!nt||!store) return;
+    var m=lerMeta(); if(!m) return; m.sentNt=m.sentNt||{};
+    var id=String(idConferenciaAtual||''), porId={}; (await store.lerTodas()).forEach(function(n){ if(n) porId[n.id]=n; });
+    var ks=Object.keys(nt);
+    for(var i=0;i<ks.length;i++){
+      var k=ks[i], inc=nt[k], ex=porId[k], daqui=!!(ex&&String(ex.conferenciaId)===id);
+      if(inc===null||inc===undefined){ if(daqui) await store.excluir(k); delete m.sentNt[k]; continue; }
+      if(daqui&&(Number(ex.atualizadoEm)||0)>(Number(inc.atualizadoEm)||0)) continue;
+      var novo=Object.assign({},daqui?ex:{},inc,{conferenciaId:id});
+      novo.fotos=daqui?(ex.fotos||[]):[]; novo.foto=daqui?(ex.foto||''):'';
+      await store.salvar(novo); m.sentNt[k]=notaLimpa(novo);
+    }
+    salvaMeta(m);
+    try{ if(typeof window.sincronizarNotasImportantesNoHistorico==='function') await window.sincronizarNotasImportantesNoHistorico(); }catch(_){}
+  };
+  window.ccOnlinePrepararMeta=function(shareId, base, baseManual){ var m={shareId:shareId,deviceId:deviceId(),base:base||contagens(),baseManual:baseManual||chavesManuais(),remotos:{}}; iniciaSent(m); salvaMeta(m); return m; };
+  window.ccOnlineLerDelta=function(){ var m=lerMeta(); if(!m||!m.shareId) throw new Error('Esta conferência ainda não tem uma base compartilhada.'); return {shareId:m.shareId,deviceId:m.deviceId||deviceId(),de:nomeUsr(),d:meuDelta(m),mt:meuMt(m),ex:diffExtras(m)}; };
+  window.ccOnlineMarcarDeltaEnviado=function(d,mt,ex){ var m=lerMeta(); if(!m) return; marcaExtras(m,ex); m.base=m.base||{}; Object.keys(d||{}).forEach(function(k){ m.base[k]=(m.base[k]||0)+(Number(d[k])||0); if(!m.base[k]) delete m.base[k]; }); m.baseMt=m.baseMt||[]; (mt||[]).forEach(function(k){ if(m.baseMt.indexOf(k)<0) m.baseMt.push(k); }); salvaMeta(m); };
+  window.ccOnlineAplicarDelta=function(ev){ var m=lerMeta(); if(!m||!ev||ev.shareId!==m.shareId) return false; var k=String(ev.eventKey||ev.deviceId||''); if(!k||k===m.deviceId) return false; var r={tipo:'estoq_resultado_compartilhado',versao:1,shareId:m.shareId,deviceId:k,de:ev.de||'outro aparelho',geradoEm:ev.geradoEm||new Date().toISOString(),d:ev.d||{},mx:{},mt:Array.isArray(ev.mt)?ev.mt:[],man:{e:[],m:[],a:[],s:[],t:[]},obs:{}}; carregarResultado(r,true); try{ aplicaExtras(ev.ex); }catch(e){ console.warn(e); } return true; };
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script id="estoq-supabase-online">
+(function(){
+ 'use strict';
+ var URL='https://xxlrhtfslborkcrrqrjv.supabase.co';
+ var KEY='sb_publishable_oc5n0g0sAfkWJk2Y7B9FaA_DMrIeLTi';
+ var client=null,room=null,owner=false,syncing=false,seenKey='';
+ function el(id){return document.getElementById(id)}
+ function status(t){var n=el('ccOnlineStatus');if(n)n.textContent=t;}
+ function syncButton(show,busy,label){var b=el('ccOnlineSyncBtn');if(!b)return;b.style.display=show?'inline-flex':'none';b.disabled=!!busy;b.classList.toggle('syncing',!!busy);var l=b.querySelector('.sync-label');if(l)l.textContent=label||(busy?'Sincronizando…':'Sincronizar');}
+ function displayName(){var v=(el('ccOnlineNome')&&el('ccOnlineNome').value||'').trim();if(!v){try{v=(typeof nomeUsuarioConferencia!=='undefined'&&nomeUsuarioConferencia)||localStorage.getItem('estoque_nome_usuario')||'';}catch(e){}}return String(v||'Conferente').trim().slice(0,60);}
+ function deviceId(){try{var d=localStorage.getItem('estoq_device_id');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem('estoq_device_id',d);}return d;}catch(e){return 'd'+Date.now().toString(36);}}
+ function makeId(){return deviceId()+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
+ function makeUuid(){if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});}
+ function snapshot(){return {itens:estoque||[],moveis:moveisData||[],motos:motosData||[],aires:airesData||[],sofas:sofasData||[],titulo:tituloConferenciaAtual||'',dataInicio:dataInicioConferencia||'',loja:lojaSelecionadaConferencia||'',lojaNome:lojaSelecionadaConferenciaNome||'',modoEspecifica:!!modoConferenciaEspecificaAtivo,modoProvedor:!!modoConferenciaProvedorAtivo};}
+ async function ready(){if(!window.supabase||!window.supabase.createClient)throw new Error('Não foi possível carregar a biblioteca de conexão. Verifique a internet.');if(!client)client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});var a=await client.auth.getSession();if(!a.data.session){var b=await client.auth.signInAnonymously();if(b.error)throw b.error;}return client;}
+ function applySnapshot(d){if(!d||!Array.isArray(d.itens))return;estoque=d.itens;moveisData=d.moveis||[];motosData=d.motos||[];airesData=d.aires||[];sofasData=d.sofas||[];if(d.titulo)tituloConferenciaAtual=d.titulo;if(d.dataInicio)dataInicioConferencia=d.dataInicio;if(typeof d.loja==='string')lojaSelecionadaConferencia=d.loja;if(typeof d.lojaNome==='string')lojaSelecionadaConferenciaNome=d.lojaNome;if(typeof d.modoEspecifica==='boolean')modoConferenciaEspecificaAtivo=d.modoEspecifica;if(typeof d.modoProvedor==='boolean')modoConferenciaProvedorAtivo=d.modoProvedor;try{autoSalvar();renderItems();construirMapaMoveis();}catch(e){console.warn(e);}}
+ function roomKey(){return 'estoq_room_'+(idConferenciaAtual||'');}
+ function saveRoom(){try{if(room)localStorage.setItem(roomKey(),JSON.stringify({id:room.id,code:room.code,title:room.title,owner:!!owner}));}catch(e){}}
+ function forgetRoom(){try{localStorage.removeItem(roomKey());}catch(e){}}
+ function restore(){var r=null;try{r=JSON.parse(localStorage.getItem(roomKey())||'null');}catch(e){}if(r&&r.id){if(!room||room.id!==r.id){room={id:r.id,code:r.code,title:r.title};owner=!!r.owner;seenKey='estoq_seen_events_'+room.id+'_'+deviceId();}syncButton(true,false,'Sincronizar');status('Sala '+room.code+' conectada · toque em Sincronizar para trocar contagens.');}else{room=null;syncButton(false);status('Não conectado a uma sala online.');}}
+ window.ccOnlineRestaurar=restore;
+ async function enterRoom(result,isOwner){room={id:result.room_id,code:result.code,title:result.title||tituloConferenciaAtual||'Conferência EstoQ'};owner=!!isOwner;seenKey='estoq_seen_events_'+room.id+'_'+deviceId();saveRoom();syncButton(true,false,'Sincronizar');status('Sala '+room.code+' conectada · cada aparelho envia somente suas novas contagens ao tocar em Sincronizar.');}
+ window.ccOnlineCriar=async function(){try{if(!Array.isArray(estoque)||!estoque.length)throw new Error('Abra uma conferência antes de criar a sala.');status('Conectando…');await ready();var shareId='online-'+makeId();var meta=window.ccOnlinePrepararMeta(shareId);var snap=snapshot();snap.shareId=shareId;snap.base=meta.base;snap.baseManual=meta.baseManual;snap.deltas={};var r=await client.rpc('estoq_create_room',{p_title:snap.titulo||'Conferência EstoQ',p_snapshot:snap,p_display_name:displayName(),p_device_id:deviceId()});if(r.error)throw r.error;await enterRoom(r.data,true);if(el('ccOnlineCodigo'))el('ccOnlineCodigo').value=r.data.code;status('Sala criada! Código: '+r.data.code+' · use Sincronizar para trocar contagens.');}catch(e){status('Erro: '+(e.message||String(e)));}};
+ window.ccOnlineEntrar=async function(){try{var code=(el('ccOnlineCodigo')&&el('ccOnlineCodigo').value||'').trim().toUpperCase();if(!code)throw new Error('Digite o código da sala.');if(typeof abrirModalEscolherGrupo!=='function')throw new Error('Não foi possível abrir a seleção de pasta do estoque.');status('Buscando conferência da sala…');await ready();var r=await client.rpc('estoq_join_room',{p_code:code,p_display_name:displayName()});if(r.error)throw r.error;var snap=r.data&&r.data.snapshot;if(!snap||!Array.isArray(snap.itens))throw new Error('A sala não contém uma conferência válida.');var pacote={tipo:'estoq_conferencia_compartilhada',versao:1,shareId:snap.shareId||('online-'+r.data.room_id),de:displayName(),deviceId:deviceId(),geradoEm:new Date().toISOString(),titulo:snap.titulo||r.data.title||'Conferência EstoQ',especifica:!!snap.modoEspecifica,provedor:!!snap.modoProvedor,motosPendentes:[],dataInicio:snap.dataInicio||'',dataHoraPlanilha:'',grupoNome:'',loja:snap.loja||'',lojaNome:snap.lojaNome||'',itens:snap.itens,moveis:snap.moveis||[],motos:snap.motos||[],aires:snap.aires||[],sofas:snap.sofas||[],motosChapas:{mapa:{},nomeArquivo:''},base:snap.base||{},baseManual:snap.baseManual||[]};window.__estoqOnlinePacotePendente=pacote;window.__estoqOnlineJoinResult=r.data;var original=window.ccAplicarPasta;window.ccAplicarPasta=function(grupoId){window.ccAplicarPasta=original;var d=window.__estoqOnlinePacotePendente;window.__estoqOnlinePacotePendente=null;if(d){window.ccOnlineReceberPacote(d,grupoId);}};window.ccFechar();abrirModalEscolherGrupo('__compartilhada_pasta__');status('Conferência recebida. Escolha a pasta do estoque para continuar.');}catch(e){status('Erro: '+(e.message||String(e)));}};
+ window.ccOnlineReceberPacote=function(d,grupoId){try{window.__estoqReceberManual(d,grupoId);var res=window.__estoqOnlineJoinResult;window.__estoqOnlineJoinResult=null;if(res){enterRoom(res,false);applySnapshot(res.snapshot);}}catch(e){status('Erro ao abrir conferência: '+(e.message||String(e)));}};
+ window.ccOnlineFinalizar=async function(){try{restore();if(!room)throw new Error('Este aparelho não está conectado a uma sala.');if(!owner)throw new Error('Somente quem criou a sala pode finalizar.');await ready();var r=await client.rpc('estoq_finish_room',{p_room_id:room.id});if(r.error)throw r.error;status('Sala finalizada.');forgetRoom();room=null;syncButton(false);}catch(e){status('Erro: '+(e.message||String(e)));}};
+ window.ccOnlineSincronizarManual=async function(){if(syncing)return;restore();if(!room){status('Este aparelho não está conectado a uma sala online.');return;}if(!navigator.onLine){status('Sem internet. Conecte-se e tente sincronizar novamente.');return;}syncing=true;syncButton(true,true,'Sincronizando…');try{await ready();var q=await client.from('estoq_rooms').select('status').eq('id',room.id).single();if(q.error)throw q.error;if(q.data.status==='finished'){status('Esta sala já foi finalizada.');forgetRoom();room=null;syncButton(false);return;}var local=window.ccOnlineLerDelta();var d=local.d||{};try{local.nt=await window.ccOnlineLerNotas();}catch(e){local.nt=null;}var pendingKey='estoq_pending_event_'+room.id+'_'+deviceId();var pending=null;try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch(e){}if(!pending&&(Object.keys(d).length||(local.mt||[]).length||local.ex||local.nt)){pending={event_id:makeUuid(),payload:{shareId:local.shareId,deviceId:local.deviceId,eventKey:makeId(),de:local.de,geradoEm:new Date().toISOString(),d:d,mt:local.mt||[],ex:local.ex||null,nt:local.nt||null}};try{localStorage.setItem(pendingKey,JSON.stringify(pending));}catch(e){}}if(pending){var auth=await client.auth.getSession();var ev={room_id:room.id,event_id:pending.event_id,device_id:local.deviceId,created_by:auth.data.session.user.id,payload:pending.payload};var ins=await client.from('estoq_room_events').insert(ev);if(ins.error){if(!String(ins.error.message||'').toLowerCase().includes('duplicate'))throw ins.error;}window.ccOnlineMarcarDeltaEnviado(pending.payload.d,pending.payload.mt,pending.payload.ex);try{window.ccOnlineMarcarNotasEnviadas(pending.payload.nt);}catch(e){}try{localStorage.removeItem(pendingKey);}catch(e){}}
+var rows=await client.from('estoq_room_events').select('id,event_id,device_id,payload,created_at').eq('room_id',room.id).order('created_at',{ascending:true});if(rows.error)throw rows.error;var seen={};try{seen=JSON.parse(localStorage.getItem(seenKey)||'{}')||{};}catch(e){}var applied=0;for(var i=0;i<(rows.data||[]).length;i++){var row=rows.data[i],pl=row.payload||{},key=String(row.id||row.event_id);if(seen[key])continue;if(pl.deviceId===local.deviceId){seen[key]=1;continue;}var ok=window.ccOnlineAplicarDelta({shareId:pl.shareId,deviceId:pl.deviceId,eventKey:pl.deviceId+'-'+key,de:pl.de,geradoEm:pl.geradoEm,d:pl.d,mt:pl.mt,ex:pl.ex});if(ok&&pl.nt){try{await window.ccOnlineAplicarNotas(pl.nt);}catch(e){console.warn(e);}}seen[key]=1;if(ok)applied++;}try{localStorage.setItem(seenKey,JSON.stringify(seen));}catch(e){}status('Sala '+room.code+' · sincronizado. '+((Object.keys(d).length||(local.mt||[]).length||local.ex||local.nt)?'Suas novas contagens foram enviadas. ':'Sem novas contagens locais. ')+(applied?applied+' atualização(ões) recebida(s).':'Nenhuma atualização nova do colega.'));try{autoSalvar();renderItems();}catch(e){}try{if(typeof renderRealtimeItems==='function'&&!document.getElementById('screenRealtime').classList.contains('hidden'))renderRealtimeItems();}catch(e){}}catch(e){status('Falha ao sincronizar: '+(e.message||String(e)));}finally{syncing=false;if(room)syncButton(true,false,'Sincronizar');}};
 })();
 </script>
 <style id="home-sem-rolagem">
@@ -31257,6 +31455,353 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .settings-gear-window .settings-gear-close{position:sticky;top:0;float:right;z-index:3;width:34px;height:34px;margin:-2px 0 0 8px;padding:0;border-radius:50%;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-size:1rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .settings-gear-window .settings-gear-close:active{transform:scale(.92);}
 </style>
+
+<!-- ================= CÓDIGO QR (lista de produtos por loja/depósito para marcar e imprimir) ================= -->
+<style id="qrlista-css">
+#qrListaScreen{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:var(--bg-color);color:var(--text-color);font-family:inherit;box-sizing:border-box}
+#qrListaScreen.on{display:flex}
+#qrListaScreen *{box-sizing:border-box}
+.qrl-top{flex:none;padding:14px 14px 8px}
+.qrl-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.qrl-back{width:38px;height:38px;border-radius:50%;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-size:1.15rem;line-height:1;display:flex;align-items:center;justify-content:center;flex:none;font-family:inherit}
+.qrl-titulo{font-size:1.25rem;font-weight:800;line-height:1.1}
+.qrl-sub{font-size:.72rem;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+.qrl-busca{display:flex;align-items:center;gap:6px;background:var(--card-bg);border:1px solid var(--input-border);border-radius:14px;padding:0 6px 0 12px;height:46px}
+.qrl-busca input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text-color);font-size:1rem;font-family:inherit;height:100%}
+.qrl-busca input::placeholder{color:var(--text-muted)}
+.qrl-limpar{border:0;background:transparent;color:var(--text-muted);font-size:1rem;width:30px;height:30px;display:none;font-family:inherit}
+.qrl-limpar.on{display:block}
+.qrl-filtro{width:38px;height:36px;border-radius:11px;border:1px solid var(--input-border);background:var(--bg-color);color:var(--text-color);display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.qrl-filtro.ativo{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff}
+.qrl-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;font-size:.78rem;color:var(--text-muted)}
+.qrl-info b{color:var(--text-color)}
+.qrl-lista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px 110px}
+.qrl-vazio{text-align:center;color:var(--text-muted);font-size:.9rem;line-height:1.5;padding:48px 20px}
+.qrl-card{display:flex;align-items:stretch;gap:10px;background:var(--card-bg);border:1px solid var(--input-border);border-radius:16px;padding:10px;margin-bottom:9px}
+.qrl-card.marcado{border-color:var(--primary-blue);box-shadow:inset 0 0 0 1px var(--primary-blue)}
+.qrl-marca{flex:none;width:58px;border-radius:12px;border:2px solid var(--input-border);background:var(--bg-color);color:var(--text-color);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.qrl-marca b{font-size:1.25rem;line-height:1}
+.qrl-marca span{font-size:.58rem;font-weight:700;letter-spacing:.04em;color:var(--text-muted)}
+.qrl-card.marcado .qrl-marca{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff}
+.qrl-card.marcado .qrl-marca span{color:#fff}
+.qrl-corpo{flex:1;min-width:0}
+.qrl-nome{font-size:.92rem;font-weight:700;line-height:1.25;word-break:break-word}
+.qrl-meta{font-size:.74rem;color:var(--text-muted);margin-top:4px;line-height:1.4;word-break:break-word}
+.qrl-img{flex:none;align-self:center;border:1px solid var(--input-border);background:var(--bg-color);color:var(--text-color);border-radius:11px;padding:8px 10px;font-size:.72rem;font-weight:700;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px}
+.qrl-mais{display:block;margin:6px auto 0;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);border-radius:12px;padding:11px 18px;font-weight:700;font-family:inherit}
+.qrl-rodape{position:fixed;left:0;right:0;bottom:0;z-index:2;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg-color);border-top:1px solid var(--input-border);display:flex;align-items:center;gap:10px}
+.qrl-rodape .qrl-cont{flex:1;font-size:.82rem;color:var(--text-muted)}
+.qrl-rodape .qrl-cont b{color:var(--text-color);font-size:1rem}
+.qrl-btn{border:0;border-radius:13px;background:var(--primary-blue);color:#fff;font-weight:800;font-size:.9rem;padding:13px 18px;font-family:inherit}
+.qrl-btn.sec{background:var(--card-bg);color:var(--text-color);border:1px solid var(--input-border)}
+.qrl-btn:disabled{opacity:.4}
+.qrl-modal{position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}
+.qrl-modal.on{display:flex}
+.qrl-folha{width:100%;max-width:560px;max-height:84dvh;background:var(--card-bg);color:var(--text-color);border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding:16px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.qrl-folha h3{margin:0 0 4px;font-size:1.1rem}
+.qrl-folha p{margin:0 0 10px;font-size:.78rem;color:var(--text-muted)}
+.qrl-opcoes{overflow-y:auto;flex:1}
+.qrl-grupo{font-size:.68rem;font-weight:800;letter-spacing:.1em;color:var(--text-muted);margin:12px 4px 6px}
+.qrl-op{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--input-border);background:var(--bg-color);color:var(--text-color);border-radius:13px;padding:13px 14px;margin-bottom:7px;font-size:.92rem;font-weight:600;font-family:inherit}
+.qrl-op.sel{border-color:var(--primary-blue);background:var(--primary-blue);color:#fff}
+.qrl-pv-lista{overflow-y:auto;flex:1;margin:6px 0 12px}
+.qrl-pv-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--input-border);padding:9px 2px}
+.qrl-pv-q{flex:none;min-width:38px;text-align:center;font-weight:800;border:1px solid var(--input-border);border-radius:9px;padding:5px 4px;background:var(--bg-color)}
+.qrl-pv-n{flex:1;min-width:0;font-size:.84rem;font-weight:600;line-height:1.25;word-break:break-word}
+.qrl-pv-n small{display:block;font-weight:400;color:var(--text-muted);font-size:.7rem;margin-top:2px}
+.qrl-pv-x{flex:none;border:0;background:transparent;color:var(--text-muted);font-size:1.1rem;width:32px;height:32px;font-family:inherit}
+.qrl-acoes{display:flex;gap:8px}
+.qrl-acoes .qrl-btn{flex:1}
+</style>
+
+<div id="qrListaScreen" role="dialog" aria-label="Código QR - lista de produtos">
+  <div class="qrl-top">
+    <div class="qrl-head">
+      <button type="button" class="qrl-back" id="qrlVoltar" aria-label="Voltar">&larr;</button>
+      <div style="min-width:0"><div class="qrl-titulo">Código QR</div><div class="qrl-sub" id="qrlSub">Nenhuma loja selecionada</div></div>
+    </div>
+    <div class="qrl-busca">
+      <input type="text" id="qrlBusca" placeholder="Buscar nome, código, referência..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" class="qrl-limpar" id="qrlLimpar" aria-label="Limpar">&#10005;</button>
+      <button type="button" class="qrl-filtro" id="qrlFiltroBtn" aria-label="Filtro">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+      </button>
+    </div>
+    <div class="qrl-info"><span id="qrlQtd"><b>0</b> produtos no estoque</span><span id="qrlData">Estoque: --</span></div>
+  </div>
+  <div class="qrl-lista" id="qrlLista"></div>
+  <div class="qrl-rodape">
+    <div class="qrl-cont"><b id="qrlMarcados">0</b> marcados</div>
+    <button type="button" class="qrl-btn sec" id="qrlLimparMarcas">Limpar</button>
+    <button type="button" class="qrl-btn" id="qrlGerar" disabled>Gerar PDF</button>
+  </div>
+
+  <div class="qrl-modal" id="qrlModalFiltro">
+    <div class="qrl-folha">
+      <h3>Filtro</h3><p>Escolha a loja ou o depósito para gerar o estoque.</p>
+      <div class="qrl-opcoes" id="qrlOpcoes"></div>
+      <div class="qrl-acoes" style="margin-top:8px"><button type="button" class="qrl-btn sec" id="qrlFiltroFechar">Fechar</button></div>
+    </div>
+  </div>
+
+  <div class="qrl-modal" id="qrlModalPrevia">
+    <div class="qrl-folha">
+      <h3>Lista que você montou</h3><p id="qrlPvSub"></p>
+      <div class="qrl-pv-lista" id="qrlPvLista"></div>
+      <div class="qrl-acoes"><button type="button" class="qrl-btn sec" id="qrlPvVoltar">Voltar</button><button type="button" class="qrl-btn" id="qrlPvPdf">Baixar PDF</button></div>
+    </div>
+  </div>
+</div>
+
+<script id="qrlista-js">
+(function(){
+  'use strict';
+  var CHAVE='estoq_qrlista_v1', POR_PAGINA=60;
+  var S={loja:'',busca:'',dados:[],lista:[],header:'',pagina:1,marcas:{}};
+  var $=function(id){return document.getElementById(id);};
+  function esc(v){ return (typeof escaparHtml==='function')?escaparHtml(v):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function salvar(extra){ try{ var o={loja:S.loja,marcas:S.marcas}; if(extra) for(var k in extra) o[k]=extra[k]; localStorage.setItem(CHAVE,JSON.stringify(o)); }catch(_){} }
+  function carregar(){ try{ var o=JSON.parse(localStorage.getItem(CHAVE)||'null'); if(o){ S.loja=o.loja||''; S.marcas=o.marcas||{}; return o; } }catch(_){} return {}; }
+  function lojas(){ return (typeof LOJAS_MANTIDAS_APP!=='undefined')?LOJAS_MANTIDAS_APP:{}; }
+  function nomeLoja(cod){ var l=lojas()[cod]; return l?l.nome:cod; }
+  function chave(it){ return String((it&&(it.cod||it.ref))||'').trim(); }
+  function fab(it){
+    try{ if(typeof pesquisaEstoqueProvedor==='function') return pesquisaEstoqueProvedor(it)||''; }catch(_){}
+    try{ return String((it&&it.fab)||'').trim(); }catch(_){ return ''; }
+  }
+  function qtdLoja(it){ var l=it&&it.lojas&&it.lojas[S.loja]; return Number(l&&l.qtd)||0; }
+  function marcadasLoja(){ return S.marcas[S.loja]||(S.marcas[S.loja]={}); }
+
+  function montarLista(){
+    S.lista=[];
+    if(!S.loja) return;
+    var base=S.dados.filter(function(it){ return qtdLoja(it)>0; });
+    S.totalLoja=base.length;
+    if(S.busca.trim() && window.EstoqBusca){
+      S.lista=window.EstoqBusca.filtrar(base,S.busca,function(it){ return [it.ref,it.cod,it.nome,fab(it)]; });
+    } else {
+      S.lista=base.slice().sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'); });
+    }
+  }
+  function renderCont(){
+    var n=Object.keys(S.loja?marcadasLoja():{}).length;
+    $('qrlMarcados').textContent=n;
+    $('qrlGerar').disabled=!n;
+  }
+  function render(){
+    var box=$('qrlLista');
+    $('qrlSub').textContent=S.loja?nomeLoja(S.loja):'Nenhuma loja selecionada';
+    $('qrlFiltroBtn').classList.toggle('ativo',!!S.loja);
+    $('qrlData').textContent='Estoque: '+(S.header||'--');
+    $('qrlLimpar').classList.toggle('on',!!S.busca);
+    if(!S.loja){
+      $('qrlQtd').innerHTML='<b>--</b> produtos no estoque';
+      box.innerHTML='<div class="qrl-vazio">Toque no botão de filtro e escolha uma loja ou depósito para gerar o estoque.</div>';
+      renderCont(); return;
+    }
+    if(!S.dados.length){
+      $('qrlQtd').innerHTML='<b>0</b> produtos no estoque';
+      box.innerHTML='<div class="qrl-vazio">O Estoque Geral ainda não foi carregado. Carregue a planilha em &quot;Carregar Dados&quot; e volte aqui.</div>';
+      renderCont(); return;
+    }
+    $('qrlQtd').innerHTML='<b>'+S.totalLoja+'</b> produtos no estoque'+(S.busca.trim()?' &middot; '+S.lista.length+' na busca':'');
+    if(!S.lista.length){ box.innerHTML='<div class="qrl-vazio">Nenhum produto encontrado.</div>'; renderCont(); return; }
+    var m=marcadasLoja(), ate=Math.min(S.lista.length,S.pagina*POR_PAGINA), h='';
+    for(var i=0;i<ate;i++){
+      var it=S.lista[i], k=chave(it), on=!!m[k], f=fab(it);
+      h+='<div class="qrl-card'+(on?' marcado':'')+'" data-k="'+esc(k)+'">'
+        +'<button type="button" class="qrl-marca" data-a="marcar" aria-label="Marcar"><b>'+qtdLoja(it)+'</b><span>'+(on?'MARCADO':'NO ESTOQUE')+'</span></button>'
+        +'<div class="qrl-corpo"><div class="qrl-nome">'+esc(it.nome||'Produto sem nome')+'</div>'
+        +'<div class="qrl-meta">Cód.: '+esc(it.cod||'—')+' · Ref.: '+esc(it.ref||'—')+'<br>Fab.: '+esc(f||'—')+'</div></div>'
+        +'<button type="button" class="qrl-img" data-a="img" aria-label="Procurar imagem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Imagem</button>'
+        +'</div>';
+    }
+    if(ate<S.lista.length) h+='<button type="button" class="qrl-mais" data-a="mais">Mostrar mais ('+(S.lista.length-ate)+')</button>';
+    var st=box.scrollTop; box.innerHTML=h; box.scrollTop=st;
+    renderCont();
+  }
+  function achar(k){ for(var i=0;i<S.dados.length;i++){ if(chave(S.dados[i])===k) return S.dados[i]; } return null; }
+
+  function carregarDados(cb){
+    if(typeof solicitarDadosEstoqueGeral!=='function'){ S.dados=[]; cb&&cb(); return; }
+    solicitarDadosEstoqueGeral(function(dados,header){
+      S.dados=Array.isArray(dados)?dados:[];
+      S.header=String(header||'').trim()||((typeof obterDataEstoqueGeralSalvo==='function')?obterDataEstoqueGeralSalvo():'');
+      cb&&cb();
+    });
+  }
+  function recalcular(){ montarLista(); render(); }
+
+  function abrir(){
+    try{ if(typeof closeDropdown==='function') closeDropdown(); }catch(_){}
+    var o=carregar();
+    $('qrListaScreen').classList.add('on');
+    document.body.style.overflow='hidden';
+    S.busca=''; $('qrlBusca').value=''; S.pagina=1;
+    S.header=(typeof estoqueGeralCacheHeader==='string'&&estoqueGeralCacheHeader)||((typeof obterDataEstoqueGeralSalvo==='function')?obterDataEstoqueGeralSalvo():'');
+    salvar({aberto:0});
+    render();
+    carregarDados(function(){ recalcular(); });
+  }
+  function fechar(){
+    $('qrListaScreen').classList.remove('on');
+    document.body.style.overflow='';
+    $('qrlModalFiltro').classList.remove('on'); $('qrlModalPrevia').classList.remove('on');
+    salvar({aberto:0});
+  }
+
+  function abrirFiltro(){
+    var ops=lojas(), cods=Object.keys(ops), lj=[], dp=[];
+    cods.forEach(function(c){ (/^dep|^dep\./i.test(ops[c].nome)||/dep/i.test(ops[c].nome)||/garantia|compra|cd |cd$|central|reserva/i.test(ops[c].nome)?dp:lj).push(c); });
+    function bloco(titulo,arr){
+      if(!arr.length) return '';
+      return '<div class="qrl-grupo">'+titulo+'</div>'+arr.map(function(c){
+        return '<button type="button" class="qrl-op'+(c===S.loja?' sel':'')+'" data-loja="'+esc(c)+'"><span>'+esc(ops[c].nome)+'</span><span>'+(c===S.loja?'&#10003;':'')+'</span></button>';
+      }).join('');
+    }
+    $('qrlOpcoes').innerHTML=bloco('LOJAS',lj)+bloco('DEPÓSITOS E OUTROS LOCAIS',dp);
+    $('qrlModalFiltro').classList.add('on');
+  }
+
+  function buscarImagem(it){
+    var termo=String((it&&(it.nome||it.ref||it.cod))||'').trim();
+    if(!termo) return;
+    salvar({aberto:Date.now()});
+    try{
+      sessionStorage.setItem('estoque_retorno_externo','1');
+      sessionStorage.setItem('estoque_retorno_externo_ts',String(Date.now()));
+    }catch(_){}
+    var url='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(termo);
+    try{ if(typeof abrirUrlExterna==='function'){ abrirUrlExterna(url); return; } }catch(_){}
+    window.open(url,'_blank');
+  }
+
+  function itensMarcados(){
+    var m=marcadasLoja(), out=[];
+    Object.keys(m).forEach(function(k){ var it=achar(k); if(it) out.push(it); });
+    out.sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'); });
+    return out;
+  }
+  function abrirPrevia(){
+    var itens=itensMarcados();
+    if(!itens.length){ aviso('Marque ao menos um produto.'); return; }
+    $('qrlPvSub').textContent=nomeLoja(S.loja)+' · '+itens.length+' produto'+(itens.length===1?'':'s');
+    $('qrlPvLista').innerHTML=itens.map(function(it){
+      return '<div class="qrl-pv-item" data-k="'+esc(chave(it))+'"><div class="qrl-pv-q">'+qtdLoja(it)+'</div>'
+        +'<div class="qrl-pv-n">'+esc(it.nome||'')+'<small>Cód.: '+esc(it.cod||'—')+' · Ref.: '+esc(it.ref||'—')+' · Fab.: '+esc(fab(it)||'—')+'</small></div>'
+        +'<button type="button" class="qrl-pv-x" data-a="tirar" aria-label="Tirar da lista">&#10005;</button></div>';
+    }).join('');
+    $('qrlModalPrevia').classList.add('on');
+  }
+  function aviso(msg){ try{ if(typeof mostrarAlertaApp==='function'){ mostrarAlertaApp(msg,'⚠️'); return; } }catch(_){} alert(msg); }
+
+  function t(s){ // só Latin-1 no PDF (fonte padrão do jsPDF)
+    s=String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-');
+    return s.replace(/[^\x20-\xFF]/g,' ').replace(/\s+/g,' ').trim();
+  }
+  function gerarPdf(){
+    var itens=itensMarcados();
+    if(!itens.length){ aviso('Marque ao menos um produto.'); return; }
+    if(!window.jspdf||!window.jspdf.jsPDF){ aviso('Biblioteca de PDF indisponível.'); return; }
+    try{
+      var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+      var agora=new Date(), dh=agora.toLocaleDateString('pt-BR')+' '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(0);
+      doc.text(t('LISTA DE PRODUTOS - '+nomeLoja(S.loja).toUpperCase()),14,15);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9);
+      doc.text(t('Estoque carregado em: '+(S.header||'--')+'   |   Gerado em: '+dh+'   |   '+itens.length+' produto(s)'),14,21);
+      var corpo=itens.map(function(it,i){ return [String(i+1),t(it.nome||''),t(it.cod||''),t(it.ref||''),t(fab(it)||'-'),String(qtdLoja(it))]; });
+      if(typeof doc.autoTable==='function'){
+        doc.autoTable({
+          startY:25, head:[['#','PRODUTO','COD','REFERENCIA','FABRICANTE','QTD']], body:corpo, theme:'grid',
+          styles:{font:'helvetica',fontSize:9,textColor:[0,0,0],lineColor:[0,0,0],lineWidth:0.3,cellPadding:2,valign:'middle'},
+          headStyles:{fillColor:[0,0,0],textColor:[255,255,255],fontStyle:'bold',halign:'center'},
+          alternateRowStyles:{fillColor:[255,255,255]},
+          columnStyles:{0:{cellWidth:9,halign:'center'},1:{cellWidth:'auto',fontStyle:'bold'},2:{cellWidth:20,halign:'center'},3:{cellWidth:27,halign:'center'},4:{cellWidth:30},5:{cellWidth:13,halign:'center',fontStyle:'bold'}},
+          margin:{left:10,right:10,bottom:14},
+          didDrawPage:function(){ var n=doc.internal.getNumberOfPages(); doc.setFontSize(8); doc.setTextColor(0); doc.text('Pag. '+n, doc.internal.pageSize.getWidth()-10, doc.internal.pageSize.getHeight()-6, {align:'right'}); }
+        });
+      } else {
+        var y=30; doc.setFontSize(10);
+        corpo.forEach(function(r){ if(y>280){ doc.addPage(); y=15; } doc.text((r[0]+'. '+r[1]+'  ['+r[2]+' / '+r[3]+']  Qtd: '+r[5]).slice(0,110),12,y); y+=7; });
+      }
+      var nome='Lista_'+t(nomeLoja(S.loja)).replace(/[^A-Za-z0-9]+/g,'_')+'_'+agora.toISOString().slice(0,10)+'.pdf';
+      var blob=doc.output('blob');
+      if(typeof window.estoqSalvarBlob==='function') window.estoqSalvarBlob(blob,nome); else doc.save(nome);
+    }catch(e){ console.error(e); aviso('Não consegui gerar o PDF.'); }
+  }
+
+  function ligar(){
+    if(!$('qrListaScreen')||ligar.ok) return; ligar.ok=true;
+    $('qrlVoltar').addEventListener('click',fechar);
+    $('qrlFiltroBtn').addEventListener('click',abrirFiltro);
+    $('qrlFiltroFechar').addEventListener('click',function(){ $('qrlModalFiltro').classList.remove('on'); });
+    $('qrlModalFiltro').addEventListener('click',function(e){
+      if(e.target===this){ this.classList.remove('on'); return; }
+      var b=e.target.closest('[data-loja]'); if(!b) return;
+      S.loja=b.dataset.loja; S.pagina=1; salvar({aberto:0});
+      this.classList.remove('on'); recalcular();
+    });
+    var tmr=null;
+    $('qrlBusca').addEventListener('input',function(){
+      S.busca=this.value; S.pagina=1; clearTimeout(tmr);
+      tmr=setTimeout(recalcular,120);
+    });
+    $('qrlLimpar').addEventListener('click',function(){ $('qrlBusca').value=''; S.busca=''; S.pagina=1; recalcular(); $('qrlBusca').focus(); });
+    $('qrlLista').addEventListener('click',function(e){
+      var b=e.target.closest('[data-a]'); if(!b) return;
+      var a=b.dataset.a;
+      if(a==='mais'){ S.pagina++; render(); return; }
+      var card=b.closest('.qrl-card'); if(!card) return;
+      var k=card.dataset.k, it=achar(k);
+      if(a==='marcar'){
+        var m=marcadasLoja(); if(m[k]) delete m[k]; else m[k]=1;
+        salvar(); card.classList.toggle('marcado',!!m[k]);
+        var sp=b.querySelector('span'); if(sp) sp.textContent=m[k]?'MARCADO':'NO ESTOQUE';
+        renderCont();
+      } else if(a==='img'){ buscarImagem(it); }
+    });
+    $('qrlLimparMarcas').addEventListener('click',function(){
+      if(!S.loja||!Object.keys(marcadasLoja()).length) return;
+      S.marcas[S.loja]={}; salvar(); render();
+    });
+    $('qrlGerar').addEventListener('click',abrirPrevia);
+    $('qrlPvVoltar').addEventListener('click',function(){ $('qrlModalPrevia').classList.remove('on'); });
+    $('qrlPvPdf').addEventListener('click',gerarPdf);
+    $('qrlPvLista').addEventListener('click',function(e){
+      var x=e.target.closest('[data-a="tirar"]'); if(!x) return;
+      var row=x.closest('.qrl-pv-item'); delete marcadasLoja()[row.dataset.k]; salvar();
+      row.remove(); renderCont(); render();
+      var n=Object.keys(marcadasLoja()).length;
+      $('qrlPvSub').textContent=nomeLoja(S.loja)+' · '+n+' produto'+(n===1?'':'s');
+      if(!n) $('qrlModalPrevia').classList.remove('on');
+    });
+    // botões de entrada: aba Conferência e menu de opções
+    var hub=document.getElementById('screenHub'), grid=hub&&hub.querySelector('.hub-grid');
+    if(grid&&!grid.querySelector('[data-hub="qrlista"]')){
+      var b=document.createElement('button'); b.type='button'; b.className='hub-card'; b.setAttribute('data-hub','qrlista');
+      b.innerHTML='<div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-3M14 20h.01"/></svg></div><div class="hub-tx"><b>Código QR</b><span>Lista de produtos por loja para marcar e imprimir</span></div>';
+      b.addEventListener('click',function(e){ e.stopPropagation(); abrir(); });
+      grid.appendChild(b);
+    }
+    var dd=document.getElementById('dropdownMenu');
+    if(dd&&!dd.querySelector('[data-qrlista]')){
+      var ref=[].slice.call(dd.querySelectorAll('button')).filter(function(x){ return /abrirPesquisaEstoque/.test(x.getAttribute('onclick')||''); })[0];
+      var d=document.createElement('button'); d.type='button'; d.className='menu-item-normal'; d.setAttribute('data-qrlista','1'); d.textContent='▦ Código QR';
+      d.addEventListener('click',function(){ abrir(); });
+      if(ref&&ref.parentNode) ref.parentNode.insertBefore(d,ref.nextSibling); else dd.appendChild(d);
+    }
+    // voltou do navegador (busca de imagem) e o app recarregou: reabre onde estava
+    try{
+      var o=carregar();
+      if(o.aberto && Date.now()-o.aberto<15*60*1000){ setTimeout(function(){ if(!$('qrListaScreen').classList.contains('on')) abrir(); },1500); }
+    }catch(_){}
+  }
+  window.abrirQrLista=abrir; window.fecharQrLista=fechar;
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ligar); else ligar();
+})();
+</script>
+
 </body>
 </html>
 
