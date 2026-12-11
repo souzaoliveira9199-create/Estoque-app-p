@@ -30689,7 +30689,8 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
 })();
 </script>
 <!-- ##### MARCADOR: Geral-ajustes visuais | bloco: sem id ##### -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Supabase carrega em segundo plano: o app NÃO espera a internet para abrir -->
+<script>(function(){try{var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.async=true;sc.onerror=function(){};(document.head||document.documentElement).appendChild(sc);}catch(e){}})();</script>
 <!-- ##### MARCADOR: Geral-conferencia compartilhada online | bloco: estoq-supabase-online ##### -->
 <script id="estoq-supabase-online">
 (function(){
