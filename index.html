@@ -32477,6 +32477,15 @@ html[data-modo="celular"] .sh-barra button.sh-lg{flex:1 1 100%;}
 html[data-modo="celular"] .sh-barra button:not(.sh-lg){flex:1 1 0;min-width:0;padding:8px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;}
 body.is-tablet .sh-barra button{font-size:.8rem;padding:9px 14px;}
 </style>
+<!-- ##### MARCADOR: Tela de inicio-configuracoes | bloco: config-altura-celular-2026-12-11 ##### -->
+<style id="config-altura-celular-2026-12-11">
+/* Celular: modal de Configurações com a altura do conteúdo (sem scroll) */
+html[data-modo="celular"] body #modalConfiguracoesApp .settings-gear-window{
+  height:auto !important;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
+  overflow-y:auto !important;
+}
+</style>
 </body>
 </html>
 
