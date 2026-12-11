@@ -21778,7 +21778,7 @@ body.is-tablet #repoEsResumo .ro-res{font-size:.84rem;max-height:62%;}
 
 <div id="repoScreenEstoque" class="ro-app hidden">
   <div class="ro-linha-busca"><div class="ro-busca"><span aria-hidden="true" role="button" onclick="repoToggleNav()" style="-webkit-tap-highlight-color:transparent;user-select:none;">🔍</span><input id="repoEsBusca" type="text" placeholder="Reposição de mercadorias" autocomplete="off" oninput="repoEsBuscar(this.value)"><button type="button" id="repoEsLimpar" aria-label="Limpar busca" onclick="repoEsLimparBusca()">✕</button></div><button type="button" class="ro-filt-ico" id="repoFiltrosBtn" onclick="repoFiltrosAbrir()" aria-label="Filtros"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V18l-3-2v-5.5z"/><path d="M14 13.5h7M15.5 16.5h5.5M17 19.5h4"/></svg></button></div>
-  <div class="ro-sug-linha"><button type="button" class="ro-sug-btn ro-sug-ico" onclick="repoSugAbrir()" aria-label="Sugestões de envio">💡</button><span id="repoEsProvBox"></span></div>
+  <div class="ro-sug-linha"><button type="button" class="ro-sug-btn" onclick="repoSugAbrir()">💡 Sugestões</button><button type="button" class="ro-sug-btn" onclick="if(typeof abrirPesquisaEstoque==='function')abrirPesquisaEstoque();else if(window.__rkBuscaGeral)window.__rkBuscaGeral()" aria-label="Buscar no estoque geral">🔍 Estoque geral</button></div>
   <div class="ro-cmp" id="repoEsCmp"></div>
   <div class="ro-info" id="repoEsInfo"></div>
   <div class="ro-lista" id="repoEsLista"></div>
@@ -21788,6 +21788,8 @@ body.is-tablet #repoEsResumo .ro-res{font-size:.84rem;max-height:62%;}
     <div class="rfs-top"><b>Filtros</b><button type="button" onclick="repoFiltrosFechar()" aria-label="Fechar">✕</button></div>
     <div class="rfs-sec">Lojas <small>toque ordena · segure para comparar</small></div>
     <div class="ro-chips" id="repoEsChips"></div>
+    <div class="rfs-sec">Provedor e grupos</div>
+    <span id="repoEsProvBox"></span>
   </div>
 </div>
 <div class="ro-barra" id="repoEsBarra"><span id="repoEsBarraTxt"></span><button type="button" onclick="repoEsAbrirResumo()">Ver envios</button></div>
@@ -22134,12 +22136,12 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   }
   function montarChips(){
     var np=Object.keys(provSel).length;
-    var chipProv='<button type="button" class="ro-sug-btn'+(np?' on':'')+'" onclick="repoEsProvAbrir()">🏭 Provedores'+(np?' ('+np+') <i class="x" onclick="event.stopPropagation();repoEsProvLimpar()">✕</i>':'')+'</button>';
+    var chipProv='<button type="button" class="ro-sug-btn'+(np?' on':'')+'" onclick="repoEsProvAbrir()">🏭 Provedor'+(np?' ('+np+') <i class="x" onclick="event.stopPropagation();repoEsProvLimpar()">✕</i>':'')+'</button>';
     var ns=Object.keys(selLj).length;
     var ng=Object.keys(grpSel).length;
-    var chipGrp='<button type="button" class="ro-sug-btn'+(ng?' on':'')+'" onclick="repoEsGrpAbrir()">🗂️ Grupo'+(ng?' ('+ng+') <i class="x" onclick="event.stopPropagation();repoEsGrpLimpar()">✕</i>':'')+'</button>';
-    var pb=$('repoEsProvBox'); if(pb) pb.innerHTML=chipGrp+chipProv;
-    var fb=$('repoFiltrosBtn'); if(fb){ var nf=ns; fb.className='ro-filt-ico'+(nf?' on':''); if(nf) fb.setAttribute('data-n',nf); else fb.removeAttribute('data-n'); }
+    var chipGrp='<button type="button" class="ro-sug-btn'+(ng?' on':'')+'" onclick="repoEsGrpAbrir()">🗂️ Grupos'+(ng?' ('+ng+') <i class="x" onclick="event.stopPropagation();repoEsGrpLimpar()">✕</i>':'')+'</button>';
+    var pb=$('repoEsProvBox'); if(pb) pb.innerHTML=chipProv+' '+chipGrp;
+    var fb=$('repoFiltrosBtn'); if(fb){ var nf=np+ng+ns; fb.className='ro-filt-ico'+(nf?' on':''); if(nf) fb.setAttribute('data-n',nf); else fb.removeAttribute('data-n'); }
     $('repoEsChips').innerHTML=lojas.map(function(c,li){
       var on=ordemLoja===li, sl=!!selLj[li];
       return '<button type="button" data-li="'+li+'" class="ro-chip'+(on?' on':'')+(sl?' sel':'')+'" onclick="repoEsOrdenar('+li+')">'+(sl?(String.fromCharCode(65+selOrd.indexOf(li))+' ✓ '):'')+esc(nomeLoja(c))+(on?' <i>'+(ordemDir==='desc'?'▲':'▼')+'</i>':'')+'</button>';
@@ -22328,7 +22330,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   }
   function cardHtml(i){
     var r=lista[i], it=r.it;
-    var h='<div class="ro-card" id="roc-'+i+'"><div class="ro-nome-lin"><div class="ro-nome">'+esc(it.nome||'')+'</div><button type="button" class="ro-foto-btn" title="Buscar foto do produto" aria-label="Buscar foto do produto" onclick="repoEsBuscarFoto('+i+')">🌐</button></div><div class="ro-meta"><span>Cód: '+esc(it.cod)+'</span>'+(it.ref?'<span>REF: '+esc(it.ref)+'</span>':'')+'</div><div class="ro-prov">Provedor: '+(r.prov?esc(r.prov):'—')+'</div>';
+    var h='<div class="ro-card" id="roc-'+i+'"><div class="ro-nome-lin"><div class="ro-nome">'+esc(it.nome||'')+'</div><button type="button" class="ro-foto-btn" title="Buscar foto do produto" aria-label="Buscar foto do produto" onclick="repoEsBuscarFoto('+i+')">🌐</button></div><div class="ro-meta">Cód. '+esc(it.cod)+(it.ref?' · REF '+esc(it.ref):'')+'</div>';
     // Saldo projetado: sai da origem (-) e entra nos destinos (+), somando todos os envios deste produto.
     var delta={};
     Object.keys(envios).forEach(function(k){
@@ -23152,7 +23154,6 @@ body.dark-mode .sh-pr{color:#fbbf24;}
     ljSel=ljSel.filter(function(i){ return i<L.length; }); lj=(ljSel.length===1)?ljSel[0]:-1;
     var nm=!ljSel.length?'Todas as lojas':(ljSel.length===1?nomeLoja(L[ljSel[0]]):ljSel.length+' lojas');
     var h='<div class="sh-barra"><button type="button" class="sh-lg'+(ljSel.length?' on':'')+'" data-lg="1">🏬 '+esc(nm)+' '+(lojasAberto?'▴':'▾')+'</button>'
-      +'<button type="button" data-eg="1">📦 Estoque Geral</button>'
       +'<button type="button" class="on" data-o="1">'+(ord>0?'⏱ Venda ↓':'⏱ Venda ↑')+'</button>'
       +'<button type="button" class="'+(mostrarPreco?'on':'')+'" data-pr="1">💲 Mostrar preço</button></div>';
     if(lojasAberto){
@@ -23332,7 +23333,6 @@ body.dark-mode .sh-pr{color:#fbbf24;}
     }
     LJ.addEventListener('click',function(ev){
       if(shLpFired){ shLpFired=false; return; }
-      if(ev.target.closest('button[data-eg]')){ if(window.__rkBuscaGeral) window.__rkBuscaGeral(); else if(typeof abrirPesquisaEstoque==='function') abrirPesquisaEstoque(); return; }
       if(ev.target.closest('button[data-o]')){ ord=-ord; lim=POR; renderLojas(); renderLista(); return; }
       if(ev.target.closest('button[data-pr]')){ mostrarPreco=!mostrarPreco; renderLojas(); renderLista(); return; }
       if(ev.target.closest('button[data-lg]')){ lojasAberto=!lojasAberto; renderLojas(); return; }
@@ -30689,8 +30689,7 @@ body.dark-mode .dif-tab.ativa{color:#fff;}
 })();
 </script>
 <!-- ##### MARCADOR: Geral-ajustes visuais | bloco: sem id ##### -->
-<!-- Supabase carrega em segundo plano: o app NÃO espera a internet para abrir -->
-<script>(function(){try{var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';sc.async=true;sc.onerror=function(){};(document.head||document.documentElement).appendChild(sc);}catch(e){}})();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- ##### MARCADOR: Geral-conferencia compartilhada online | bloco: estoq-supabase-online ##### -->
 <script id="estoq-supabase-online">
 (function(){
@@ -32458,35 +32457,6 @@ body #modalConfiguracoesApp .estoq-stack-btn:active .estoq-font-front{transform:
 })();
 </script>
 
-<!-- ##### MARCADOR: Tela de reposicao | bloco: repo-cards-prov-2026-12-10 ##### -->
-<style id="repo-cards-prov-2026-12-10">
-.ro-card{position:relative;}
-.ro-nome-lin{display:block;padding-right:40px;}
-.ro-foto-btn{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:9px;font-size:.95rem;}
-.ro-meta{display:flex;flex-wrap:wrap;gap:2px 18px;margin:2px 0 0;padding-right:40px;font-size:.72rem;}
-.ro-meta span{white-space:nowrap;}
-.ro-prov{font-size:.7rem;color:var(--text-muted);margin:1px 0 6px;padding-right:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ro-sug-linha #repoEsProvBox{display:contents;}
-.ro-sug-linha .ro-sug-btn.ro-sug-ico{flex:0 0 52px;padding:9px 0;font-size:1rem;}
-#repoScreenEstoque.ro-app{max-width:none;width:100%;box-sizing:border-box;}
-body.is-tablet #repoScreenEstoque.ro-app{max-width:1100px;}
-body.is-tablet #repoEsLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start;}
-body.is-tablet #repoEsLista .ro-card{margin-bottom:0;}
-body.is-tablet #repoEsLista .ro-mais,body.is-tablet #repoEsLista .ro-vazio{grid-column:1/-1;}
-html[data-modo="celular"] .sh-barra{flex-wrap:wrap;}
-html[data-modo="celular"] .sh-barra button.sh-lg{flex:1 1 100%;}
-html[data-modo="celular"] .sh-barra button:not(.sh-lg){flex:1 1 0;min-width:0;padding:8px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;}
-body.is-tablet .sh-barra button{font-size:.8rem;padding:9px 14px;}
-</style>
-<!-- ##### MARCADOR: Tela de inicio-configuracoes | bloco: config-altura-celular-2026-12-11 ##### -->
-<style id="config-altura-celular-2026-12-11">
-/* Celular: modal de Configurações com a altura do conteúdo (sem scroll) */
-html[data-modo="celular"] body #modalConfiguracoesApp .settings-gear-window{
-  height:auto !important;
-  max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
-  overflow-y:auto !important;
-}
-</style>
 </body>
 </html>
 
