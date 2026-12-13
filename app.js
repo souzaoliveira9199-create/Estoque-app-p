@@ -22876,3 +22876,41 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   new MutationObserver(aplicar).observe(corpo,{childList:true});
 })();
+
+/* ===================== [novo] JS: mlc-badge-distribuidos | Menu lateral da conferência: número em "Produtos distribuídos do estoque" ===================== */
+/* Mostra, no item "Produtos distribuídos do estoque" do menu lateral, quantos PRODUTOS já foram distribuídos
+   na conferência atual. Se for 0, o número fica escondido. Usa o mesmo estilo do número de "Diferenças no estoque".
+   Só lê o que a distribuição já salva (estoq_dist_v1_<id da conferência>); não altera a distribuição. */
+(function(){
+  'use strict';
+  if(window.__mlcBadgeDist) return; window.__mlcBadgeDist=true;
+  var corpo=document.getElementById('mlcCorpo');
+  if(!corpo) return;
+  function contarProdutosDistribuidos(){
+    try{
+      var id=(typeof idConferenciaAtual!=='undefined'&&idConferenciaAtual)||'atual';
+      var d=JSON.parse(localStorage.getItem('estoq_dist_v1_'+id)||'{}')||{};
+      var n=0;
+      Object.keys(d).forEach(function(c){
+        var l=(d[c]&&d[c].lojas)||{}, t=0;
+        Object.keys(l).forEach(function(k){ t+=Number(l[k])||0; });
+        if(t>0) n++;
+      });
+      return n;
+    }catch(e){ return 0; }
+  }
+  function aplicar(){
+    var botoes=corpo.querySelectorAll('.mlc-item'), alvo=null;
+    for(var i=0;i<botoes.length;i++){
+      // acha pelo desenho do caminhão (funciona em qualquer idioma)
+      if((botoes[i].innerHTML||'').indexOf('M1 3h15v13H1z')>-1){ alvo=botoes[i]; break; }
+    }
+    if(!alvo) return;
+    var velho=alvo.querySelector('.mlc-badge-dist'); if(velho) velho.remove();
+    var n=contarProdutosDistribuidos();
+    if(n<1) return;
+    var b=document.createElement('span'); b.className='mlc-badge-dif mlc-badge-dist'; b.textContent=n>99?'99+':String(n);
+    alvo.appendChild(b);
+  }
+  new MutationObserver(aplicar).observe(corpo,{childList:true});
+})();
