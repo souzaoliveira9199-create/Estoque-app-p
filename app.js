@@ -15978,7 +15978,7 @@ document.addEventListener('click', function(e){
   },true);
   setInterval(function(){ TIPOS.forEach(qfAtualizarClear); },500);
   // ===== Navegação suave entre telas de conferência =====
-  var NOMES={check:'Início',moveis:'Móveis',aires:'Aires',sofas:'Sofás',motos:'Motos'};
+  var NOMES={check:'Produtos',moveis:'Móveis',aires:'Aires',sofas:'Sofás',motos:'Motos'};
   var LISTAS={check:'itemsContainer',moveis:'lista-moveis',aires:'lista-stock-aires',sofas:'lista-stock-sofas',motos:'lista-motos'};
   var TELAS={check:'screenCheck',moveis:'screenStockMoveis',aires:'screenStockAires',sofas:'screenStockSofas',motos:'screenStockMotos'};
   var DUR_FECHAR=640, blurTimers={};
