@@ -3818,3 +3818,6 @@ body #modalConfiguracoesApp .cfg2-grab{margin:8px auto 0 !important}
 @media(max-width:480px){
  body #modalConfiguracoesApp .settings-gear-window{width:min(360px,calc(100vw - 32px)) !important;max-width:360px !important;height:auto !important;max-height:78dvh !important;padding:18px 18px 12px !important}
 }
+
+/* ===================== [novo] CSS: mlc-badge-diferencas | Menu lateral da conferência: número em "Diferenças no estoque" ===================== */
+#mlcPainel .mlc-item .mlc-badge-dif{margin-left:auto;flex:0 0 auto;min-width:22px;padding:1px 7px;border-radius:999px;background:#dc3545;color:#fff;font-size:.72rem;font-weight:800;line-height:1.5;text-align:center;}

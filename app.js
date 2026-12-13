@@ -22841,3 +22841,38 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 (function(){var e=document.getElementById('repoFiltrosSheet');if(!e)return;
  e.addEventListener('touchmove',function(ev){if(!ev.target.closest('.rfs-box'))ev.preventDefault();},{passive:false});
  e.addEventListener('touchstart',function(ev){ev.stopPropagation();},{passive:true});})();
+
+;
+/* ===================== [novo] JS: mlc-badge-diferencas | Menu lateral da conferência: número em "Diferenças no estoque" ===================== */
+/* Mostra, no item "Diferenças no estoque" do menu lateral, quantos PRODUTOS têm diferença (falta ou sobra).
+   Não conta "não conferidos". Se for 0, o número fica escondido. O menu é refeito toda vez que abre; este código
+   só observa isso e põe o número no item. Usa a mesma coleta de diferenças da tela Diferenças. */
+(function(){
+  'use strict';
+  if(window.__mlcBadgeDif) return; window.__mlcBadgeDif=true;
+  var corpo=document.getElementById('mlcCorpo');
+  if(!corpo) return;
+  function contarProdutosComDiferenca(){
+    try{
+      var lista=coletarDiferencasConferencia({itens:estoque,moveis:moveisData,motos:motosData,aires:airesData,sofas:sofasData,provedor:!!modoConferenciaProvedorAtivo});
+      var vistos={};
+      lista.forEach(function(d){
+        if(/NAO CONFERIDO/i.test(String(d.status||''))) return;
+        if((Number(d.sis)||0)===(Number(d.fis)||0)) return;
+        vistos[d.grupo+'|'+d.cod]=1;
+      });
+      return Object.keys(vistos).length;
+    }catch(e){ return 0; }
+  }
+  function aplicar(){
+    var botoes=corpo.querySelectorAll('.mlc-item'), alvo=null;
+    for(var i=0;i<botoes.length;i++){ if((botoes[i].textContent||'').trim()==='Diferenças no estoque'){ alvo=botoes[i]; break; } }
+    if(!alvo) return;
+    var velho=alvo.querySelector('.mlc-badge-dif'); if(velho) velho.remove();
+    var n=contarProdutosComDiferenca();
+    if(n<1) return;
+    var b=document.createElement('span'); b.className='mlc-badge-dif'; b.textContent=n>99?'99+':String(n);
+    alvo.appendChild(b);
+  }
+  new MutationObserver(aplicar).observe(corpo,{childList:true});
+})();
