@@ -3821,3 +3821,10 @@ body #modalConfiguracoesApp .cfg2-grab{margin:8px auto 0 !important}
 
 /* ===================== [novo] CSS: mlc-badge-diferencas | Menu lateral da conferência: número em "Diferenças no estoque" ===================== */
 #mlcPainel .mlc-item .mlc-badge-dif{margin-left:auto;flex:0 0 auto;min-width:22px;padding:1px 7px;border-radius:999px;background:#dc3545;color:#fff;font-size:.72rem;font-weight:800;line-height:1.5;text-align:center;}
+
+/* ===== Reposição: Analisar stock (sugestão de envio no modal Enviar) ===== */
+.ro-chip.ro-analisar{border-color:#087BFA;color:#087BFA;}
+.ro-chip.ro-analisar.on{background:#087BFA;border-color:#087BFA;color:#fff;}
+.ro-m-grid .ro-sug-tit{font-size:.7rem;font-weight:800;letter-spacing:.02em;color:#087BFA;padding:2px 2px 6px;}
+.ro-m-grid .stp.clk{cursor:pointer;border-radius:10px;}
+.ro-m-grid .stp.pick{background:rgba(8,123,250,.12);box-shadow:inset 0 0 0 1.5px #087BFA;}
