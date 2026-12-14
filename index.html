@@ -1100,37 +1100,37 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 
 <div id="modalBackupApp" onclick="if(event.target===this)fecharModalBackupApp()">
   <div class="cd-box" onclick="event.stopPropagation()">
-    <div class="cd-titulo">💾 Backup</div>
+    <button type="button" class="cd-x" onclick="fecharModalBackupApp()" aria-label="Fechar">✕</button>
+    <div class="cd-titulo">Backup</div>
     <div class="cd-linha">
-      <button type="button" class="settings-gear-option" onclick="fecharModalBackupApp();exportarBackupApp();">⬇️ Exportar</button>
-      <button type="button" class="settings-gear-option" onclick="fecharModalBackupApp();document.getElementById('inputImportarBackup').click();">⬆️ Importar</button>
+      <button type="button" class="settings-gear-option" onclick="fecharModalBackupApp();exportarBackupApp();">Exportar</button>
+      <button type="button" class="settings-gear-option" onclick="fecharModalBackupApp();document.getElementById('inputImportarBackup').click();">Importar</button>
     </div>
-    <button type="button" class="settings-gear-option" style="width:100%" onclick="fecharModalBackupApp()">Fechar</button>
   </div>
 </div>
 
 <div id="modalCarregarDados" onclick="if(event.target===this)fecharModalCarregarDados()">
   <div class="cd-box" onclick="event.stopPropagation()">
-    <div class="cd-titulo">📂 Carregar dados</div>
+    <button type="button" class="cd-x" onclick="fecharModalCarregarDados()" aria-label="Fechar">✕</button>
+    <div class="cd-titulo">Carregar dados</div>
     <p class="cd-sub">Estoque e Motos são os arquivos do dia. Fabricante e subgrupo já vêm na planilha de Estoque.</p>
     <div class="cd-bloco">
       <div class="cd-label">Planilha do Estoque Geral</div>
-      <div class="settings-gear-status" id="configPlanilhaStatus">⚪ Nenhuma planilha carregada</div>
+      <div class="settings-gear-status" id="configPlanilhaStatus">Nenhuma planilha carregada</div>
       <div class="settings-gear-options">
-        <button type="button" class="settings-gear-option" id="convBtnStock" onclick="convPlanilhaEscolher('stock')">📦 Planilha de Estoque</button>
-        <button type="button" class="settings-gear-option" id="convBtnMotos" onclick="convPlanilhaEscolher('motos')">🏍️ Planilha de Motos</button>
-        <button type="button" class="settings-gear-option" id="configPlanilhaExcluirBtn" style="grid-column:1/-1" onclick="configPlanilhaEstoque('excluir')">🗑️ Excluir</button>
+        <button type="button" class="settings-gear-option" id="convBtnStock" onclick="convPlanilhaEscolher('stock')">Planilha de Estoque</button>
+        <button type="button" class="settings-gear-option" id="convBtnMotos" onclick="convPlanilhaEscolher('motos')">Planilha de Motos</button>
+        <button type="button" class="settings-gear-option" id="configPlanilhaExcluirBtn" style="grid-column:1/-1" onclick="configPlanilhaEstoque('excluir')">Excluir</button>
       </div>
     </div>
     <div class="cd-bloco">
       <div class="cd-label">Estoque online</div>
-      <div class="settings-gear-status" id="estoqueOnlineStatus">☁️ Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o estoque online.</div>
+      <div class="settings-gear-status" id="estoqueOnlineStatus">Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o estoque online.</div>
       <div class="settings-gear-options">
-        <button type="button" class="settings-gear-option" id="estoqueOnlineEnviarBtn" onclick="estoqueOnlineEnviar()">☁️ Enviar estoque</button>
-        <button type="button" class="settings-gear-option" id="estoqueOnlineCarregarBtn" onclick="estoqueOnlineCarregar()">⬇️ Carregar estoque</button>
+        <button type="button" class="settings-gear-option" id="estoqueOnlineEnviarBtn" onclick="estoqueOnlineEnviar()">Enviar estoque</button>
+        <button type="button" class="settings-gear-option" id="estoqueOnlineCarregarBtn" onclick="estoqueOnlineCarregar()">Carregar estoque</button>
       </div>
     </div>
-    <button type="button" class="settings-gear-option" style="width:100%;margin-top:14px" onclick="fecharModalCarregarDados()">Fechar</button>
   </div>
 </div>
 

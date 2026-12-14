@@ -17204,8 +17204,8 @@ function configPlanilhaEscolhida(inp){
   function curto(n){n=String(n||'');return n.length>20?n.slice(0,18)+'…':n;}
   function rotulos(){
     var b1=document.getElementById('convBtnStock'),b2=document.getElementById('convBtnMotos');
-    if(b1)b1.textContent=arq.stock?'✅ '+curto(arq.stock.name):'📦 Planilha de Estoque';
-    if(b2)b2.textContent=arq.motos?'✅ '+curto(arq.motos.name):'🏍️ Planilha de Motos';}
+    if(b1)b1.textContent=arq.stock?''+curto(arq.stock.name):'Planilha de Estoque';
+    if(b2)b2.textContent=arq.motos?''+curto(arq.motos.name):'Planilha de Motos';}
   function falhar(e){
     console.error(e);
     window.__egEstado='erro';clearTimeout(window.__egTmo);
@@ -17257,15 +17257,15 @@ function atualizarStatusPlanilhaConfig(){
   try{ data=localStorage.getItem('estoqueGeral_v6_dataHeader')||''; tem=!!localStorage.getItem('estoqueGeral_v6_data'); quando=localStorage.getItem('estoq_planilha_enviada_em')||''; }catch(e){}
   try{ if(!tem&&typeof estoqueGeralCacheDados!=='undefined'&&estoqueGeralCacheDados&&estoqueGeralCacheDados.length){ tem=true; data=data||estoqueGeralCacheHeader||''; } }catch(e){}
   var txt,cls='settings-gear-status';
-  if(window.__egEstado==='carregando'){ txt='⏳ Carregando planilha…'; }
-  else if(window.__egEstado==='erro'){ txt='❌ Não foi possível carregar a planilha'; cls+=' erro'; }
+  if(window.__egEstado==='carregando'){ txt='Carregando planilha…'; }
+  else if(window.__egEstado==='erro'){ txt='Não foi possível carregar a planilha'; cls+=' erro'; }
   else if(tem){
-    txt='✅ Carregada com sucesso';
+    txt='Carregada com sucesso';
     var l2=[];
     if(data)l2.push((/^\d/.test(data)?'Estoque do dia: ':'')+data);
     if(quando){ var d=new Date(Number(quando)); if(!isNaN(d))l2.push('enviada em '+d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})); }
     if(l2.length)txt+='\n'+l2.join(' · ');
-  } else { txt='⚪ Nenhuma planilha carregada'; }
+  } else { txt='Nenhuma planilha carregada'; }
   el.textContent=txt; el.className=cls;
 }
 window.atualizarStatusPlanilhaConfig=atualizarStatusPlanilhaConfig;
@@ -17288,7 +17288,7 @@ var __egDelTimer=null;
 function desarmarExclusaoPlanilha(){
   clearTimeout(__egDelTimer);
   var b=document.getElementById('configPlanilhaExcluirBtn'); if(!b)return;
-  delete b.dataset.armado; b.textContent='🗑️ Excluir'; b.classList.remove('perigo');
+  delete b.dataset.armado; b.textContent='Excluir'; b.classList.remove('perigo');
 }
 function excluirPlanilhaEstoqueGeral(){
   var f=document.getElementById('estoqueGeralFrame');
@@ -17316,7 +17316,7 @@ function configPlanilhaEstoque(acao){
   }
   var b=document.getElementById('configPlanilhaExcluirBtn'); if(!b)return;
   if(!b.dataset.armado){
-    b.dataset.armado='1'; b.textContent='⚠️ Toque para confirmar'; b.classList.add('perigo');
+    b.dataset.armado='1'; b.textContent='Toque para confirmar'; b.classList.add('perigo');
     clearTimeout(__egDelTimer); __egDelTimer=setTimeout(desarmarExclusaoPlanilha,4000);
     return;
   }
@@ -17336,10 +17336,10 @@ function configPlanilhaEstoque(acao){
   function status(msg,erro){var el=document.getElementById('enrStatus');if(!el)return;el.textContent=msg;el.className='cd-enr-status'+(erro?' erro':'');}
   function atualizar(){
     var s=lerSalvo(),b=document.getElementById('enrBtn'),x=document.getElementById('enrBtnLimpar');
-    if(!s||!s.map){status('⚪ Não carregado');if(b)b.textContent='✨ Resumo de Mercadorias';if(x)x.style.display='none';return;}
+    if(!s||!s.map){status('Não carregado');if(b)b.textContent='Resumo de Mercadorias';if(x)x.style.display='none';return;}
     var d=new Date(Number(s.em)),q=isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-    status('✅ '+s.n+' produtos com fornecedor/subgrupo'+(q?'\nenviada em '+q:'')+(s.nome?' · '+s.nome:''));
-    if(b)b.textContent='✅ Resumo de Mercadorias';if(x)x.style.display='';
+    status(''+s.n+' produtos com fornecedor/subgrupo'+(q?'\nenviada em '+q:'')+(s.nome?' · '+s.nome:''));
+    if(b)b.textContent='Resumo de Mercadorias';if(x)x.style.display='';
   }
   function lerWb(file){return new Promise(function(res,rej){var r=new FileReader();r.onerror=function(){rej(new Error('Não foi possível ler o arquivo.'));};
     r.onload=function(ev){try{res(XLSX.read(new Uint8Array(ev.target.result),{type:'array'}));}catch(e){rej(e);}};r.readAsArrayBuffer(file);});}
@@ -17382,14 +17382,14 @@ function configPlanilhaEstoque(acao){
   window.enriquecimentoEscolher=function(){var i=document.getElementById('enrInput');if(i){i.value='';i.click();}};
   window.enriquecimentoArquivo=async function(inp){
     var f=inp.files&&inp.files[0];if(!f)return;
-    if(!window.XLSX){status('❌ A biblioteca de Excel não carregou. Conecte-se à internet.',true);inp.value='';return;}
-    status('⏳ Lendo planilha…');
+    if(!window.XLSX){status('A biblioteca de Excel não carregou. Conecte-se à internet.',true);inp.value='';return;}
+    status('Lendo planilha…');
     try{
       var wb=await lerWb(f),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
       var r=interpretar(rows);
       localStorage.setItem(CHAVE,JSON.stringify({map:r.map,n:r.n,nome:f.name,em:Date.now()}));
       atualizar();propagar();
-    }catch(e){console.error(e);status('❌ '+(e&&e.message?e.message:'Não foi possível ler a planilha.'),true);}
+    }catch(e){console.error(e);status(''+(e&&e.message?e.message:'Não foi possível ler a planilha.'),true);}
     inp.value='';
   };
   window.enriquecimentoLimpar=function(){
@@ -22986,40 +22986,40 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(busy)return;
     var dados=null,cab='',hora='',n=0;
     try{dados=localStorage.getItem('estoqueGeral_v6_data');cab=localStorage.getItem('estoqueGeral_v6_dataHeader')||'';hora=localStorage.getItem('estoque_data_hora_planilha')||'';n=JSON.parse(dados||'[]').length;}catch(e){}
-    if(!dados||!n){status('⚪ Carregue a planilha de Estoque neste aparelho antes de enviar.',true);return;}
-    if(!navigator.onLine){status('❌ Sem internet. Conecte-se e tente de novo.',true);return;}
-    busy=true;travar(true);status('⏳ Enviando estoque…');
+    if(!dados||!n){status('Carregue a planilha de Estoque neste aparelho antes de enviar.',true);return;}
+    if(!navigator.onLine){status('Sem internet. Conecte-se e tente de novo.',true);return;}
+    busy=true;travar(true);status('Enviando estoque…');
     try{
       var c=await comprimir(dados),cli=await cliente();
       var r=await cli.from(TAB).upsert({id:ID,dados:c.s,comprimido:c.z,cabecalho:cab,hora:hora,itens:n,enviado_por:quem(),enviado_em:new Date().toISOString()},{onConflict:'id'});
       if(r.error)throw r.error;
-      status('✅ Estoque enviado: '+n+' itens'+(cab?' · '+cab:'')+'.\nO outro aparelho já pode tocar em Carregar estoque.');
-    }catch(e){status('❌ Falha ao enviar: '+msgErro(e),true);}
+      status('Estoque enviado: '+n+' itens'+(cab?' · '+cab:'')+'.\nO outro aparelho já pode tocar em Carregar estoque.');
+    }catch(e){status('Falha ao enviar: '+msgErro(e),true);}
     busy=false;travar(false);
   };
   window.estoqueOnlineCarregar=async function(){
     if(busy)return;
-    if(!navigator.onLine){status('❌ Sem internet. Conecte-se e tente de novo.',true);return;}
-    busy=true;travar(true);status('⏳ Baixando estoque…');
+    if(!navigator.onLine){status('Sem internet. Conecte-se e tente de novo.',true);return;}
+    busy=true;travar(true);status('Baixando estoque…');
     try{
       var cli=await cliente();
       var r=await cli.from(TAB).select('dados,comprimido,cabecalho,hora,itens,enviado_por,enviado_em').eq('id',ID).maybeSingle();
       if(r.error)throw r.error;
-      if(!r.data){status('⚪ Não há estoque online. Peça para enviarem primeiro.');busy=false;travar(false);return;}
+      if(!r.data){status('Não há estoque online. Peça para enviarem primeiro.');busy=false;travar(false);return;}
       var json=r.data.comprimido?await descomprimir(r.data.dados):r.data.dados;
       var n=aplicar(json,r.data.cabecalho,r.data.hora,Date.parse(r.data.enviado_em));
-      status('✅ Estoque carregado: '+n+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'.\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
-    }catch(e){status('❌ Falha ao carregar: '+msgErro(e),true);}
+      status('Estoque carregado: '+n+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'.\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
+    }catch(e){status('Falha ao carregar: '+msgErro(e),true);}
     busy=false;travar(false);
   };
   window.estoqueOnlineExcluir=async function(){
     try{
-      if(!navigator.onLine){status('⚠️ Excluído neste aparelho. Sem internet: o estoque online não foi apagado.',true);return;}
+      if(!navigator.onLine){status('Excluído neste aparelho. Sem internet: o estoque online não foi apagado.',true);return;}
       var cli=await cliente();
       var r=await cli.from(TAB).delete().eq('id',ID);
       if(r.error)throw r.error;
-      status('🗑️ Estoque excluído deste aparelho e do online.');
-    }catch(e){status('⚠️ Excluído neste aparelho, mas não consegui apagar o online: '+msgErro(e),true);}
+      status('Estoque excluído deste aparelho e do online.');
+    }catch(e){status('Excluído neste aparelho, mas não consegui apagar o online: '+msgErro(e),true);}
   };
   async function atualizarInfo(){
     if(busy||!navigator.onLine)return;
@@ -23027,8 +23027,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var cli=await cliente();
       var r=await cli.from(TAB).select('cabecalho,itens,enviado_por,enviado_em').eq('id',ID).maybeSingle();
       if(r.error||busy)return;
-      if(!r.data)status('☁️ Nenhum estoque online. Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o online.');
-      else status('☁️ Online: '+(r.data.itens||0)+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
+      if(!r.data)status('Nenhum estoque online. Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o online.');
+      else status('Online: '+(r.data.itens||0)+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
     }catch(_){}
   }
   var o=window.abrirModalCarregarDados;
