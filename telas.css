@@ -3833,8 +3833,8 @@ body #modalConfiguracoesApp .cfg2-grab{margin:8px auto 0 !important}
 /* Mesmo estilo de vidro das Configurações (config-liquid-glass), claro e escuro. Só visual, sem mexer na lógica. */
 body #modalBackupApp,body #modalCarregarDados{background:rgba(3,6,12,.5) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 body #modalBackupApp .cd-box,body #modalCarregarDados .cd-box{
-  position:relative;width:min(360px,calc(100vw - 32px));max-width:360px;box-sizing:border-box;padding:18px 20px 14px;border-radius:26px;color:#16203a;
-  background:radial-gradient(120% 55% at 10% -8%,rgba(255,255,255,.65),rgba(255,255,255,0) 60%),linear-gradient(135deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.20) 48%,rgba(255,255,255,.34) 100%);
+  position:relative;width:min(360px,calc(100vw - 32px));max-width:360px;box-sizing:border-box;padding:18px 20px 14px;border-radius:26px;color:#0b1530;
+  background:radial-gradient(120% 55% at 10% -8%,rgba(255,255,255,.85),rgba(255,255,255,0) 60%),linear-gradient(135deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.52) 48%,rgba(255,255,255,.66) 100%);
   -webkit-backdrop-filter:blur(18px) saturate(1.8) brightness(1.04);backdrop-filter:blur(18px) saturate(1.8) brightness(1.04);
   border:1px solid rgba(255,255,255,.6);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.28),inset 1px 0 0 rgba(255,255,255,.4),inset -1px 0 0 rgba(255,255,255,.22),0 10px 28px rgba(20,50,110,.2),0 1px 3px rgba(20,50,110,.12)}
@@ -3844,15 +3844,16 @@ body.dark-mode #modalBackupApp .cd-box,body.dark-mode #modalCarregarDados .cd-bo
   -webkit-backdrop-filter:blur(20px) saturate(1.6) brightness(.95);backdrop-filter:blur(20px) saturate(1.6) brightness(.95);
   border:1px solid rgba(255,255,255,.22);
   box-shadow:inset 0 1.5px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.06),inset 1px 0 0 rgba(255,255,255,.1),0 12px 32px rgba(0,0,0,.5)}
+body:not(.dark-mode) #modalBackupApp,body:not(.dark-mode) #modalCarregarDados{background:rgba(25,35,60,.30) !important}
 body #modalCarregarDados .cd-box{max-height:86dvh;overflow-y:auto}
 body #modalBackupApp .cd-box::after,body #modalCarregarDados .cd-box::after{content:"";display:block;width:96px;height:6px;border-radius:6px;background:rgba(150,160,190,.5);margin:14px auto 2px}
 
 /* título, textos e rótulos */
 body #modalBackupApp .cd-titulo,body #modalCarregarDados .cd-titulo{font-size:1.55rem;font-weight:800;margin:0 48px 12px 0;min-height:38px;display:flex;align-items:center}
-body #modalCarregarDados .cd-sub{font-size:.8rem;margin:0 0 4px;color:inherit;opacity:.65}
+body #modalCarregarDados .cd-sub{font-size:.78rem;margin:0 0 4px;color:inherit;opacity:.88}
 body #modalCarregarDados .cd-bloco{margin-top:6px}
-body #modalCarregarDados .cd-label{font-size:.92rem;font-weight:500;color:inherit;opacity:.65;margin:12px 0 6px}
-body #modalCarregarDados .settings-gear-status{font-size:.8rem;line-height:1.4;margin:0 0 10px;color:inherit;opacity:.8;white-space:pre-line}
+body #modalCarregarDados .cd-label{font-size:.86rem;font-weight:700;color:inherit;opacity:.8;margin:12px 0 6px}
+body #modalCarregarDados .settings-gear-status{font-size:.78rem;line-height:1.4;margin:0 0 9px;color:inherit;opacity:.95;white-space:pre-line}
 body #modalCarregarDados .settings-gear-status.erro{color:#ff6b6b;opacity:1}
 
 /* botão ✕ */
@@ -3866,11 +3867,11 @@ body.dark-mode #modalBackupApp .cd-x,body.dark-mode #modalCarregarDados .cd-x{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.3)}
 
 /* botões em pílula de vidro */
-body #modalBackupApp .cd-linha{display:flex;gap:10px;margin:0}
-body #modalCarregarDados .settings-gear-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body #modalBackupApp .cd-linha{display:flex;gap:8px;margin:0}
+body #modalCarregarDados .settings-gear-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body #modalBackupApp .settings-gear-option,body #modalCarregarDados .settings-gear-option{
-  display:flex;align-items:center;justify-content:center;flex:1;width:100%;min-height:46px;height:auto;margin:0;padding:10px 14px !important;
-  border-radius:999px !important;font-family:inherit;font-size:.96rem !important;font-weight:600;line-height:1.2;text-align:center;color:inherit;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;flex:1;width:100%;min-height:38px;height:auto;margin:0;padding:6px 10px !important;
+  border-radius:999px !important;font-family:inherit;font-size:.84rem !important;font-weight:600;line-height:1.15;text-align:center;color:inherit;cursor:pointer;
   -webkit-tap-highlight-color:transparent;box-sizing:border-box;
   background:linear-gradient(180deg,rgba(255,255,255,.60),rgba(255,255,255,.24)) !important;border:1px solid rgba(255,255,255,.65) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 3px 10px rgba(20,50,110,.10) !important}
