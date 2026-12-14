@@ -1122,6 +1122,14 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
         <button type="button" class="settings-gear-option" id="configPlanilhaExcluirBtn" style="grid-column:1/-1" onclick="configPlanilhaEstoque('excluir')">🗑️ Excluir</button>
       </div>
     </div>
+    <div class="cd-bloco">
+      <div class="cd-label">Estoque online</div>
+      <div class="settings-gear-status" id="estoqueOnlineStatus">☁️ Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o estoque online.</div>
+      <div class="settings-gear-options">
+        <button type="button" class="settings-gear-option" id="estoqueOnlineEnviarBtn" onclick="estoqueOnlineEnviar()">☁️ Enviar estoque</button>
+        <button type="button" class="settings-gear-option" id="estoqueOnlineCarregarBtn" onclick="estoqueOnlineCarregar()">⬇️ Carregar estoque</button>
+      </div>
+    </div>
     <button type="button" class="settings-gear-option" style="width:100%;margin-top:14px" onclick="fecharModalCarregarDados()">Fechar</button>
   </div>
 </div>
@@ -1146,7 +1154,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
         <div class="modal-add-manual-head" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <h3 style="margin:0; flex:1;">Novo Item Nao Encontrado</h3>
             <div style="display:flex; align-items:center; gap:4px;">
-                <button type="button" class="btn-edit" title="Buscar imagem do produto" aria-label="Buscar imagem do produto" onclick="pesquisarImagemCampos('neNome','neCod','neRef')" style="font-size:1.1rem;">🌐</button>
                 <button class="btn-edit" onclick="closeModal('modalNaoEncontrado')" style="font-size:1.1rem; color:var(--color-falta);">✖</button>
             </div>
         </div>

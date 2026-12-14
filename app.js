@@ -17322,6 +17322,7 @@ function configPlanilhaEstoque(acao){
   }
   desarmarExclusaoPlanilha();
   excluirPlanilhaEstoqueGeral();
+  try{ if(window.estoqueOnlineExcluir) window.estoqueOnlineExcluir(); }catch(_){}
 }
 
 ;
@@ -19778,6 +19779,7 @@ function rcSalvarFinal() {
  function saveRoom(){try{if(room)localStorage.setItem(roomKey(),JSON.stringify({id:room.id,code:room.code,title:room.title,owner:!!owner}));}catch(e){}}
  function forgetRoom(){try{localStorage.removeItem(roomKey());}catch(e){}}
  function restore(){var r=null;try{r=JSON.parse(localStorage.getItem(roomKey())||'null');}catch(e){}if(r&&r.id){if(!room||room.id!==r.id){room={id:r.id,code:r.code,title:r.title};owner=!!r.owner;seenKey='estoq_seen_events_'+room.id+'_'+deviceId();}syncButton(true,false,'Sincronizar');status('Sala '+room.code+' conectada · toque em Sincronizar para trocar contagens.');}else{room=null;syncButton(false);status('Não conectado a uma sala online.');}}
+ window.ccOnlineReady=ready;
  window.ccOnlineRestaurar=restore;
  async function enterRoom(result,isOwner){room={id:result.room_id,code:result.code,title:result.title||tituloConferenciaAtual||'Conferência EstoQ'};owner=!!isOwner;seenKey='estoq_seen_events_'+room.id+'_'+deviceId();saveRoom();syncButton(true,false,'Sincronizar');status('Sala '+room.code+' conectada · cada aparelho envia somente suas novas contagens ao tocar em Sincronizar.');}
  window.ccOnlineCriar=async function(){try{if(!Array.isArray(estoque)||!estoque.length)throw new Error('Abra uma conferência antes de criar a sala.');status('Conectando…');await ready();var shareId='online-'+makeId();var meta=window.ccOnlinePrepararMeta(shareId);var snap=snapshot();snap.shareId=shareId;snap.base=meta.base;snap.baseManual=meta.baseManual;snap.deltas={};var r=await client.rpc('estoq_create_room',{p_title:snap.titulo||'Conferência EstoQ',p_snapshot:snap,p_display_name:displayName(),p_device_id:deviceId()});if(r.error)throw r.error;await enterRoom(r.data,true);if(el('ccOnlineCodigo'))el('ccOnlineCodigo').value=r.data.code;status('Sala criada! Código: '+r.data.code+' · use Sincronizar para trocar contagens.');}catch(e){status('Erro: '+(e.message||String(e)));}};
@@ -22927,4 +22929,108 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     alvo.appendChild(b);
   }
   new MutationObserver(aplicar).observe(corpo,{childList:true});
+})();
+
+;
+/* ===================== [201] JS: estoque-online | Tela de inicio-configuracoes-carregar planilhas | bloco: estoque-online ===================== */
+(function(){
+  'use strict';
+  var TAB='estoq_estoque_online', ID='principal', busy=false;
+  function el(i){return document.getElementById(i);}
+  function status(t,erro){var n=el('estoqueOnlineStatus');if(!n)return;n.textContent=t;n.className='settings-gear-status'+(erro?' erro':'');}
+  function travar(v){['estoqueOnlineEnviarBtn','estoqueOnlineCarregarBtn'].forEach(function(i){var b=el(i);if(b)b.disabled=!!v;});}
+  function quem(){var v='';try{v=(typeof nomeUsuarioConferencia!=='undefined'&&nomeUsuarioConferencia)||localStorage.getItem('estoque_nome_usuario')||'';}catch(e){}return String(v||'Conferente').trim().slice(0,60);}
+  function msgErro(e){var m=String((e&&e.message)||e||'erro');if((e&&e.code==='PGRST205')||/does not exist|schema cache|estoq_estoque_online/i.test(m))return 'a tabela do estoque online ainda não foi criada no Supabase.';return m;}
+  function quando(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+  function b64(u8){var s='',c=0x8000;for(var i=0;i<u8.length;i+=c)s+=String.fromCharCode.apply(null,u8.subarray(i,i+c));return btoa(s);}
+  async function comprimir(str){
+    if(typeof CompressionStream==='undefined')return {z:false,s:str};
+    var cs=new CompressionStream('gzip'),w=cs.writable.getWriter();
+    w.write(new TextEncoder().encode(str));w.close();
+    var buf=await new Response(cs.readable).arrayBuffer();
+    return {z:true,s:b64(new Uint8Array(buf))};
+  }
+  async function descomprimir(s){
+    if(typeof DecompressionStream==='undefined')throw new Error('Este aparelho não consegue abrir o estoque comprimido.');
+    var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var ds=new DecompressionStream('gzip'),w=ds.writable.getWriter();
+    w.write(u);w.close();
+    return await new Response(ds.readable).text();
+  }
+  async function cliente(){
+    if(typeof window.ccOnlineReady!=='function')throw new Error('conexão online indisponível.');
+    return await window.ccOnlineReady();
+  }
+  function aplicar(json,cab,hora,enviadoEm){
+    var arr=JSON.parse(json);
+    if(!Array.isArray(arr)||!arr.length)throw new Error('o estoque online está vazio ou inválido.');
+    try{
+      localStorage.setItem('estoqueGeral_v6_data',json);
+      localStorage.setItem('estoqueGeral_v6_dataHeader',cab||'');
+      localStorage.setItem('estoqueGeral_v6_carregadoEm',new Date().toISOString());
+      localStorage.setItem('estoq_planilha_enviada_em',String(enviadoEm||Date.now()));
+      if(hora){localStorage.setItem('estoque_data_hora_planilha',hora);try{dataHoraPlanilhaImportada=hora;}catch(_){}}
+    }catch(e){throw new Error('não coube na memória do aparelho.');}
+    estoqueGeralCacheDados=null;estoqueGeralCacheHeader=cab||'';
+    var f=el('estoqueGeralFrame');
+    if(f&&estoqueGeralFrameCarregado){
+      estoqueGeralFrameCarregado=false;estoqueGeralIframePronto=false;estoqueGeralArquivoPendente=null;
+      f.srcdoc='<!doctype html><title></title>';
+      setTimeout(function(){carregarEstoqueGeralNoFrame(f);},80);
+    }
+    setTimeout(function(){try{solicitarDadosEstoqueGeral(function(){try{atualizarStatusPlanilhaConfig();}catch(_){}try{atualizarDataHoraMenuProdutos();}catch(_){}});}catch(_){}},1500);
+    try{atualizarStatusPlanilhaConfig();}catch(_){}
+    return arr.length;
+  }
+  window.estoqueOnlineEnviar=async function(){
+    if(busy)return;
+    var dados=null,cab='',hora='',n=0;
+    try{dados=localStorage.getItem('estoqueGeral_v6_data');cab=localStorage.getItem('estoqueGeral_v6_dataHeader')||'';hora=localStorage.getItem('estoque_data_hora_planilha')||'';n=JSON.parse(dados||'[]').length;}catch(e){}
+    if(!dados||!n){status('⚪ Carregue a planilha de Estoque neste aparelho antes de enviar.',true);return;}
+    if(!navigator.onLine){status('❌ Sem internet. Conecte-se e tente de novo.',true);return;}
+    busy=true;travar(true);status('⏳ Enviando estoque…');
+    try{
+      var c=await comprimir(dados),cli=await cliente();
+      var r=await cli.from(TAB).upsert({id:ID,dados:c.s,comprimido:c.z,cabecalho:cab,hora:hora,itens:n,enviado_por:quem(),enviado_em:new Date().toISOString()},{onConflict:'id'});
+      if(r.error)throw r.error;
+      status('✅ Estoque enviado: '+n+' itens'+(cab?' · '+cab:'')+'.\nO outro aparelho já pode tocar em Carregar estoque.');
+    }catch(e){status('❌ Falha ao enviar: '+msgErro(e),true);}
+    busy=false;travar(false);
+  };
+  window.estoqueOnlineCarregar=async function(){
+    if(busy)return;
+    if(!navigator.onLine){status('❌ Sem internet. Conecte-se e tente de novo.',true);return;}
+    busy=true;travar(true);status('⏳ Baixando estoque…');
+    try{
+      var cli=await cliente();
+      var r=await cli.from(TAB).select('dados,comprimido,cabecalho,hora,itens,enviado_por,enviado_em').eq('id',ID).maybeSingle();
+      if(r.error)throw r.error;
+      if(!r.data){status('⚪ Não há estoque online. Peça para enviarem primeiro.');busy=false;travar(false);return;}
+      var json=r.data.comprimido?await descomprimir(r.data.dados):r.data.dados;
+      var n=aplicar(json,r.data.cabecalho,r.data.hora,Date.parse(r.data.enviado_em));
+      status('✅ Estoque carregado: '+n+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'.\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
+    }catch(e){status('❌ Falha ao carregar: '+msgErro(e),true);}
+    busy=false;travar(false);
+  };
+  window.estoqueOnlineExcluir=async function(){
+    try{
+      if(!navigator.onLine){status('⚠️ Excluído neste aparelho. Sem internet: o estoque online não foi apagado.',true);return;}
+      var cli=await cliente();
+      var r=await cli.from(TAB).delete().eq('id',ID);
+      if(r.error)throw r.error;
+      status('🗑️ Estoque excluído deste aparelho e do online.');
+    }catch(e){status('⚠️ Excluído neste aparelho, mas não consegui apagar o online: '+msgErro(e),true);}
+  };
+  async function atualizarInfo(){
+    if(busy||!navigator.onLine)return;
+    try{
+      var cli=await cliente();
+      var r=await cli.from(TAB).select('cabecalho,itens,enviado_por,enviado_em').eq('id',ID).maybeSingle();
+      if(r.error||busy)return;
+      if(!r.data)status('☁️ Nenhum estoque online. Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o online.');
+      else status('☁️ Online: '+(r.data.itens||0)+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
+    }catch(_){}
+  }
+  var o=window.abrirModalCarregarDados;
+  if(typeof o==='function')window.abrirModalCarregarDados=function(){var r=o.apply(this,arguments);atualizarInfo();return r;};
 })();
