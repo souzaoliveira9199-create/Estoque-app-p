@@ -130,6 +130,21 @@
     fr.readAsDataURL(blob);
     return true;
   }
+  // APK (WebView com ponte nativa): salva direto em Downloads, sem abrir o compartilhar
+  function viaPonteAndroid(blob,nome){
+    try{
+      var A=window.Android;
+      if(!A || typeof A.saveFile!=='function') return false;
+      var fr=new FileReader();
+      fr.onload=function(){
+        try{ A.saveFile(String(fr.result).split(',')[1]||'',nome,blob.type||'application/octet-stream'); }
+        catch(e){ baixarComum(blob,nome); }
+      };
+      fr.onerror=function(){ baixarComum(blob,nome); };
+      fr.readAsDataURL(blob);
+      return true;
+    }catch(_){ return false; }
+  }
   function viaShare(blob,nome){
     var f=null; try{ f=new File([blob],nome,{type:blob.type||'application/octet-stream'}); }catch(_){ return false; }
     if(!navigator.share || !navigator.canShare || !navigator.canShare({files:[f]})) return false;
@@ -142,6 +157,7 @@
   window.estoqSalvarBlob=function(blob,nome){
     try{
       nome=limpaNome(nome);
+      if(viaPonteAndroid(blob,nome)) return;
       if(viaCapacitor(blob,nome)) return;
       if(ehWebView() && viaShare(blob,nome)) return;
       baixarComum(blob,nome);
