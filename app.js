@@ -20993,7 +20993,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     s=String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-');
     return s.replace(/[^\x20-\xFF]/g,' ').replace(/\s+/g,' ').trim();
   }
-  function gerarPdf(){
+  function gerarPdf(modo){
+    modo=(modo==='compartilhar')?modo:'';
     var itens=itensMarcados();
     if(!itens.length){ aviso('Marque ao menos um produto.'); return; }
     if(!window.jspdf||!window.jspdf.jsPDF){ aviso('Biblioteca de PDF indisponível.'); return; }
@@ -21040,6 +21041,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       for(var p=1;p<=np;p++){ doc.setPage(p); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(0); doc.text('Pag. '+p+'/'+np, doc.internal.pageSize.getWidth()-10, doc.internal.pageSize.getHeight()-6, {align:'right'}); }
       var nome='Lista_'+t(nomesLojas()).replace(/[^A-Za-z0-9]+/g,'_').slice(0,60)+'_'+agora.toISOString().slice(0,10)+'.pdf';
       var blob=doc.output('blob');
+      if(modo==='compartilhar'){
+        var arq=new File([blob],nome,{type:'application/pdf'});
+        if(navigator.canShare&&navigator.canShare({files:[arq]})){
+          navigator.share({files:[arq],title:nome}).catch(function(err){ if(err&&err.name!=='AbortError') aviso('Não foi possível compartilhar o PDF.'); });
+        } else aviso('Este aparelho não permite compartilhar o PDF.');
+        return;
+      }
       if(typeof window.estoqSalvarBlob==='function') window.estoqSalvarBlob(blob,nome); else doc.save(nome);
     }catch(e){ console.error(e); aviso('Não consegui gerar o PDF.'); }
   }
@@ -21082,7 +21090,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
     $('qrlGerar').addEventListener('click',abrirPrevia);
     $('qrlPvVoltar').addEventListener('click',function(){ $('qrlModalPrevia').classList.remove('on'); });
-    $('qrlPvPdf').addEventListener('click',gerarPdf);
+    $('qrlPvPdf').addEventListener('click',function(){ gerarPdf(); });
+    $('qrlPvShare').addEventListener('click',function(){ gerarPdf('compartilhar'); });
     $('qrlPvLista').addEventListener('click',function(e){
       var x=e.target.closest('[data-a="tirar"]'); if(!x) return;
       var row=x.closest('.qrl-pv-item'); delete marcadasLoja()[row.dataset.k]; salvar();

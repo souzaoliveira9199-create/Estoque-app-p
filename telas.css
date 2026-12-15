@@ -3909,3 +3909,7 @@ body.dark-mode .qrl-pr{color:#fbbf24}
 .qrl-preco .qrl-op{flex:1}
 .qrl-seta{flex:none;width:50px;margin-bottom:7px;border-radius:13px;border:1px solid var(--input-border);background:var(--bg-color);color:var(--text-color);font-size:1.3rem;font-weight:800;font-family:inherit;line-height:1}
 .qrl-seta.sel{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff}
+
+/* ===== CSS: qrl-share | Tela de conferencia-Compartilhar produtos-botao compartilhar ===== */
+#qrlPvShare{background:#16a34a;padding-left:10px !important;padding-right:10px !important}
+.qrl-acoes #qrlPvVoltar,.qrl-acoes #qrlPvPdf{padding-left:10px !important;padding-right:10px !important}
