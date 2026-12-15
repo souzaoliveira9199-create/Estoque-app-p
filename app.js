@@ -15241,10 +15241,11 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     try{ salvarLink(URL.createObjectURL(new Blob([pdfDe(i)],{type:'application/pdf'})),'compartilhar-'+(i+1)+'.pdf',true); }
     catch(e){ aviso('Não consegui gerar o PDF.'); }
   }
-  function enviar(i){
+  function enviar(i,nomeEsc){
+    if(!nomeEsc && typeof window.estoqPedirNome==='function'){ window.estoqPedirNome('compartilhar-'+(i+1)+'.jpg',{titulo:'Compartilhar imagem',botao:'Compartilhar'},function(n){ enviar(i,n); }); return; }
     pgs[i].toBlob(function(b){
       if(!b){ aviso('Não consegui preparar a imagem.'); return; }
-      var f=null; try{ f=new File([b],'compartilhar-'+(i+1)+'.jpg',{type:'image/jpeg'}); }catch(e){}
+      var f=null; try{ f=new File([b],nomeEsc||('compartilhar-'+(i+1)+'.jpg'),{type:'image/jpeg'}); }catch(e){}
       if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
         navigator.share({files:[f]}).catch(function(err){
           if(err&&err.name==='AbortError') return; // ele fechou a janela de compartilhar
@@ -21042,10 +21043,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var nome='Lista_'+t(nomesLojas()).replace(/[^A-Za-z0-9]+/g,'_').slice(0,60)+'_'+agora.toISOString().slice(0,10)+'.pdf';
       var blob=doc.output('blob');
       if(modo==='compartilhar'){
-        var arq=new File([blob],nome,{type:'application/pdf'});
-        if(navigator.canShare&&navigator.canShare({files:[arq]})){
-          navigator.share({files:[arq],title:nome}).catch(function(err){ if(err&&err.name!=='AbortError') aviso('Não foi possível compartilhar o PDF.'); });
-        } else aviso('Este aparelho não permite compartilhar o PDF.');
+        var compartilharPdf=function(nm){
+          var arq=new File([blob],nm,{type:'application/pdf'});
+          if(navigator.canShare&&navigator.canShare({files:[arq]})){
+            navigator.share({files:[arq],title:nm}).catch(function(err){ if(err&&err.name!=='AbortError') aviso('Não foi possível compartilhar o PDF.'); });
+          } else aviso('Este aparelho não permite compartilhar o PDF.');
+        };
+        if(typeof window.estoqPedirNome==='function') window.estoqPedirNome(nome,{titulo:'Compartilhar PDF',botao:'Compartilhar'},compartilharPdf); else compartilharPdf(nome);
         return;
       }
       if(typeof window.estoqSalvarBlob==='function') window.estoqSalvarBlob(blob,nome); else doc.save(nome);
@@ -23089,4 +23093,138 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   var o=window.abrirModalCarregarDados;
   if(typeof o==='function')window.abrirModalCarregarDados=function(){var r=o.apply(this,arguments);atualizarInfo();return r;};
+})();
+
+;
+/* ===================== [250] JS: estoq-nome-arquivo-voltar-android | Geral-utilitarios | bloco: estoq-nome-arquivo-voltar-android ===================== */
+/* 1) Modal "Nome do arquivo": aparece antes de BAIXAR ou COMPARTILHAR qualquer arquivo (PDF, imagem, JSON...).
+      Já vem preenchido com o nome automático; a extensão (.pdf, .jpg...) fica fixa ao lado.
+      Uso: window.estoqPedirNome(nomeSugerido, {titulo, botao}, function(nomeFinal){ ... })
+   2) Botão voltar do Android (APK): o app nativo chama window.onAndroidBack() antes de qualquer outra coisa.
+      Retorna true quando o app tratou (fechou janela ou voltou de tela) e false só na tela inicial. */
+(function(){
+  if(window.__estoqNomeVoltarV1) return; window.__estoqNomeVoltarV1=true;
+
+  /* ---------- 1) Modal do nome ---------- */
+  var ov=null, inp=null, extEl=null, tituloEl=null, okBtn=null, cbOk=null, extAtual='', baseOrig='';
+
+  function partir(nome){
+    nome=String(nome||'arquivo');
+    var m=/^(.*?)(\.[A-Za-z0-9]{1,5})$/.exec(nome);
+    return (m&&m[1])?{base:m[1],ext:m[2]}:{base:nome,ext:''};
+  }
+  function limpar(v){
+    v=String(v||'').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().replace(/^\.+|\.+$/g,'');
+    return v;
+  }
+  function criar(){
+    if(ov) return;
+    var st=document.createElement('style');
+    st.textContent='#modalNomeArquivo{z-index:100000;}'
+      +'#modalNomeArquivo .mna-card{max-width:420px;width:calc(100% - 32px);}'
+      +'#modalNomeArquivo .mna-linha{display:flex;align-items:center;gap:6px;}'
+      +'#modalNomeArquivo .mna-in{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--text-color);font-size:1rem;}'
+      +'#modalNomeArquivo .mna-ext{font-weight:700;color:var(--text-muted);}'
+      +'#modalNomeArquivo .mna-botoes{display:flex;gap:10px;margin-top:16px;}'
+      +'#modalNomeArquivo .mna-b{flex:1;min-height:44px;border-radius:11px;border:1px solid var(--input-border);font-weight:700;font-size:.95rem;cursor:pointer;}'
+      +'#modalNomeArquivo .mna-sec{background:var(--card-bg);color:var(--text-color);}'
+      +'#modalNomeArquivo .mna-pri{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;}';
+    document.head.appendChild(st);
+    ov=document.createElement('div');
+    ov.className='modal-overlay'; ov.id='modalNomeArquivo';
+    ov.innerHTML='<div class="modal-content mna-card" role="dialog" aria-label="Nome do arquivo">'
+      +'<h3 id="mnaTitulo" style="margin:0 0 4px;">Nome do arquivo</h3>'
+      +'<p style="margin:0 0 12px;font-size:.82rem;color:var(--text-muted);">Você pode editar o nome antes de continuar.</p>'
+      +'<div class="mna-linha"><input id="mnaInput" class="mna-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120"><span id="mnaExt" class="mna-ext"></span></div>'
+      +'<div class="mna-botoes"><button type="button" id="mnaCancelar" class="mna-b mna-sec">Cancelar</button><button type="button" id="mnaOk" class="mna-b mna-pri">Continuar</button></div>'
+      +'</div>';
+    document.body.appendChild(ov);
+    inp=ov.querySelector('#mnaInput'); extEl=ov.querySelector('#mnaExt'); tituloEl=ov.querySelector('#mnaTitulo'); okBtn=ov.querySelector('#mnaOk');
+    ov.addEventListener('click',function(e){ if(e.target===ov) fecharOv(); });
+    ov.querySelector('#mnaCancelar').addEventListener('click',function(){ fecharOv(); });
+    okBtn.addEventListener('click',confirmar);
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); confirmar(); } });
+  }
+  function bloqueio(){ try{ if(typeof atualizarBloqueioModais==='function') atualizarBloqueioModais(); }catch(_){} }
+  function fecharOv(){ if(!ov) return; ov.classList.remove('active'); cbOk=null; try{ inp.blur(); }catch(_){} bloqueio(); }
+  function confirmar(){
+    var f=cbOk; if(!f) return;
+    var v=limpar(inp.value);
+    if(extAtual && v.toLowerCase().slice(-extAtual.length)===extAtual.toLowerCase()) v=v.slice(0,-extAtual.length).trim();
+    if(!v) v=baseOrig||'arquivo';
+    fecharOv();
+    try{ f(v+extAtual); }catch(e){ console.error(e); }
+  }
+  window.estoqPedirNome=function(nome,opts,cb){
+    if(typeof opts==='function'){ cb=opts; opts={}; }
+    opts=opts||{};
+    try{
+      criar();
+      var p=partir(nome);
+      baseOrig=p.base; extAtual=p.ext;
+      inp.value=p.base; extEl.textContent=p.ext;
+      tituloEl.textContent=opts.titulo||'Nome do arquivo';
+      okBtn.textContent=opts.botao||'Continuar';
+      cbOk=cb;
+      ov.classList.add('active'); bloqueio();
+    }catch(e){ console.error(e); if(typeof cb==='function') cb(nome); }
+  };
+  window.__estoqNomeVoltar=function(){
+    if(ov&&ov.classList.contains('active')){ fecharOv(); return true; }
+    return false;
+  };
+
+  // Todo "baixar" do app passa por estoqSalvarBlob: pergunta o nome antes de salvar
+  var orig=window.estoqSalvarBlob;
+  if(typeof orig==='function' && !orig.__nome){
+    var nova=function(blob,nome){
+      window.estoqPedirNome(nome,{titulo:'Baixar arquivo',botao:'Baixar'},function(n){ orig(blob,n); });
+    };
+    nova.__nome=true;
+    window.estoqSalvarBlob=nova;
+  }
+
+  /* ---------- 2) Voltar do Android ---------- */
+  var SEL='.settings-gear-overlay.active, #rkOverlay.on, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto, .modal-overlay.active:not(#repoShare):not(#repoShVer):not(#repoShPrev):not(#repoShDados)';
+  var FECHAR={modalConfiguracoesApp:'fecharConfiguracoesApp',popupEscolhaConferencia:'fecharEscolhaConferencia',popupCarregarDadosConferencia:'fecharPopupCarregarDadosConferencia'};
+  function topo(){
+    var l=document.querySelectorAll(SEL), melhor=null, mz=-1e9;
+    for(var i=0;i<l.length;i++){
+      var cs=getComputedStyle(l[i]);
+      if(cs.display==='none'||cs.visibility==='hidden') continue;
+      var z=parseInt(cs.zIndex,10); if(isNaN(z)) z=0;
+      if(z>=mz){ mz=z; melhor=l[i]; }
+    }
+    return melhor;
+  }
+  function aberta(el){ try{ return el.matches(SEL); }catch(_){ return false; } }
+  function fecharCamada(){
+    var el=topo(); if(!el) return false;
+    var fn=FECHAR[el.id];
+    if(fn&&typeof window[fn]==='function'){ try{ window[fn](); }catch(e){ console.error(e); } if(!aberta(el)) return true; }
+    try{ el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})); }catch(_){}   // igual a tocar fora da janela
+    if(!aberta(el)) return true;
+    var b=el.querySelector('[aria-label="Fechar"],[aria-label="Cerrar"],.modal-close-minimal,.rel-x,.cd-x,.pec-close,.pcd-close,.settings-gear-close');
+    if(b){ try{ b.click(); }catch(_){} if(!aberta(el)) return true; }
+    var bs=el.querySelectorAll('button');
+    for(var k=0;k<bs.length;k++){
+      var t=(bs[k].textContent||'').trim().toLowerCase();
+      if(/^(cancelar|cancel|fechar|cerrar|voltar|✕|×)$/.test(t)){ try{ bs[k].click(); }catch(_){} break; }
+    }
+    return true;   // existe uma janela de decisão aberta: o voltar não sai do app, a pessoa escolhe nos botões
+  }
+  function ehInicio(v){ return !v||v==='screenSetup'||v==='screenWelcome'; }
+  window.onAndroidBack=function(){
+    try{
+      if(window.__estoqNomeVoltar&&window.__estoqNomeVoltar()) return true;
+      if(fecharCamada()) return true;
+      if(window.__shareVoltar&&window.__shareVoltar()) return true;
+      if(window.__qrVoltar&&window.__qrVoltar()) return true;
+      var v=window.__prontoTelaVisivel?window.__prontoTelaVisivel():null;
+      if(!ehInicio(v)){ if(window.__prontoVoltar) window.__prontoVoltar(); return true; }
+      var aba=window.__prontoAbaAtual?window.__prontoAbaAtual():null;
+      if(aba==='dados'&&window.__prontoIrInicio){ window.__prontoIrInicio(); return true; }
+      return false;   // tela inicial sem nada aberto: o app nativo mostra "aperte de novo para sair"
+    }catch(e){ console.error(e); return false; }
+  };
 })();
