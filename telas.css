@@ -3893,3 +3893,18 @@ body.dark-mode #modalCarregarDados .settings-gear-option.perigo{
   body #modalBackupApp .cd-box,body #modalCarregarDados .cd-box{background:rgba(255,255,255,.92)}
   body.dark-mode #modalBackupApp .cd-box,body.dark-mode #modalCarregarDados .cd-box{background:rgba(24,30,46,.94)}
 }
+
+/* ===================== [255] CSS: qrlista-multi | Tela de conferencia-CodigoQr (lista) | bloco: qrlista-multi ===================== */
+.qrl-titulo{font-size:1.08rem !important;line-height:1.15}
+.qrl-lado{flex:none;width:58px;display:flex;flex-direction:column;gap:6px}
+.qrl-card.multi .qrl-lado{width:80px}
+.qrl-lado .qrl-marca{width:100%;flex:1 1 auto;min-height:58px}
+.qrl-ls{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:.62rem;line-height:1.2;color:var(--text-muted)}
+.qrl-ls span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrl-ls b{flex:none;color:var(--text-color);font-size:.72rem}
+.qrl-ls-box{display:flex;flex-direction:column;gap:2px}
+.qrl-pr{color:var(--primary-blue);font-size:.82rem;font-weight:800}
+.qrl-preco{display:flex;gap:8px;align-items:stretch}
+.qrl-preco .qrl-op{flex:1}
+.qrl-seta{flex:none;width:50px;margin-bottom:7px;border-radius:13px;border:1px solid var(--input-border);background:var(--bg-color);color:var(--text-color);font-size:1.3rem;font-weight:800;font-family:inherit;line-height:1}
+.qrl-seta.sel{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff}

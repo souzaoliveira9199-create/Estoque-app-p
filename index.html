@@ -2078,11 +2078,11 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <!-- ================= CÓDIGO QR (lista de produtos por loja/depósito para marcar e imprimir) ================= -->
 
-<div id="qrListaScreen" role="dialog" aria-label="Código QR - lista de produtos">
+<div id="qrListaScreen" role="dialog" aria-label="Compartilhar lista de produtos">
   <div class="qrl-top">
     <div class="qrl-head">
-      <svg class="vp-qr" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="8" width="3" height="3"/><rect x="13" y="8" width="3" height="3"/><rect x="8" y="13" width="3" height="3"/><rect x="13" y="13" width="3" height="3"/></svg>
-      <div style="min-width:0"><div class="qrl-titulo">Código QR</div><div class="qrl-sub" id="qrlSub">Nenhuma loja selecionada</div></div>
+      <svg class="vp-qr" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <div style="min-width:0"><div class="qrl-titulo">Compartilhar lista de produtos</div><div class="qrl-sub" id="qrlSub">Nenhuma loja selecionada</div></div>
     </div>
     <div class="qrl-busca">
       <input type="text" id="qrlBusca" placeholder="Buscar nome, código, referência..." autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -2102,7 +2102,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
   <div class="qrl-modal" id="qrlModalFiltro">
     <div class="qrl-folha">
-      <h3>Filtro</h3><p>Escolha a loja ou o depósito para gerar o estoque.</p>
+      <h3>Filtro</h3><p>Escolha uma ou mais lojas ou depósitos para gerar o estoque.</p>
       <div class="qrl-opcoes" id="qrlOpcoes"></div>
       <div class="qrl-acoes" style="margin-top:8px"><button type="button" class="qrl-btn sec" id="qrlFiltroFechar">Fechar</button></div>
     </div>
