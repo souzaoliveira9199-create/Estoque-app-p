@@ -4673,7 +4673,9 @@ function obterHtmlEstoqueGeralIntegrado() {
     var html = new TextDecoder('utf-8').decode(bytes);
     // Liga os gestos de puxar de lado dentro do Estoque Geral (o iframe só os registra se isto for false).
     var semGestos = (window.__estoqSemGestos ? 'true' : 'false');
-    return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>');
+    // Preço no mesmo amarelo do Compartilhar imagens (claro #d97706 / escuro #fbbf24).
+    var estiloPreco = '<style>html body .eg3-preco:not(.sem){color:#d97706 !important}html body.dark-mode .eg3-preco:not(.sem){color:#fbbf24 !important}</style>';
+    return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>' + estiloPreco);
 }
 
 // Carrega o Estoque Geral com srcdoc, herdando a origem do app principal.
