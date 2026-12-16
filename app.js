@@ -23341,3 +23341,58 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     return r;
   };
 })();
+
+;
+/* ===================== [252] JS: teclado-sobe-modal-2026-12-16 | Geral-modais (teclado) | bloco: teclado-sobe-modal-2026-12-16 ===================== */
+(function(){
+  // Quando o teclado abre e cobriria o campo de texto de um modal (ex.: nome do grupo/pasta),
+  // o modal sobe o suficiente para o campo ficar visível acima do teclado. Ao fechar o teclado, volta ao lugar.
+  // Funciona nos dois modos do Android (janela que redimensiona ou não), usando o visualViewport quando existe.
+  if(window.__estoqTecladoModalV1) return; window.__estoqTecladoModalV1=true;
+  var vv=window.visualViewport;
+  var base=window.innerHeight;          // altura da janela sem teclado
+  var FOLGA=14;                         // espaço entre o campo e o teclado (px)
+  var timers=[];
+
+  function campoAtivo(){
+    var a=document.activeElement;
+    if(!a||!a.matches||!a.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]),textarea')) return null;
+    return a.closest('.modal-overlay .modal-content')?a:null;
+  }
+  function atualizarBase(){ if(!campoAtivo()) base=window.innerHeight; }
+  function limparTudo(exceto){
+    var l=document.querySelectorAll('.modal-overlay .modal-content');
+    for(var i=0;i<l.length;i++){ if(l[i]!==exceto&&l[i].style.translate){ l[i].style.translate=''; } }
+  }
+  function ajustar(){
+    var c=campoAtivo();
+    if(!c){ limparTudo(null); return; }
+    var box=c.closest('.modal-overlay .modal-content');
+    var H=window.innerHeight, visivelFim;
+    if(H<base-80){
+      visivelFim=H;                                           // a janela já encolheu com o teclado
+    }else if(vv&&vv.height<H-80){
+      visivelFim=vv.height+vv.offsetTop;                      // teclado medido pelo visualViewport
+    }else{
+      visivelFim=H*0.55;                                      // sem medida: assume teclado de ~45% da tela
+    }
+    box.style.translate='';                                   // mede sem o deslocamento anterior
+    var rc=c.getBoundingClientRect(), rb=box.getBoundingClientRect();
+    var precisa=rc.bottom+FOLGA-visivelFim;
+    if(precisa<=0){ limparTudo(null); return; }
+    precisa=Math.min(precisa,Math.max(0,rb.top-8));           // não empurra o topo do modal para fora da tela
+    box.style.transition=box.style.transition||'';
+    box.style.translate='0 '+(-Math.round(precisa))+'px';
+    limparTudo(box);
+  }
+  function agendar(){
+    timers.forEach(clearTimeout); timers=[];
+    [0,120,300,550].forEach(function(ms){ timers.push(setTimeout(ajustar,ms)); });
+  }
+  document.addEventListener('focusin',function(){ if(campoAtivo()) agendar(); });
+  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campoAtivo()){ limparTudo(null); atualizarBase(); } },150); });
+  if(vv){ vv.addEventListener('resize',function(){ if(campoAtivo()) agendar(); else atualizarBase(); }); vv.addEventListener('scroll',function(){ if(campoAtivo()) ajustar(); }); }
+  window.addEventListener('resize',function(){ if(campoAtivo()) agendar(); else atualizarBase(); });
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ base=window.innerHeight; limparTudo(null); },400); });
+  document.addEventListener('input',function(){ if(campoAtivo()) ajustar(); },true);
+})();
