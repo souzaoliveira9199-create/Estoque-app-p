@@ -21947,43 +21947,11 @@ function criarOverlay(){
   function yB(y){var H=window.innerHeight;return Math.max(70,Math.min(H-70,y));}
   function vibr(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(_){}}
   function escB(){if(!bolha)return;bolha.classList.add('solta');bolha.style.setProperty('--b','0');bolha.style.setProperty('--dx','0px');bolha.style.opacity='0';bolha.classList.remove('armado');}
-  overlay.addEventListener('touchstart',function(e){
-    e.stopPropagation();
-    sw=null;
-    if(!aberto||e.touches.length!==1||(modal&&modal.classList.contains('on')))return;
-    var t=e.touches[0];
-    if(t.clientX<24||t.clientX>window.innerWidth-24)return;
-    for(var el=e.target;el&&el!==overlay;el=el.parentElement){
-      if(el.matches&&el.matches('input,textarea,select'))return;
-      if(el.scrollWidth>el.clientWidth+2){var ox=getComputedStyle(el).overflowX;if(ox==='auto'||ox==='scroll')return;}
-    }
-    sw={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0,lado:'e',arm:false};
-  },{passive:true});
-  overlay.addEventListener('touchmove',function(e){
-    e.stopPropagation();
-    if(!sw)return;
-    var t=e.touches[0],mx=t.clientX-sw.x,my=t.clientY-sw.y;
-    if(!sw.on){
-      if(Math.abs(my)>12&&Math.abs(my)>Math.abs(mx)){sw=null;return;}
-      if(Math.abs(mx)<14||Math.abs(mx)<Math.abs(my)*1.4)return;
-      sw.on=true;sw.lado=mx>0?'e':'d';
-      if(bolha){bolha.className=sw.lado;bolha.classList.remove('solta','armado');bolha.style.setProperty('--b','0');bolha.style.setProperty('--dx','0px');bolha.style.opacity='1';}
-    }
-    sw.dx=Math.max(0,(sw.lado==='e'?mx:-mx)-14);
-    var arm=sw.dx>=70;
-    if(arm!==sw.arm){sw.arm=arm;if(bolha)bolha.classList.toggle('armado',arm);vibr(arm?12:5);}
-    if(bolha){bolha.style.setProperty('--y',yB(t.clientY)+'px');bolha.style.setProperty('--b',Math.min(1,sw.dx/40).toFixed(3));bolha.style.setProperty('--dx',sw.dx.toFixed(1)+'px');}
-    if(e.cancelable)e.preventDefault();
-  },{passive:false});
-  function fimSw(cancelar){
-    var s=sw;sw=null;if(!s||!s.on)return;
-    var vel=s.dx/Math.max(1,Date.now()-s.t);
-    var vai=!cancelar&&(s.dx>=70||(s.dx>=28&&vel>.55));
-    escB();
-    if(vai)passoVoltar();
-  }
-  overlay.addEventListener('touchend',function(e){e.stopPropagation();fimSw(false);},{passive:true});
-  overlay.addEventListener('touchcancel',function(e){e.stopPropagation();fimSw(true);},{passive:true});
+  /* Gesto de puxar de lado (barra vermelha) removido da tela Mais vendidos: o voltar do Android já resolve.
+     Os toques só não sobem para os gestos globais do app. */
+  ['touchstart','touchmove','touchend','touchcancel'].forEach(function(ev){
+    overlay.addEventListener(ev,function(e){e.stopPropagation();},{passive:true});
+  });
   modal.addEventListener('input',function(e){if(e.target&&e.target.id==='rkQ'){rk.q=e.target.value;atualizarBusca();}});
   modal.addEventListener('click',function(e){
     if(e.target===modal){fecharModal();return;}
@@ -23265,8 +23233,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     ['#especBuscaWrap:not(.hidden)','fecharModalProdutosEspecificos'],
     ['#repoFiltrosSheet.on','repoFiltrosFechar'],
     ['#modalBackupApp.aberto','fecharModalBackupApp'],
-    ['#modalCarregarDados.aberto','fecharModalCarregarDados'],
-    ['#modalPesquisaEstoque.active','fecharPesquisaEstoque']
+    ['#modalCarregarDados.aberto','fecharModalCarregarDados']
   ];
   function fecharExtra(){
     for(var i=0;i<EXTRAS.length;i++){
@@ -23292,5 +23259,85 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       if(aba==='dados'&&window.__prontoIrInicio){ window.__prontoIrInicio(); return true; }
       return false;   // tela inicial sem nada aberto: o app nativo mostra "aperte de novo para sair"
     }catch(e){ console.error(e); return false; }
+  };
+})();
+
+;
+/* ===================== [251] JS: voltar-android-ajustes-2026-12-16 | Geral-barra de navegacao e gestos (voltar Android) | bloco: voltar-android-ajustes-2026-12-16 ===================== */
+(function(){
+  // 1) Opções da conferência (modalOpcoesHistorico): ao abrir qualquer submodal/tela a partir dela
+  //    (Compartilhar, Diferenças, Conferir diferenças, Mercadorias distribuídas, Renomear, Excluir...),
+  //    o voltar do Android fecha só o submodal e REABRE as opções da conferência.
+  // 2) Telas de conferência (Produtos, Móveis, Aires, Motos, Sofás): o voltar do Android não faz nada;
+  //    dois voltares seguidos abrem o modal "Sair da conferência" (Sair / Salvar).
+  if(window.__estoqVoltarAjustesV1) return; window.__estoqVoltarAjustesV1=true;
+  var orig=window.onAndroidBack;
+  if(typeof orig!=='function') return;
+
+  var TELAS_CONF={screenCheck:1,screenStockMoveis:1,screenStockAires:1,screenStockSofas:1,screenStockMotos:1};
+  var JANELA_DUPLO=2500;      // ms entre os dois voltares
+  var ultimoVoltar=0;
+  var pai=null;               // {tela,id,t}: de onde saiu das opções da conferência
+
+  function tela(){ try{ return window.__prontoTelaVisivel?window.__prontoTelaVisivel():null; }catch(_){ return null; } }
+  function visivel(el){ var cs=getComputedStyle(el); return cs.display!=='none'&&cs.visibility!=='hidden'; }
+  function algumVisivel(sel){
+    var l=document.querySelectorAll(sel);
+    for(var i=0;i<l.length;i++){ if(visivel(l[i])) return true; }
+    return false;
+  }
+  function camadaAberta(){
+    return algumVisivel('.modal-overlay.active, .settings-gear-overlay.active, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto, #modalBackupApp.aberto, #modalCarregarDados.aberto, #rkOverlay.on, #repoShare.active, #qrListaScreen.on, #notaGaleriaOverlay:not(.hidden), #especFabModal:not(.hidden), #modalConferenciaProvedor:not(.hidden), #modalAjudaCabecalhosProvedor:not(.hidden), #repoFiltrosSheet.on');
+  }
+  function itemExiste(id){
+    try{ return !id || HistoricoStore.ler().some(function(h){ return h.id===id; }); }catch(_){ return true; }
+  }
+
+  // Marca de onde o submodal foi aberto (toque num botão das Opções da conferência, menos "Abrir e Continuar")
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#modalOpcoesHistorico .history-action-btn, #modalOpcoesHistorico .history-options-edit-btn');
+    if(!b) return;
+    var oc=String(b.getAttribute('onclick')||'');
+    if(oc.indexOf("'continuar'")>-1){ pai=null; return; }
+    var id=null; try{ id=itemHistoricoSelecionado&&itemHistoricoSelecionado.id; }catch(_){}
+    pai={tela:tela(),id:id,t:Date.now()};
+  },true);
+
+  function reabrirOpcoes(tent){
+    if(!pai) return;
+    if(!camadaAberta()&&tela()===pai.tela){
+      var p=pai; pai=null;
+      if(!itemExiste(p.id)) return;
+      try{ openModal('modalOpcoesHistorico'); }catch(e){ console.error(e); }
+      return;
+    }
+    if(tent<12) setTimeout(function(){ reabrirOpcoes(tent+1); },120);   // espera a animação de voltar terminar
+  }
+
+  window.onAndroidBack=function(){
+    var v=tela();
+    var emSub=false;
+    if(pai){
+      if(Date.now()-pai.t>600000) pai=null;
+      else if(camadaAberta()||v!==pai.tela) emSub=true;
+      else pai=null;   // já está na base: marca velha
+    }
+
+    // Telas de conferência: não faz nada; 2 voltares seguidos abrem "Sair da conferência"
+    if(!emSub&&TELAS_CONF[v]&&!camadaAberta()){
+      var agora=Date.now();
+      if(agora-ultimoVoltar<JANELA_DUPLO){
+        ultimoVoltar=0;
+        try{ abrirSairConferencia(); }catch(e){ console.error(e); }
+      }else{
+        ultimoVoltar=agora;
+      }
+      return true;
+    }
+    ultimoVoltar=0;
+
+    var r=orig.apply(this,arguments);
+    if(emSub) setTimeout(function(){ reabrirOpcoes(0); },150);
+    return r;
   };
 })();

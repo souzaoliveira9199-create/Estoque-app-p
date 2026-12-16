@@ -156,6 +156,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
       </div>
       <div class="pesquisa-estoque-controls">
         <button type="button" onclick="minimizarPesquisaEstoque(event)" aria-label="Minimizar" title="Minimizar">—</button>
+        <button type="button" onclick="event.stopPropagation();fecharPesquisaEstoque()" aria-label="Fechar" title="Fechar">✕</button>
       </div>
     </div>
     <div class="pesquisa-estoque-body">
