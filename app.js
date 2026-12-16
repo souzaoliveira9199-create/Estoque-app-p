@@ -23654,7 +23654,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var e=entrada(r.cod), pr=(preco&&e&&Number(e.it.preco)>0)?'<div class="rm-pr">'+gs(e.it.preco)+'</div>':'';
       h+='<div class="rm-row"><div class="rm-nm">'+esc(r.nome||'')+'</div><div class="rm-mt">Cód. '+esc(r.cod)+(r.ref?' · REF '+esc(r.ref):'')+' · '+g.qtd+' un. movida(s)'+(d!=null?' · ⏱ '+d+' dias sem venda em '+esc(nomeLoja(g.loja)):'')+'</div>'+pr
         +'<div class="rm-trilha">'+trilha(r)+'</div>'+tag
-        +'<div class="rm-acoes">'+(r.vendEm?'':'<button type="button" class="p" data-again="'+esc(r.id)+'">↔ Mover de novo</button>')+'<button type="button" class="pg" data-del="'+esc(r.id)+'">🗑</button></div></div>';
+        +'<div class="rm-acoes">'+(r.vendEm?'':'<button type="button" class="p" data-again="'+esc(r.id)+'">↔ Mover de novo</button>')+'<button type="button" data-sh="'+esc(r.id)+'">📤 Compartilhar</button><button type="button" class="pg" data-del="'+esc(r.id)+'">🗑</button></div></div>';
     });
     if(!ls.length) h='<div class="ro-vazio">Nada por aqui ainda.</div>';
     $('remLista').innerHTML=h;
@@ -23732,6 +23732,87 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     remMoverFechar(); render();
   };
 
+  // ---------- compartilhar mercadoria movida: imagem PNG, sempre em espanhol ----------
+  function imagemMovida(r){
+    var F='Roboto, Arial, sans-serif', W=1080, P=48, IN=32, X=P+IN, TW=W-2*X;
+    var T=document.createElement('canvas'); T.width=W; T.height=4000;
+    var c=T.getContext('2d'), y=P; c.textBaseline='top';
+    function txt(t,x,tam,cor,peso,lh){
+      c.font=(peso?'bold ':'')+tam+'px '+F; c.fillStyle=cor;
+      var cur='', max=W-X-x;
+      String(t).split(/\s+/).forEach(function(p){
+        var n=cur?cur+' '+p:p;
+        if(cur&&c.measureText(n).width>max){ c.fillText(cur,x,y); y+=lh; cur=p; } else cur=n;
+      });
+      if(cur){ c.fillText(cur,x,y); y+=lh; }
+    }
+    function dES(n){ return n===0?'hoy':(n===1?'1 día':n+' días'); }
+    function sinVenta(n){ return n===1?'1 día sin venta':n+' días sin venta'; }
+    function cor(n){ return n>=365?'#ef4444':(n>=180?'#f59e0b':'#9fb0c8'); }
+    function bloco(rot,valor,det,detCor){
+      txt(rot,X,24,'#8ea0bb',true,34);
+      txt(valor,X,36,'#ffffff',true,46);
+      if(det) txt(det,X,28,detCor||'#9fb0c8',!!detCor,38);
+      y+=18;
+    }
+    var g=ultima(r), g0=r.hist[0];
+    txt('Mercadería trasladada',P,48,'#ffffff',true,62);
+    txt(fmt(Date.now()),P,28,'#9fb0c8',false,44);
+    c.fillStyle='#3b82f6'; c.fillRect(P,y,120,6); y+=34;
+    var topo=y; y+=IN;
+    txt(r.nome||'',X,36,'#ffffff',true,46);
+    txt('Cód. '+r.cod+(r.ref?'  ·  REF '+r.ref:''),X,28,'#8ea0bb',false,40);
+    txt('Cantidad trasladada: '+g.qtd+(g.qtd===1?' unidad':' unidades'),X,28,'#d5deee',true,40);
+    var e=entrada(r.cod);
+    if(preco&&e&&Number(e.it.preco)>0) txt('Precio contado: '+gs(e.it.preco),X,28,'#fbbf24',true,40);
+    y+=22;
+    var dsv=(g0.dsv!=null)?g0.dsv:diasSemVenda(r.cod,g0.de);
+    bloco('ORIGEN',nomeLoja(g0.de),dsv!=null?sinVenta(dsv)+' en el origen':'',dsv!=null?cor(dsv):null);
+    r.hist.forEach(function(h,i){
+      var ult=i===r.hist.length-1, fim=ult?(r.vendEm||Date.now()):r.hist[i+1].ts;
+      bloco(ult?'DESTINO':'PASÓ POR',nomeLoja(h.loja),'Traslado iniciado el '+fmt(h.ts)+'  ·  '+dES(nDias(h.ts,fim)));
+    });
+    var st, sc;
+    if(r.vendEm){ st='Vendido · salió del stock de '+nomeLoja(g.loja)+' el '+fmt(r.vendEm); sc='#4ade80'; }
+    else if(!g.ok){ st='Todavía no apareció en el stock de '+nomeLoja(g.loja); sc='#fbbf24'; }
+    else if(g.vend>0){ st='Se vendieron '+g.vend+' · quedan '+restante(r)+' en '+nomeLoja(g.loja); sc='#fbbf24'; }
+    else { st='En la tienda '+nomeLoja(g.loja)+' · '+dES(nDias(g.ts,Date.now())); sc='#60a5fa'; }
+    txt(st,X,30,sc,true,42);
+    var d=r.vendEm?null:diasSemVenda(r.cod,g.loja);
+    if(d!=null) txt(sinVenta(d)+' en '+nomeLoja(g.loja),X,28,cor(d),true,40);
+    y+=IN; var fimCard=y; y+=28;
+    txt('EstoQ',P,36,'#ffffff',true,44); y+=P;
+    var H=Math.ceil(y), C=document.createElement('canvas'); C.width=W; C.height=H;
+    var k=C.getContext('2d');
+    k.fillStyle='#0b1220'; k.fillRect(0,0,W,H);
+    k.fillStyle='#161d2b'; k.fillRect(P,topo,W-2*P,fimCard-topo);
+    k.strokeStyle='#26324a'; k.lineWidth=2; k.strokeRect(P,topo,W-2*P,fimCard-topo);
+    k.drawImage(T,0,0,W,H,0,0,W,H);
+    return C;
+  }
+  function compartilharMovida(r){
+    var C=imagemMovida(r), nome='traslado-'+String(r.cod).replace(/[^\w-]/g,'')+'.png';
+    C.toBlob(function(b){
+      if(!b){ aviso('Não consegui gerar a imagem.'); return; }
+      function baixar(){
+        // WebView corrompe arquivo vindo de blob: converte a partir de data:
+        fetch(C.toDataURL('image/png')).then(function(x){ return x.blob(); }).then(function(x){ window.estoqSalvarBlob(x,nome); })
+          .catch(function(){ aviso('Não consegui salvar a imagem.'); });
+      }
+      try{
+        if(window.Android&&typeof window.Android.shareFile==='function'){
+          window.Android.shareFile(C.toDataURL('image/png').split(',')[1],nome,'image/png'); return;
+        }
+        var f=new File([b],nome,{type:'image/png'});
+        if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
+          navigator.share({files:[f]}).catch(function(err){ if(!err||err.name!=='AbortError') baixar(); });
+          return;
+        }
+      }catch(_){}
+      baixar();
+    },'image/png');
+  }
+
   // ---------- eventos ----------
   $('remBusca').addEventListener('input',function(){ q=this.value; lim=POR; render(); });
   document.querySelector('#remOverlay .rm-abas').addEventListener('click',function(ev){
@@ -23751,6 +23832,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if((b=ev.target.closest('[data-mais]'))){ lim+=POR; render(); return; }
     if((b=ev.target.closest('button[data-mv]'))){ abrirMover(b.getAttribute('data-mv'),null); return; }
     if((b=ev.target.closest('button[data-again]'))){ var r=recs.filter(function(x){ return x.id===b.getAttribute('data-again'); })[0]; if(r) abrirMover(r.cod,r.id); return; }
+    if((b=ev.target.closest('button[data-sh]'))){ var m=recs.filter(function(x){ return x.id===b.getAttribute('data-sh'); })[0]; if(m) compartilharMovida(m); return; }
     if((b=ev.target.closest('button[data-del]'))){
       var id=b.getAttribute('data-del');
       confirmarAcao('Excluir esta mercadoria do acompanhamento? O histórico de lojas e datas será apagado.',function(ok){
