@@ -3974,3 +3974,9 @@ body.dark-mode #screenHub.gst{--gbg:#0d1d36;--gbd:#1e3356;--gt:#e8f0ff;--gs:#93a
 #screenHub .gst-item .hub-ico,#screenHub .gst-item::before,#screenHub .gst-item::after{display:none!important}
 #screenHub .gst-item b{display:block;font-size:1rem;font-weight:600;color:var(--gi)!important}
 #screenHub .gst-item span{display:block;margin-top:3px;font-size:.83rem;color:var(--gs)!important}
+
+/* ===== Gestão no celular: mesmo cabeçalho do tablet ===== */
+html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + env(safe-area-inset-top,0px)) !important;}
+html[data-modo="celular"] body #screenHub.gst .hub-t,
+html[data-modo="celular"] body #screenHub.gst .hub-s{display:block !important;padding:0 8px;flex:none;}
+html[data-modo="celular"] body #screenHub.gst .hub-hero{display:none !important;}

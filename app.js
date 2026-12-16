@@ -23898,7 +23898,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.addEventListener('load',montar); setTimeout(montar,600);
   var t=hub.querySelector('.hub-t'), s=hub.querySelector('.hub-s');
   if(t) t.innerHTML='Gestão e<br>Conferências';
-  if(s) s.textContent='Controle e gerenciamento de estoque e lojas';
+  if(s) s.textContent='Do depósito à loja, tudo conferido';
   [['0','Painel','<path d="M4 20v-5h3v5M10.5 20v-8h3v8M17 20V9h3v11M4 10l7-6 3 2 5-3"/>'],['1','Gestão','<path d="M6 20v-8M12 20V4M18 20v-8"/>']].forEach(function(n){
     var b=document.querySelector('#nav3 button[data-t="'+n[0]+'"]'); if(!b) return;
     var sp=b.querySelector('span'), sv=b.querySelector('svg'); if(sp) sp.textContent=n[1];
