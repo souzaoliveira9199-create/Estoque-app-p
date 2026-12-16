@@ -23481,3 +23481,282 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.addEventListener('load',function(){ reserva(); setTimeout(reserva,400); });
   window.addEventListener('orientationchange',function(){ setTimeout(reserva,400); });
 })();
+
+;
+/* ===================== [255] JS: remanejar-parados | Tela de conferencia (menu Nova conferencia) | bloco: remanejar-parados ===================== */
+(function(){
+  // Remanejar parados: acompanha a mercadoria parada que o gerente manda mudar de loja.
+  // Busca pelo código (como no Estoque Geral, com filtro de lojas), registra loja de origem, destino, quantidade e data,
+  // mostra os dias parada em cada loja e percebe a venda quando a mercadoria some do estoque da loja onde está.
+  var KEY='estoq_remanejo_v1', DK='estoq_dias_venda_v1', POR=30, DIA=864e5;
+  var recs=[], dd={}, aba='buscar', q='', ljSel=[], stFil='ativas', preco=false, lim=POR, ctx=null;
+  function $(i){ return document.getElementById(i); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function nc(c){ return String(c==null?'':c).trim().replace(/^0+/,''); }
+  function S(){ return window.__repoSug; }
+  function bloq(){ try{ atualizarBloqueioModais(); }catch(_){} }
+  function aviso(t){ if(typeof mostrarAlertaApp==='function') mostrarAlertaApp(t,'↔'); else alert(t); }
+  function nomeLoja(c){ try{ return S().nome(c); }catch(_){ return String(c); } }
+  function zz(n){ return (n<10?'0':'')+n; }
+  function fmt(ts){ var d=new Date(ts); return zz(d.getDate())+'/'+zz(d.getMonth()+1)+'/'+d.getFullYear(); }
+  function dia0(ts){ var d=new Date(ts); return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); }
+  function nDias(a,b){ return Math.max(0,Math.round((dia0(b)-dia0(a))/DIA)); }
+  function txDias(n){ return n===0?'hoje':(n===1?'1 dia':n+' dias'); }
+  function gs(n){ return 'Gs. '+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+  function inputData(ts){ var d=new Date(ts); return d.getFullYear()+'-'+zz(d.getMonth()+1)+'-'+zz(d.getDate()); }
+  function deInput(v){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||'')); return m?new Date(+m[1],+m[2]-1,+m[3],12).getTime():Date.now(); }
+  function dataEstoque(){
+    try{ var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(localStorage.getItem('estoqueGeral_v6_dataHeader')||''); if(m) return new Date(+m[3],+m[2]-1,+m[1],12).getTime(); }catch(_){}
+    return Date.now();
+  }
+  function carregar(){
+    try{ var o=JSON.parse(localStorage.getItem(KEY)||'null'); recs=(o&&Array.isArray(o.recs))?o.recs:[]; }catch(_){ recs=[]; }
+    try{ var r=JSON.parse(localStorage.getItem(DK)||'null'); dd=(r&&typeof r==='object')?r:{}; }catch(_){ dd={}; }
+  }
+  function salvar(){ try{ localStorage.setItem(KEY,JSON.stringify({v:1,recs:recs})); }catch(_){ aviso('Não consegui salvar no aparelho.'); } }
+  function lojas(){ try{ return S().lojas(); }catch(_){ return []; } }
+  var baseC=[], mapaC={};
+  function montarBase(){
+    var g=null;
+    try{ if(typeof estoqueGeralCacheDados!=='undefined'&&Array.isArray(estoqueGeralCacheDados)&&estoqueGeralCacheDados.length) g=estoqueGeralCacheDados; }catch(_){}
+    if(!g){ try{ var sv=obterEstoqueGeralSalvo(); if(Array.isArray(sv)&&sv.length) g=sv; }catch(_){} }
+    baseC=[]; mapaC={};
+    if(!g) return;
+    var L=lojas();
+    g.forEach(function(it){
+      if(!it||String(it.cod||'').trim()==='') return;
+      var qs=L.map(function(c){ var l=it.lojas&&it.lojas[c]; return Number(l&&l.qtd)||0; });
+      var tot=qs.reduce(function(a,b){ return a+b; },0);
+      if(tot>0){ var e={it:it,qs:qs,tot:tot}; baseC.push(e); mapaC[String(it.cod).trim()]=e; }
+    });
+  }
+  function base(){ return baseC; }
+  function diasSemVenda(cod,lojaCod){ var o=dd[lojaCod]; if(!o||!o.m) return null; var v=o.m[nc(cod)]; return (typeof v==='number')?v:null; }
+  function entrada(cod){ return mapaC[String(cod).trim()]||null; }
+  function saldo(cod,lojaCod){ var e=entrada(cod), i=lojas().indexOf(lojaCod); return (e&&i>=0)?(Number(e.qs[i])||0):0; }
+  function ultima(r){ return r.hist[r.hist.length-1]; }
+  function restante(r){ var g=ultima(r); return Math.max(0,(g.qtd||0)-(g.vend||0)); }
+
+  // Percebe a venda: a mercadoria apareceu no estoque da loja de destino e depois sumiu de lá.
+  function verificar(){
+    if(!base().length) return;
+    var L=lojas(), de=dataEstoque(), mud=false;
+    recs.forEach(function(r){
+      if(r.vendEm) return;
+      var g=ultima(r); if(!g) return;
+      var i=L.indexOf(g.loja); if(i<0) return;
+      var e=entrada(r.cod), sd=e?(Number(e.qs[i])||0):0;
+      if(sd>0){ g.ok=true; if(sd>(g.pico||0)){ g.pico=sd; mud=true; } }
+      if(g.ok){
+        var v=Math.max(0,(g.pico||0)-sd);
+        if(v>(g.qtd||0)) v=g.qtd;
+        if(v!==(g.vend||0)){ g.vend=v; mud=true; }
+        if(sd===0){ r.vendEm=Math.max(de,g.ts); g.vend=g.qtd; mud=true; }
+      }
+    });
+    if(mud) salvar();
+  }
+  function ativasDe(cod){ return recs.filter(function(r){ return r.cod===String(cod).trim()&&!r.vendEm; }); }
+
+  // ---------- abertura / fechamento ----------
+  window.remAbrir=function(){
+    function ir(){
+      montarBase();
+      if(!base().length){ aviso('Carregue a planilha de estoque primeiro.'); return; }
+      carregar(); verificar();
+      aba='buscar'; q=''; ljSel=[]; stFil='ativas'; lim=POR; $('remBusca').value='';
+      render(); openModal('remOverlay');
+    }
+    var s=S();
+    if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; }
+    ir();
+  };
+  window.remFechar=function(){ closeModal('remOverlay'); bloq(); };
+
+  // ---------- desenho ----------
+  function nomeLojas(){ return lojas().map(nomeLoja); }
+  function renderBarra(){
+    var L=lojas(), h='<button type="button" data-l="-1" class="'+(!ljSel.length?'on':'')+'">Todas</button>';
+    L.forEach(function(c,i){ h+='<button type="button" data-l="'+i+'" class="'+(ljSel.indexOf(i)>=0?'on':'')+'">'+esc(nomeLoja(c))+'</button>'; });
+    h+='<span class="rm-sep"></span>';
+    if(aba==='buscar'){
+      h+='<button type="button" data-pr="1" class="'+(preco?'on':'')+'">💲 Preço</button>';
+    }else{
+      [['ativas','Na loja'],['vendidas','Vendidas'],['todas','Todas']].forEach(function(p){ h+='<button type="button" data-st="'+p[0]+'" class="'+(stFil===p[0]?'on':'')+'">'+p[1]+'</button>'; });
+    }
+    $('remLojas').innerHTML=h;
+  }
+  function listaBuscar(){
+    var L=lojas(), nq=String(q||'').trim();
+    var out=base().filter(function(e){
+      if(ljSel.length&&!ljSel.some(function(i){ return e.qs[i]>0; })) return false;
+      if(nq){ try{ if(window.EstoqBusca.pontuar([e.it.ref,e.it.cod,e.it.nome],q)<0) return false; }catch(_){} }
+      return true;
+    });
+    var dm={};
+    out.forEach(function(e){ var m=null; for(var i=0;i<L.length;i++){ if((!ljSel.length||ljSel.indexOf(i)>=0)&&e.qs[i]>0){ var d=diasSemVenda(e.it.cod,L[i]); if(d!=null&&(m==null||d>m)) m=d; } } dm[e.it.cod]=m; });
+    out.sort(function(a,b){ var x=dm[a.it.cod], y=dm[b.it.cod]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return y-x; });
+    return out;
+  }
+  function saldoTxt(e){
+    var L=lojas();
+    return L.map(function(c,i){
+      if((ljSel.length&&ljSel.indexOf(i)<0)||!(e.qs[i]>0)) return '';
+      var d=diasSemVenda(e.it.cod,c);
+      return esc(nomeLoja(c))+' '+e.qs[i]+(d!=null?' <b style="color:'+(d>=365?'#ef4444':(d>=180?'#f59e0b':'inherit'))+'">('+d+' dias sem venda)</b>':'');
+    }).filter(Boolean).join(' · ');
+  }
+  function linhaAtivas(cod){
+    var a=ativasDe(cod); if(!a.length) return '';
+    return a.map(function(r){ var g=ultima(r); return '<div class="rm-mt">📍 '+restante(r)+' un. movida(s) para <b>'+esc(nomeLoja(g.loja))+'</b> em '+fmt(g.ts)+' · '+txDias(nDias(g.ts,Date.now()))+'</div>'; }).join('');
+  }
+  function renderBuscar(){
+    var ls=listaBuscar(), h='';
+    ls.slice(0,lim).forEach(function(e){
+      var c=e.it.cod, pr=(preco&&Number(e.it.preco)>0)?'<div class="rm-pr">'+gs(e.it.preco)+'</div>':'';
+      h+='<div class="rm-row"><div class="rm-nm">'+esc(e.it.nome||'')+'</div><div class="rm-mt">Cód. '+esc(c)+(e.it.ref?' · REF '+esc(e.it.ref):'')+'</div>'+pr
+        +'<div class="rm-mt">'+saldoTxt(e)+'</div>'+linhaAtivas(c)
+        +'<div class="rm-acoes"><button type="button" class="p" data-mv="'+esc(c)+'">↔ Mover para outra loja</button></div></div>';
+    });
+    if(!ls.length) h='<div class="ro-vazio">Nenhum produto encontrado.</div>';
+    if(ls.length>lim) h+='<button type="button" class="sh-mais" data-mais="1">Mostrar mais ('+(ls.length-lim)+')</button>';
+    $('remLista').innerHTML=h;
+    $('remInfo').textContent=ls.length+' produto(s) · mais dias sem venda primeiro';
+  }
+  function trilha(r){
+    var h='', n=r.hist.length, i;
+    var g0=r.hist[0], d0=diasSemVenda(r.cod,g0.de);
+    var dsv=(g0.dsv!=null)?g0.dsv:d0;
+    h+='<div>🏬 '+esc(nomeLoja(g0.de))+' <span style="color:var(--text-muted)">(origem'+(dsv!=null?' · '+dsv+' dias sem venda':'')+')</span></div>';
+    for(i=0;i<n;i++){
+      var g=r.hist[i], fim=(i<n-1)?r.hist[i+1].ts:(r.vendEm||Date.now()), atual=(i===n-1&&!r.vendEm);
+      h+='<div class="'+(atual?'atual':'')+'">'+(atual?'📍 ':'➜ ')+esc(nomeLoja(g.loja))+' · '+fmt(g.ts)+(i<n-1?' até '+fmt(fim):(r.vendEm?' até '+fmt(r.vendEm):' até hoje'))+' · <b>'+txDias(nDias(g.ts,fim))+'</b></div>';
+    }
+    return h;
+  }
+  function renderMovidas(){
+    var L=lojas();
+    var ls=recs.filter(function(r){
+      if(stFil==='ativas'&&r.vendEm) return false;
+      if(stFil==='vendidas'&&!r.vendEm) return false;
+      if(ljSel.length){ var i=L.indexOf(ultima(r).loja); if(ljSel.indexOf(i)<0) return false; }
+      if(q){ var t=(r.nome+' '+r.cod+' '+(r.ref||'')).toLowerCase(); if(t.indexOf(String(q).toLowerCase().trim())<0) return false; }
+      return true;
+    }).sort(function(a,b){ return ultima(b).ts-ultima(a).ts; });
+    var h='';
+    ls.forEach(function(r){
+      var g=ultima(r), tag;
+      if(r.vendEm) tag='<span class="rm-tag ok">✅ Vendeu · sumiu do estoque de '+esc(nomeLoja(g.loja))+' em '+fmt(r.vendEm)+'</span>';
+      else if(!g.ok) tag='<span class="rm-tag espera">⏳ Ainda não apareceu no estoque de '+esc(nomeLoja(g.loja))+'</span>';
+      else if(g.vend>0) tag='<span class="rm-tag parc">🟨 Vendeu '+g.vend+' · restam '+restante(r)+' em '+esc(nomeLoja(g.loja))+'</span>';
+      else tag='<span class="rm-tag">🟦 Na loja '+esc(nomeLoja(g.loja))+' · '+txDias(nDias(g.ts,Date.now()))+'</span>';
+      var d=r.vendEm?null:diasSemVenda(r.cod,g.loja);
+      var e=entrada(r.cod), pr=(preco&&e&&Number(e.it.preco)>0)?'<div class="rm-pr">'+gs(e.it.preco)+'</div>':'';
+      h+='<div class="rm-row"><div class="rm-nm">'+esc(r.nome||'')+'</div><div class="rm-mt">Cód. '+esc(r.cod)+(r.ref?' · REF '+esc(r.ref):'')+' · '+g.qtd+' un. movida(s)'+(d!=null?' · ⏱ '+d+' dias sem venda em '+esc(nomeLoja(g.loja)):'')+'</div>'+pr
+        +'<div class="rm-trilha">'+trilha(r)+'</div>'+tag
+        +'<div class="rm-acoes">'+(r.vendEm?'':'<button type="button" class="p" data-again="'+esc(r.id)+'">↔ Mover de novo</button>')+'<button type="button" class="pg" data-del="'+esc(r.id)+'">🗑</button></div></div>';
+    });
+    if(!ls.length) h='<div class="ro-vazio">Nada por aqui ainda.</div>';
+    $('remLista').innerHTML=h;
+    $('remInfo').textContent=ls.length+' mercadoria(s) acompanhada(s)';
+  }
+  function render(){
+    var n=recs.filter(function(r){ return !r.vendEm; }).length;
+    $('remNMov').textContent=n?'('+n+')':'';
+    var bs=document.querySelectorAll('#remOverlay .rm-abas button');
+    for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on',bs[i].getAttribute('data-aba')===aba);
+    $('remBusca').placeholder=aba==='buscar'?'Código, nome ou REF':'Filtrar movidas por código ou nome';
+    renderBarra();
+    var top=$('remLista').scrollTop;
+    if(aba==='buscar') renderBuscar(); else renderMovidas();
+    $('remLista').scrollTop=top;
+  }
+
+  // ---------- modal Mover ----------
+  function opcoesPara(deCod){
+    var L=lojas(), h='<option value="">Escolha a loja</option>';
+    L.forEach(function(c){ if(c!==deCod) h+='<option value="'+esc(c)+'">'+esc(nomeLoja(c))+'</option>'; });
+    $('remMovPara').innerHTML=h;
+  }
+  function abrirMover(cod,recId){
+    var e=entrada(cod), r=recId?recs.filter(function(x){ return x.id===recId; })[0]:null;
+    if(!e&&!r){ aviso('Esse produto não está no estoque carregado.'); return; }
+    var it=e?e.it:null, L=lojas();
+    ctx={cod:String(cod).trim(),nome:(it&&it.nome)||(r&&r.nome)||'',ref:(it&&it.ref)||(r&&r.ref)||'',recId:recId||null};
+    $('remMovNome').textContent=ctx.nome; $('remMovCod').textContent='Cód. '+ctx.cod+(ctx.ref?' · REF '+ctx.ref:'');
+    var sel=$('remMovDe'), qtd=$('remMovQtd'), h='';
+    if(r){
+      var g=ultima(r); h='<option value="'+esc(g.loja)+'">'+esc(nomeLoja(g.loja))+' (onde está agora)</option>';
+      sel.innerHTML=h; sel.disabled=true; qtd.value=restante(r)||1; qtd.disabled=true;
+      $('remMovAviso').textContent='Move tudo o que está nessa loja ('+restante(r)+' un.).';
+      opcoesPara(g.loja);
+    }else{
+      var melhor='', md=-1, escolhida='';
+      L.forEach(function(c,i){
+        var s=e.qs[i]||0; if(!(s>0)) return;
+        var d=diasSemVenda(ctx.cod,c);
+        h+='<option value="'+esc(c)+'">'+esc(nomeLoja(c))+' (saldo '+s+(d!=null?' · '+d+' dias sem venda':'')+')</option>';
+        if(!escolhida&&ljSel.indexOf(i)>=0) escolhida=c;
+        var dv=(d==null?-1:d); if(!melhor||dv>md){ melhor=c; md=dv; }
+      });
+      if(escolhida) melhor=escolhida;
+      sel.innerHTML=h; sel.disabled=false; sel.value=melhor; qtd.disabled=false; qtd.value=1;
+      $('remMovAviso').textContent='';
+      opcoesPara(melhor);
+    }
+    $('remMovData').value=inputData(Date.now());
+    openModal('remMover');
+  }
+  $('remMovDe').addEventListener('change',function(){ opcoesPara(this.value); var s=saldo(ctx&&ctx.cod,this.value); if(s>0&&Number($('remMovQtd').value)>s) $('remMovQtd').value=s; });
+  window.remMoverFechar=function(){ closeModal('remMover'); bloq(); ctx=null; };
+  window.remMoverSalvar=function(){
+    if(!ctx) return;
+    var de=$('remMovDe').value, para=$('remMovPara').value, qtd=Math.floor(Number($('remMovQtd').value)), ts=deInput($('remMovData').value);
+    if(!de||!para){ aviso('Escolha a loja de destino.'); return; }
+    if(de===para){ aviso('A loja de destino precisa ser diferente da origem.'); return; }
+    var r=ctx.recId?recs.filter(function(x){ return x.id===ctx.recId; })[0]:null;
+    if(!r){
+      var sd=saldo(ctx.cod,de);
+      if(!(qtd>=1)){ aviso('Informe a quantidade.'); return; }
+      if(qtd>sd){ aviso('A loja '+nomeLoja(de)+' tem saldo '+sd+' desse produto.'); return; }
+    }else{
+      qtd=restante(r); if(ts<ultima(r).ts-DIA/2){ aviso('A data não pode ser anterior à última mudança ('+fmt(ultima(r).ts)+').'); return; }
+    }
+    var leg={de:de,loja:para,ts:ts,qtd:qtd,base:saldo(ctx.cod,para),ok:false,pico:0,vend:0};
+    if(r){ r.hist.push(leg); }
+    else{
+      leg.dsv=diasSemVenda(ctx.cod,de);
+      recs.push({id:'r'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),cod:ctx.cod,nome:ctx.nome,ref:ctx.ref,hist:[leg],vendEm:null});
+    }
+    salvar(); verificar();
+    remMoverFechar(); render();
+  };
+
+  // ---------- eventos ----------
+  $('remBusca').addEventListener('input',function(){ q=this.value; lim=POR; render(); });
+  document.querySelector('#remOverlay .rm-abas').addEventListener('click',function(ev){
+    var b=ev.target.closest('button[data-aba]'); if(!b) return;
+    aba=b.getAttribute('data-aba'); lim=POR; $('remBusca').value=''; q=''; render();
+  });
+  $('remLojas').addEventListener('click',function(ev){
+    var b=ev.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-pr')){ preco=!preco; render(); return; }
+    if(b.hasAttribute('data-st')){ stFil=b.getAttribute('data-st'); render(); return; }
+    var i=Number(b.getAttribute('data-l'));
+    if(i<0) ljSel=[]; else{ var k=ljSel.indexOf(i); if(k>=0) ljSel.splice(k,1); else ljSel.push(i); }
+    lim=POR; render();
+  });
+  $('remLista').addEventListener('click',function(ev){
+    var b;
+    if((b=ev.target.closest('[data-mais]'))){ lim+=POR; render(); return; }
+    if((b=ev.target.closest('button[data-mv]'))){ abrirMover(b.getAttribute('data-mv'),null); return; }
+    if((b=ev.target.closest('button[data-again]'))){ var r=recs.filter(function(x){ return x.id===b.getAttribute('data-again'); })[0]; if(r) abrirMover(r.cod,r.id); return; }
+    if((b=ev.target.closest('button[data-del]'))){
+      var id=b.getAttribute('data-del');
+      confirmarAcao('Excluir esta mercadoria do acompanhamento? O histórico de lojas e datas será apagado.',function(ok){
+        if(ok===false) return;
+        recs=recs.filter(function(x){ return x.id!==id; }); salvar(); render();
+      },{titulo:'Excluir',textoConfirmar:'Excluir',perigo:true});
+    }
+  });
+})();
