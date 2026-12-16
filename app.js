@@ -23439,15 +23439,34 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var k=cw/lw;
     if(typeof window.estoqSetInsets==='function') window.estoqSetInsets((parseFloat(topPx)||0)*k,(parseFloat(baixoPx)||0)*k);
   };
+  // Detecta tela cheia sem depender do app nativo: em tela cheia a proporção da janela do app é igual à da tela;
+  // com as barras do Android reservadas pelo sistema, a janela fica mais "baixa" que a tela.
+  function imersivo(){
+    var sw=screen.width, sh=screen.height, iw=window.innerWidth, ih=window.innerHeight;
+    if(!sw||!sh||!iw||!ih) return false;
+    var sr=Math.max(sw,sh)/Math.min(sw,sh), ir=Math.max(iw,ih)/Math.min(iw,ih);
+    return ir>=sr-0.015;
+  }
+  function dentroDoApp(){
+    var u=navigator.userAgent||'';
+    return /Android/i.test(u)&&(/;\s*wv\)/i.test(u)||typeof window.Android!=='undefined');
+  }
+  var nativoInformou=false, orig=window.estoqSetInsets;
+  if(typeof orig==='function'){
+    window.estoqSetInsets=function(){ nativoInformou=true; return orig.apply(this,arguments); };
+  }
   function reserva(){
     try{
-      if(typeof window.Android==='undefined') return;                         // só dentro do APK
-      if(localStorage.getItem('estoq_insets_v1')) return;                     // o nativo já informou antes
-      if(raiz.style.getPropertyValue('--estoq-top')) return;                  // já aplicado
+      if(nativoInformou) return;
+      if(!dentroDoApp()||!imersivo()) return;
+      if(localStorage.getItem('estoq_insets_v1')) return;                     // o nativo já informou numa abertura anterior
       var cel=(window.__ESTOQ_MODO||'celular')==='celular';
       raiz.style.setProperty('--estoq-top',(cel?46:30)+'px');                 // barra de status
-      raiz.style.setProperty('--estoq-bottom','24px');                        // navegação por gestos (botões: o nativo corrige para mais)
+      raiz.style.setProperty('--estoq-bottom','24px');                        // navegação por gestos (com botões o nativo informa mais)
     }catch(_){}
   }
   reserva();
+  document.addEventListener('DOMContentLoaded',reserva);
+  window.addEventListener('load',function(){ reserva(); setTimeout(reserva,400); });
+  window.addEventListener('orientationchange',function(){ setTimeout(reserva,400); });
 })();
