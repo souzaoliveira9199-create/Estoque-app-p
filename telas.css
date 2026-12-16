@@ -3980,3 +3980,10 @@ html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + env(safe-a
 html[data-modo="celular"] body #screenHub.gst .hub-t,
 html[data-modo="celular"] body #screenHub.gst .hub-s{display:block !important;padding:0 8px;flex:none;}
 html[data-modo="celular"] body #screenHub.gst .hub-hero{display:none !important;}
+
+/* ===== Gestão: ícones pequenos em preto e branco nos itens ===== */
+#screenHub.gst .gst-itens .gst-item{display:flex !important;align-items:center;gap:16px;}
+#screenHub.gst .gst-item .gst-ic{display:grid;place-items:center;flex:0 0 28px;color:#111;}
+body.dark-mode #screenHub.gst .gst-item .gst-ic{color:#fff;}
+#screenHub.gst .gst-item .gst-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+#screenHub.gst .gst-item .hub-tx{flex:1;min-width:0;margin:0 !important;}

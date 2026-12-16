@@ -23871,11 +23871,23 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   var lojas=grupo('gstLojas',LOJA,'Gestão de lojas','Ferramentas de gerenciamento completo das lojas.');
   var conf=grupo('gstConf',PRAN,'Conferências de estoque','Confira lojas, produtos, provedores e móveis.');
   box.appendChild(lojas); box.appendChild(conf);
+  var ICONES={
+    repo:'<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+    vendidos:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 20h8M10 17h4v3h-4z"/>',
+    compartilhar:'<path d="M4 4h16v16H4zM8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4 17l5-5 4 4 3-3 4 4"/>',
+    qrlista:'<path d="M5 8h14l1 13H4zM9 10V6a3 3 0 0 1 6 0v4"/>',
+    remanejar:'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
+    iniciar:'<path d="M9 4H6v17h12V4h-3M9 3h6v4H9zM9 14l2 2 4-4"/>',
+    espec:'<path d="M4 6h11M4 12h8M4 18h6M15 16l2.5 2.5L22 13"/>',
+    provedor:'<path d="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
+    contador:'<path d="M9 4 7 20M17 4l-2 16M4 9h16M4 15h16"/>'
+  };
   function item(destino,chave,tit,sub){
     var b=hub.querySelector('[data-hub="'+chave+'"]'); if(!b) return;
     var tx=b.querySelector('.hub-tx');
     if(!tx){ tx=document.createElement('div'); tx.className='hub-tx'; b.textContent=''; b.appendChild(tx); }
     tx.innerHTML='<b>'+tit+'</b><span>'+sub+'</span>';
+    if(!b.querySelector('.gst-ic')){ var i=document.createElement('i'); i.className='gst-ic'; i.innerHTML=ic(ICONES[chave]); b.insertBefore(i,b.firstChild); }
     b.classList.add('gst-item'); destino.appendChild(b);
   }
   function montar(){
