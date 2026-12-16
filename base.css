@@ -1326,7 +1326,7 @@ body.dark-mode .badge-sobra-moveis { background: rgba(2, 112, 229, 0.22); color:
 
 
 /* ==================== STOCK DE MOTOS KENTON ==================== */
-.header-busca-motos{position:sticky;top:0;z-index:100;background-color:var(--card-bg);padding:10px 14px;margin-bottom:10px;border-bottom:1px solid var(--input-border);box-shadow:0 2px 8px rgba(0,0,0,.06);border-radius:10px}
+.header-busca-motos{position:sticky;top:var(--estoq-sat);z-index:100;background-color:var(--card-bg);padding:10px 14px;margin-bottom:10px;border-bottom:1px solid var(--input-border);box-shadow:0 2px 8px rgba(0,0,0,.06);border-radius:10px}
 
 /* ===== Calculadora da Conferência Principal (janela flutuante) ===== */
 .calculadora-floating-window {
@@ -1744,7 +1744,7 @@ body.dark-mode #screenSetup .card.setup-mobile-card { border-color:rgba(138,180,
 .repo-acoes-lista .repo-btn{padding:9px;font-size:.72rem;}
 
 /* Cabeçalho compacto da Lista de Produtos com menu de três pontos */
-.repo-topo-lista-produtos{position:sticky;top:0;z-index:120;background:var(--card-bg);padding:6px 10px 5px;border-bottom:1px solid transparent;}
+.repo-topo-lista-produtos{position:sticky;top:var(--estoq-sat);z-index:120;background:var(--card-bg);padding:6px 10px 5px;border-bottom:1px solid transparent;}
 .repo-search-row{display:flex;align-items:center;gap:6px;}
 .repo-search-row .repo-search-box{flex:1;min-width:0;margin:0;}
 .repo-menu-produtos-btn{width:35px;height:35px;min-width:35px;border:1px solid var(--input-border);border-radius:11px;background:var(--input-bg);color:var(--text-color);font-size:1.35rem;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 5px;cursor:pointer;box-shadow:none;}
@@ -2003,7 +2003,7 @@ body.dark-mode .repo-card{ box-shadow:0 10px 26px rgba(0,0,0,.28); }
 
 /* topo com busca / lista */
 .repo-topo-fixo{
-  position:sticky; top:0; z-index:5; background:transparent; padding:7px 10px 6px;
+  position:sticky; top:var(--estoq-sat); z-index:5; background:transparent; padding:7px 10px 6px;
   display:flex; gap:7px; align-items:center; border-bottom:none;
 }
 .repo-topo-fixo .repo-icon-btn{
@@ -2530,7 +2530,7 @@ html { scroll-behavior: smooth; }
     grid-column:1 / -1;
 }
 .relatorios-topbar{
-    position:sticky; top:0; z-index:30; min-height:48px;
+    position:sticky; top:var(--estoq-sat); z-index:30; min-height:48px;
     display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
     gap:8px; margin:-2px -2px 12px; padding:6px 4px;
     background:var(--card-bg); border-bottom:1px solid var(--input-border);
@@ -4570,7 +4570,7 @@ body.dark-mode #screenRealtime .realtime-filter-option{box-shadow:none;}
 
 /* ===================== [39] CSS: anotacoes-importantes-2026 | Tela de anotacoes | bloco: anotacoes-importantes-2026 ===================== */
 .notas-app-screen{min-height:100vh;background:var(--bg-color);color:var(--text-color);}
-.notas-topo-fixo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card-bg);border-bottom:1px solid var(--input-border);box-shadow:0 2px 8px rgba(0,0,0,.035);}
+.notas-topo-fixo{position:sticky;top:var(--estoq-sat);z-index:20;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card-bg);border-bottom:1px solid var(--input-border);box-shadow:0 2px 8px rgba(0,0,0,.035);}
 .notas-topo-titulos{min-width:0;flex:1;text-align:center;}
 .notas-topo-titulo{font-size:1.05rem;font-weight:850;line-height:1.15;color:var(--text-color);}
 .notas-topo-conferencia{margin-top:3px;font-size:.72rem;font-weight:650;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -4844,7 +4844,7 @@ body.stock-opcoes-avancadas .stock-opcao-switch{background:var(--color-ok);}.sto
 .extra-linha.carregado .extra-x{display:block}
 
 /* ===================== [47] CSS: estilosDiferencas | Tela de diferencas | bloco: estilosDiferencas ===================== */
-#screenDiferencas .dif-topo{display:block;position:sticky;top:0;z-index:20;background:var(--bg-color);padding:10px 12px 8px;border-bottom:1px solid var(--input-border);}
+#screenDiferencas .dif-topo{display:block;position:sticky;top:var(--estoq-sat);z-index:20;background:var(--bg-color);padding:10px 12px 8px;border-bottom:1px solid var(--input-border);}
 #screenDiferencas .dif-topo-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 #screenDiferencas .dif-titulo-wrap{min-width:0;flex:1;}
 #screenDiferencas .dif-titulo{font-weight:800;font-size:1.05rem;color:var(--text-color);}

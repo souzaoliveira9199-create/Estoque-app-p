@@ -1874,7 +1874,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 (function(){
   if(window.__btnTopoInit)return;window.__btnTopoInit=true;
   var st=document.createElement('style');
-  st.textContent='#btnTopoRapido{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid var(--input-border,rgba(0,0,0,.12));background:var(--card-bg,#fff);color:var(--text-color,#111);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;transform:translateY(12px) scale(.9);pointer-events:none;transition:opacity .22s ease,transform .22s ease;-webkit-tap-highlight-color:transparent;cursor:pointer}#btnTopoRapido.on{opacity:1;transform:none;pointer-events:auto}#btnTopoRapido.on:active{transform:scale(.92)}';
+  st.textContent='#btnTopoRapido{position:fixed;right:16px;bottom:calc(88px + var(--estoq-sab));z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid var(--input-border,rgba(0,0,0,.12));background:var(--card-bg,#fff);color:var(--text-color,#111);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.22);opacity:0;transform:translateY(12px) scale(.9);pointer-events:none;transition:opacity .22s ease,transform .22s ease;-webkit-tap-highlight-color:transparent;cursor:pointer}#btnTopoRapido.on{opacity:1;transform:none;pointer-events:auto}#btnTopoRapido.on:active{transform:scale(.92)}';
   document.head.appendChild(st);
   var btn=document.createElement('button');
   btn.type='button';btn.id='btnTopoRapido';btn.setAttribute('aria-label','Voltar ao topo');

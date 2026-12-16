@@ -23396,3 +23396,28 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.addEventListener('orientationchange',function(){ setTimeout(function(){ base=window.innerHeight; limparTudo(null); },400); });
   document.addEventListener('input',function(){ if(campoAtivo()) ajustar(); },true);
 })();
+
+;
+/* ===================== [253] JS: insets-barras-android-2026-12-16 | Geral-barra de navegacao e gestos (modo imersivo) | bloco: insets-barras-android-2026-12-16 ===================== */
+(function(){
+  // Modo imersivo: o app nativo informa a altura (px CSS = dp) da barra de status (topo) e da barra de
+  // navegação (embaixo: botões = mais alta, gestos = mais baixa) chamando window.estoqSetInsets(topo, baixo).
+  // Os valores ficam guardados para já aparecerem certos na próxima abertura, antes do nativo avisar.
+  if(window.__estoqInsetsV1) return; window.__estoqInsetsV1=true;
+  var KEY='estoq_insets_v1', raiz=document.documentElement;
+  function num(v){ v=parseFloat(v); return (isFinite(v)&&v>=0&&v<200)?Math.round(v*10)/10:0; }
+  function aplicar(t,b){
+    raiz.style.setProperty('--estoq-top',t+'px');
+    raiz.style.setProperty('--estoq-bottom',b+'px');
+  }
+  window.estoqSetInsets=function(topo,baixo){
+    var t=num(topo), b=num(baixo);
+    aplicar(t,b);
+    try{ localStorage.setItem(KEY,JSON.stringify({t:t,b:b})); }catch(_){}
+    try{ window.dispatchEvent(new Event('resize')); }catch(_){}
+  };
+  try{
+    var s=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(s&&typeof s==='object') aplicar(num(s.t),num(s.b));
+  }catch(_){}
+})();
