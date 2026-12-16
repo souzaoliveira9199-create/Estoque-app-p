@@ -15287,6 +15287,17 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     pgs[i].toBlob(function(b){
       if(!b){ aviso('Não consegui preparar a imagem.'); return; }
       var f=null; try{ f=new File([b],nomeEsc||('compartilhar-'+(i+1)+'.jpg'),{type:'image/jpeg'}); }catch(e){}
+      // APK: se a ponte nativa tiver shareFile, usa ela (envia como imagem JPG, com o nome e o tipo certos)
+      if(f&&window.Android&&typeof window.Android.shareFile==='function'){
+        var fr=new FileReader();
+        fr.onload=function(){
+          try{ window.Android.shareFile(String(fr.result).split(',')[1]||'',f.name,'image/jpeg'); }
+          catch(e){ aviso('Não consegui compartilhar a imagem. Use Baixar imagem.'); }
+        };
+        fr.onerror=function(){ aviso('Não consegui preparar a imagem.'); };
+        fr.readAsDataURL(b);
+        return;
+      }
       if(f&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
         navigator.share({files:[f]}).catch(function(err){
           if(err&&err.name==='AbortError') return; // ele fechou a janela de compartilhar
