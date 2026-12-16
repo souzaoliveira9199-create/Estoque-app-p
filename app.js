@@ -23421,3 +23421,33 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(s&&typeof s==='object') aplicar(num(s.t),num(s.b));
   }catch(_){}
 })();
+
+;
+/* ===================== [254] JS: insets-barras-android-px-e-reserva-2026-12-16 | Geral-barra de navegacao e gestos (modo imersivo) | bloco: insets-barras-android-px-e-reserva-2026-12-16 ===================== */
+(function(){
+  // 1) estoqSetInsetsPx(topPx, baixoPx, larguraPx): o app nativo manda os valores em PIXELS REAIS da tela e a
+  //    largura do WebView em pixels; aqui convertemos para px CSS (o app fixa a largura em 412 no celular,
+  //    então dp e px CSS não são iguais).
+  // 2) Reserva: se o nativo ainda não informou nada (nem em aberturas anteriores) e o app roda dentro do APK
+  //    (existe window.Android), usa valores aproximados das barras para o conteúdo nunca ficar sob a barra de status.
+  //    Quando o nativo informar, os valores exatos substituem a reserva.
+  if(window.__estoqInsetsV2) return; window.__estoqInsetsV2=true;
+  var raiz=document.documentElement;
+  window.estoqSetInsetsPx=function(topPx,baixoPx,larguraPx){
+    var cw=raiz.clientWidth||window.innerWidth||0, lw=parseFloat(larguraPx)||0;
+    if(!cw||!lw){ return; }
+    var k=cw/lw;
+    if(typeof window.estoqSetInsets==='function') window.estoqSetInsets((parseFloat(topPx)||0)*k,(parseFloat(baixoPx)||0)*k);
+  };
+  function reserva(){
+    try{
+      if(typeof window.Android==='undefined') return;                         // só dentro do APK
+      if(localStorage.getItem('estoq_insets_v1')) return;                     // o nativo já informou antes
+      if(raiz.style.getPropertyValue('--estoq-top')) return;                  // já aplicado
+      var cel=(window.__ESTOQ_MODO||'celular')==='celular';
+      raiz.style.setProperty('--estoq-top',(cel?46:30)+'px');                 // barra de status
+      raiz.style.setProperty('--estoq-bottom','24px');                        // navegação por gestos (botões: o nativo corrige para mais)
+    }catch(_){}
+  }
+  reserva();
+})();
