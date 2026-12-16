@@ -4672,7 +4672,7 @@ function obterHtmlEstoqueGeralIntegrado() {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     var html = new TextDecoder('utf-8').decode(bytes);
     // Liga os gestos de puxar de lado dentro do Estoque Geral (o iframe só os registra se isto for false).
-    var semGestos = (window.__estoqSemGestos ? 'true' : 'false');
+    var semGestos = (window.__estoqSemGestosVoltar ? 'true' : 'false');
     // Preço no mesmo amarelo do Compartilhar imagens (claro #d97706 / escuro #fbbf24).
     var estiloPreco = '<style>html body .eg3-preco:not(.sem){color:#d97706 !important}html body.dark-mode .eg3-preco:not(.sem){color:#fbbf24 !important}</style>';
     return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>' + estiloPreco);
@@ -17618,27 +17618,6 @@ function configPlanilhaEstoque(acao){
   function tela(){ return window.__prontoTelaVisivel?window.__prontoTelaVisivel():null; }
   function qrAberto(){ var q=document.getElementById('qrListaScreen'); return !!(q&&q.classList.contains('on')); }
   function shareAberto(){ var q=document.getElementById('repoShare'); return !!(q&&q.classList.contains('active')); }
-  /* Camadas que não são .modal-overlay (cada uma com sua própria função de fechar). Sem o botão ✕, o voltar do Android fecha todas. */
-  var EXTRAS=[
-    ['#notaGaleriaOverlay:not(.hidden)','fecharGaleriaNota'],
-    ['#especFabModal:not(.hidden)','fecharRemoverFabricantesEspecifica'],
-    ['#modalConferenciaProvedor:not(.hidden)','fecharModalConferenciaProvedor'],
-    ['#modalAjudaCabecalhosProvedor:not(.hidden)','fecharAjudaCabecalhosProvedor'],
-    ['#especBuscaWrap:not(.hidden)','fecharModalProdutosEspecificos'],
-    ['#repoFiltrosSheet.on','repoFiltrosFechar'],
-    ['#modalBackupApp.aberto','fecharModalBackupApp'],
-    ['#modalCarregarDados.aberto','fecharModalCarregarDados'],
-    ['#modalPesquisaEstoque.active','fecharPesquisaEstoque']
-  ];
-  function fecharExtra(){
-    for(var i=0;i<EXTRAS.length;i++){
-      var el=document.querySelector(EXTRAS[i][0]); if(!el) continue;
-      var cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden') continue;
-      var fn=window[EXTRAS[i][1]];
-      if(typeof fn==='function'){ try{ fn(); }catch(e){ console.error(e); } return true; }
-    }
-    return false;
-  }
   function ehInicio(v){ if(qrAberto()||shareAberto()) return false; return !v||v==='screenSetup'||v==='screenWelcome'; }
   function voltarApp(){ try{ if(window.__shareVoltar&&window.__shareVoltar()) return; }catch(e){ console.error(e); } try{ if(window.__qrVoltar&&window.__qrVoltar()) return; }catch(e){ console.error(e); } try{ if(window.__prontoVoltar) window.__prontoVoltar(); }catch(e){ console.error(e); } }
   function livre(){
@@ -17758,7 +17737,7 @@ function configPlanilhaEstoque(acao){
   }
   document.addEventListener('touchstart',function(e){
     T=null;
-    if(window.__estoqSemGestos) return;
+    if(window.__estoqSemGestosVoltar) return;
     // Na tela inicial, não iniciar o gesto lateral de sair/voltar.
     // O gesto independente da navegação por abas permanece intacto.
     if(ehInicio(tela())||e.touches.length!==1||E.busy||E.ativo||!permitido()||!livre()) return;
@@ -17816,7 +17795,7 @@ function configPlanilhaEstoque(acao){
     return egCamada;
   };
   window.addEventListener('message',function(ev){
-    var d=ev.data; if(!d||d.type!=='estoque-geral-gesto'||window.__estoqSemGestos) return;
+    var d=ev.data; if(!d||d.type!=='estoque-geral-gesto'||window.__estoqSemGestosVoltar) return;
     var fr=document.getElementById('estoqueGeralFrame');
     if(!fr||ev.source!==fr.contentWindow||tela()!=='screenStockGeral') return;
     var topo=fr.getBoundingClientRect().top;
@@ -18014,7 +17993,7 @@ function atualizarBadgeDiferencasHistorico(reg) {
   var sx=0,sy=0,st=0,ok=false;
   function modalAberto(){ return !!document.querySelector('.modal-overlay.active,.modal-overlay.show,.settings-gear-overlay.active,#rkOverlay.on,#popupCarregarDadosConferencia.aberto,#qrListaScreen.on'); }
   document.addEventListener('touchstart',function(e){
-    ok=false; if(window.__estoqSemGestos||e.touches.length!==1||!barra()||modalAberto()) return;
+    ok=false; if(window.__estoqSemGestosVoltar||e.touches.length!==1||!barra()||modalAberto()) return;
     var t=e.touches[0]; if(t.clientX<28||t.clientX>innerWidth-28) return;
     if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
     for(var n=e.target;n&&n!==document.body;n=n.parentElement){ if(n.scrollWidth>n.clientWidth+4){ var ox=getComputedStyle(n).overflowX; if(ox==='auto'||ox==='scroll') return; } }
@@ -23276,6 +23255,27 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       if(/^(cancelar|cancel|fechar|cerrar|voltar|✕|×)$/.test(t)){ try{ bs[k].click(); }catch(_){} break; }
     }
     return true;   // existe uma janela de decisão aberta: o voltar não sai do app, a pessoa escolhe nos botões
+  }
+  /* Camadas que não são .modal-overlay (cada uma com sua própria função de fechar). Sem o botão ✕, o voltar do Android fecha todas. */
+  var EXTRAS=[
+    ['#notaGaleriaOverlay:not(.hidden)','fecharGaleriaNota'],
+    ['#especFabModal:not(.hidden)','fecharRemoverFabricantesEspecifica'],
+    ['#modalConferenciaProvedor:not(.hidden)','fecharModalConferenciaProvedor'],
+    ['#modalAjudaCabecalhosProvedor:not(.hidden)','fecharAjudaCabecalhosProvedor'],
+    ['#especBuscaWrap:not(.hidden)','fecharModalProdutosEspecificos'],
+    ['#repoFiltrosSheet.on','repoFiltrosFechar'],
+    ['#modalBackupApp.aberto','fecharModalBackupApp'],
+    ['#modalCarregarDados.aberto','fecharModalCarregarDados'],
+    ['#modalPesquisaEstoque.active','fecharPesquisaEstoque']
+  ];
+  function fecharExtra(){
+    for(var i=0;i<EXTRAS.length;i++){
+      var el=document.querySelector(EXTRAS[i][0]); if(!el) continue;
+      var cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden') continue;
+      var fn=window[EXTRAS[i][1]];
+      if(typeof fn==='function'){ try{ fn(); }catch(e){ console.error(e); } return true; }
+    }
+    return false;
   }
   function ehInicio(v){ return !v||v==='screenSetup'||v==='screenWelcome'; }
   window.onAndroidBack=function(){

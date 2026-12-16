@@ -1,6 +1,3 @@
-/* [sem-gestos-nativo] Desliga os gestos customizados (voltar lateral, deslizar entre abas etc.): a navegação fica só no voltar nativo do Android. */
-window.__estoqSemGestos = true;
-
 /* ===================== [1] JS: busca-inteligente-js | Geral-busca | bloco: busca-inteligente-js ===================== */
 /* Busca inteligente única do EstoQ: sem acento/maiúscula, traços opcionais (LC193 = LC-193),
    palavras em qualquer ordem (Plus 4 = 4 PLUS), palavra parcial (col = colchão) e
@@ -66,7 +63,7 @@ window.__estoqSemGestos = true;
 
 ;
 /* ===================== [2] JS: sem-gestos-puxar | Geral-barra de navegacao e gestos | bloco: sem-gestos-puxar ===================== */
-/* Interruptor dos gestos de puxar: para baixo (Estoque Geral) e para cima (Conferências). Os scripts originais continuam no arquivo, mas saem sem registrar nada. */window.__estoqPullV2=true /* true = gesto de puxar para BAIXO DESLIGADO (não abre mais o Estoque Geral) */;window.__estoqGestoSubirConferenciasV2=true /* true = gesto de subir DESLIGADO (não abre mais a escolha de conferência) */;window.__estoqSemGestos=false; /* false = gestos de deslizar LIGADOS (lado, baixo e cima); true = sem gestos */
+/* Interruptor dos gestos de puxar: para baixo (Estoque Geral) e para cima (Conferências). Os scripts originais continuam no arquivo, mas saem sem registrar nada. */window.__estoqPullV2=true /* true = gesto de puxar para BAIXO DESLIGADO (não abre mais o Estoque Geral) */;window.__estoqGestoSubirConferenciasV2=true /* true = gesto de subir DESLIGADO (não abre mais a escolha de conferência) */;window.__estoqSemGestos=false; /* false = gesto de puxar da esquerda para abrir o menu lateral da conferência LIGADO */window.__estoqSemGestosVoltar=true; /* true = gestos criados no app DESLIGADOS (voltar deslizando de lado, trocar de aba deslizando, gestos dentro do Estoque Geral); o voltar do Android continua normal */
 
 ;
 /* ===================== [3] JS: estoq-config-trava | Tela de inicio-configuracoes | bloco: estoq-config-trava ===================== */
