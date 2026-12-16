@@ -23781,7 +23781,14 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var d=r.vendEm?null:diasSemVenda(r.cod,g.loja);
     if(d!=null) txt(sinVenta(d)+' en '+nomeLoja(g.loja),X,28,cor(d),true,40);
     y+=IN; var fimCard=y; y+=28;
-    txt('EstoQ',P,36,'#ffffff',true,44); y+=P;
+    // rodapé igual ao do módulo Compartilhar: logo + quem gerou
+    var nmI=document.querySelector('.estoq-nome'), nh=46;
+    if(nmI&&nmI.complete&&nmI.naturalWidth>0) c.drawImage(nmI,P,y,Math.round(nmI.naturalWidth*nh/nmI.naturalHeight),nh);
+    else txt('EstoQ',P,38,'#ffffff',true,46), y-=46;
+    y+=nh;
+    var us=''; try{ us=String((typeof nomeUsuarioConferencia!=='undefined'&&nomeUsuarioConferencia)||localStorage.getItem('estoque_nome_usuario')||'').trim(); }catch(_){}
+    if(us){ y+=10; c.font='24px '+F; c.fillStyle='#6b7c97'; c.fillText('Generado por '+us,P,y); y+=24; }
+    y+=P;
     var H=Math.ceil(y), C=document.createElement('canvas'); C.width=W; C.height=H;
     var k=C.getContext('2d');
     k.fillStyle='#0b1220'; k.fillRect(0,0,W,H);
