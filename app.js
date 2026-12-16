@@ -10105,25 +10105,64 @@ async function gerarPDFDivergentesHistorico(itensParaImprimir, tituloRelatorio, 
     const nomeSeguro = removerAcentos(String(tituloRelatorio || 'conferencia'))
         .replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '').toLowerCase();
     if (incluirAnexos) await adicionarAnexosFotosNotasPDF(doc, conferenciaIdPDF, (registros === 0 ? startY + 15 : startY));
-    doc.save(`diferencas_${nomeSeguro || 'conferencia'}_${carimboDataHoraArquivo()}.pdf`);
+    salvarOuCompartilharPdfHistorico(doc, `diferencas_${nomeSeguro || 'conferencia'}_${carimboDataHoraArquivo()}.pdf`);
 }
 
 /* ##### MARCADOR: Tela de historico (e pastas/grupos) ##### */
+var modoCompartilharPdfHistorico = false;
+function abrirCompartilharHistorico() {
+    closeModal('modalOpcoesHistorico');
+    openModal('modalCompartilharHistorico');
+}
+function atualizarModalTipoPdfHistorico() {
+    const tipo = tipoPdfHistoricoPendente;
+    const base = tipo === 'pdf_divergentes' ? '⚠️ PDF Diferenças' : '📄 Exportar em PDF';
+    const t = document.getElementById('tipoPdfHistoricoTitulo');
+    if (t) t.textContent = modoCompartilharPdfHistorico ? base.replace(/^\S+/, '📤') + ' · Compartilhar' : base;
+    const s = document.getElementById('tipoPdfHistoricoSub');
+    if (s) s.textContent = modoCompartilharPdfHistorico ? 'Escolha o PDF para compartilhar (o nome do arquivo pode ser alterado):' : 'Escolha como quer gerar o PDF:';
+    const b = document.getElementById('tipoPdfHistoricoCompartilhar');
+    if (b) b.textContent = modoCompartilharPdfHistorico ? '⬇️ Voltar para baixar' : '📤 Compartilhar';
+}
+function alternarCompartilharPdfHistorico() {
+    modoCompartilharPdfHistorico = !modoCompartilharPdfHistorico;
+    atualizarModalTipoPdfHistorico();
+}
 function abrirModalTipoPdfHistorico(tipo) {
     tipoPdfHistoricoPendente = tipo;
-    const t = document.getElementById('tipoPdfHistoricoTitulo');
-    if (t) t.textContent = tipo === 'pdf_divergentes' ? '⚠️ PDF Diferenças' : '📄 Exportar em PDF';
+    modoCompartilharPdfHistorico = false;
+    atualizarModalTipoPdfHistorico();
     openModal('modalTipoPdfHistorico');
 }
 function fecharModalTipoPdfHistorico() {
     closeModal('modalTipoPdfHistorico');
 }
+/* Salva (baixa) o PDF do histórico ou, no modo Compartilhar, pede o nome e abre o menu de compartilhar do Android. */
+function salvarOuCompartilharPdfHistorico(doc, nome) {
+    if (!window.__pdfHistCompartilhar) { doc.save(nome); return; }
+    const blob = doc.output('blob');
+    const compartilhar = function (nm) {
+        const arq = new File([blob], nm, { type: 'application/pdf' });
+        if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [arq] }))) {
+            navigator.share({ files: [arq], title: nm }).catch(function (err) {
+                if (err && err.name !== 'AbortError' && typeof mostrarAlertaApp === 'function') mostrarAlertaApp('Não foi possível compartilhar o PDF.', '⚠️');
+            });
+        } else if (typeof mostrarAlertaApp === 'function') {
+            mostrarAlertaApp('Este aparelho não permite compartilhar o PDF.', '⚠️');
+        }
+    };
+    if (typeof window.estoqPedirNome === 'function') window.estoqPedirNome(nome, { titulo: 'Compartilhar PDF', botao: 'Compartilhar' }, compartilhar);
+    else compartilhar(nome);
+}
 async function confirmarTipoPdfHistorico(comAnexos) {
     const tipo = tipoPdfHistoricoPendente;
     const reg = itemHistoricoSelecionado;
+    const compartilhar = !!modoCompartilharPdfHistorico;
     fecharModalTipoPdfHistorico();
     tipoPdfHistoricoPendente = null;
+    modoCompartilharPdfHistorico = false;
     if (!reg || !tipo) return;
+    window.__pdfHistCompartilhar = compartilhar;
     try {
         if (tipo === 'pdf_divergentes') {
             await gerarPDFDivergentesHistorico(reg.itens || [], reg.titulo || 'Conferencia', reg.moveis || [], reg.motos || [], reg.aires || [], reg.sofas || [], reg.id, !!comAnexos);
@@ -10133,6 +10172,8 @@ async function confirmarTipoPdfHistorico(comAnexos) {
     } catch (e) {
         console.error('Erro ao gerar PDF do histórico:', e);
         if (typeof mostrarAlertaApp === 'function') mostrarAlertaApp('Não foi possível gerar o PDF.', '⚠️');
+    } finally {
+        window.__pdfHistCompartilhar = false;
     }
 }
 
@@ -10678,7 +10719,7 @@ async function gerarPDFCustomizado(itensParaImprimir, tituloRelatorio, moveisPar
         const _p2 = n => String(n).padStart(2,'0');
         const _dh = `${agora.getFullYear()}-${_p2(agora.getMonth()+1)}-${_p2(agora.getDate())}_${_p2(agora.getHours())}-${_p2(agora.getMinutes())}-${_p2(agora.getSeconds())}`;
         const _tit = removerAcentos(String(tituloRelatorio || 'conferencia')).replace(/[^a-z0-9_-]+/gi, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').toLowerCase().slice(0, 60);
-        doc.save(`relatorio_estoque_${_tit || 'conferencia'}_${_dh}.pdf`);
+        salvarOuCompartilharPdfHistorico(doc, `relatorio_estoque_${_tit || 'conferencia'}_${_dh}.pdf`);
     }
 }
 
@@ -14002,7 +14043,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var ov=document.getElementById('repoEsMarc');
     if(!ov){
       ov=document.createElement('div'); ov.id='repoEsMarc'; ov.className='modal-overlay';
-      ov.innerHTML='<div class="modal-content" style="max-height:88vh;display:flex;flex-direction:column"><div class="ro-m-cab"><span>Marcar para enviar</span><button type="button" onclick="repoEsMarcFechar()" aria-label="Fechar" style="width:40px;height:40px;border-radius:50%;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-size:1.2rem">✕</button></div><div id="repoEsMarcSub" style="font-size:.82rem;color:var(--text-muted);margin-bottom:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="ro-sug-btn" id="repoEsMarcTodos" onclick="repoEsMarcTodos()" style="margin:0">Marcar todos</button><button type="button" class="ro-sug-btn" onclick="repoEsPdfComp()" style="margin:0">📄 PDF comparativo</button></div><div id="repoEsMarcLista" style="flex:1;overflow-y:auto;min-height:120px"></div><div class="ro-m-acoes"><button type="button" class="p" id="repoEsMarcOk" onclick="repoEsMarcConfirmar()">Selecione os itens</button></div></div>';
+      ov.innerHTML='<div class="modal-content" style="max-height:88vh;display:flex;flex-direction:column"><div class="ro-m-cab"><span>Marcar para enviar</span></div><div id="repoEsMarcSub" style="font-size:.82rem;color:var(--text-muted);margin-bottom:8px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="ro-sug-btn" id="repoEsMarcTodos" onclick="repoEsMarcTodos()" style="margin:0">Marcar todos</button><button type="button" class="ro-sug-btn" onclick="repoEsPdfComp()" style="margin:0">📄 PDF comparativo</button></div><div id="repoEsMarcLista" style="flex:1;overflow-y:auto;min-height:120px"></div><div class="ro-m-acoes"><button type="button" class="p" id="repoEsMarcOk" onclick="repoEsMarcConfirmar()">Selecione os itens</button></div></div>';
       document.body.appendChild(ov);
     }
     marcRender(); ov.classList.add('active'); try{ atualizarBloqueioModais(); }catch(_){}
@@ -15176,7 +15217,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var n=Math.ceil(ok.length/POR_IMG); pgs=[];
     for(var i=0;i<n;i++) pgs.push(pagina(ok.slice(i*POR_IMG,(i+1)*POR_IMG),i+1,n,tit,data));
     $('repoShPgs').innerHTML=pgs.map(function(c,i){
-      return '<div class="sh-pg"><img alt="Imagem '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.92)+'"><div class="sh-pgb"><button type="button" data-a="b" data-i="'+i+'">⬇️ Baixar imagem</button></div></div>';
+      return '<div class="sh-pg"><img alt="Imagem '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.92)+'"><div class="sh-pgb"><button type="button" data-a="s" data-i="'+i+'">📤 Compartilhar</button><button type="button" data-a="b" data-i="'+i+'">⬇️ Baixar imagem</button></div></div>';
     }).join('');
     $('repoShPrevTit').textContent=(n>1?n+' imagens prontas':'Imagem pronta')+(pular?' ('+pular+' sem saldo, fora)':'');
     $('repoShPrev').classList.add('active'); bloq();
@@ -16486,7 +16527,7 @@ document.addEventListener('click', function(e){
       repoScreenEstoque:function(){mostrarTela('screenSetup');}
     };
     var SAIDA={
-      screenCheck:function(){abrirSalvarESair();},
+      screenCheck:function(){abrirSairConferencia();},
       screenStockMoveis:function(){voltarTelaAtual();},
       screenStockAires:function(){voltarTelaAtual();},
       screenStockSofas:function(){voltarTelaAtual();},
@@ -17577,6 +17618,27 @@ function configPlanilhaEstoque(acao){
   function tela(){ return window.__prontoTelaVisivel?window.__prontoTelaVisivel():null; }
   function qrAberto(){ var q=document.getElementById('qrListaScreen'); return !!(q&&q.classList.contains('on')); }
   function shareAberto(){ var q=document.getElementById('repoShare'); return !!(q&&q.classList.contains('active')); }
+  /* Camadas que não são .modal-overlay (cada uma com sua própria função de fechar). Sem o botão ✕, o voltar do Android fecha todas. */
+  var EXTRAS=[
+    ['#notaGaleriaOverlay:not(.hidden)','fecharGaleriaNota'],
+    ['#especFabModal:not(.hidden)','fecharRemoverFabricantesEspecifica'],
+    ['#modalConferenciaProvedor:not(.hidden)','fecharModalConferenciaProvedor'],
+    ['#modalAjudaCabecalhosProvedor:not(.hidden)','fecharAjudaCabecalhosProvedor'],
+    ['#especBuscaWrap:not(.hidden)','fecharModalProdutosEspecificos'],
+    ['#repoFiltrosSheet.on','repoFiltrosFechar'],
+    ['#modalBackupApp.aberto','fecharModalBackupApp'],
+    ['#modalCarregarDados.aberto','fecharModalCarregarDados'],
+    ['#modalPesquisaEstoque.active','fecharPesquisaEstoque']
+  ];
+  function fecharExtra(){
+    for(var i=0;i<EXTRAS.length;i++){
+      var el=document.querySelector(EXTRAS[i][0]); if(!el) continue;
+      var cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden') continue;
+      var fn=window[EXTRAS[i][1]];
+      if(typeof fn==='function'){ try{ fn(); }catch(e){ console.error(e); } return true; }
+    }
+    return false;
+  }
   function ehInicio(v){ if(qrAberto()||shareAberto()) return false; return !v||v==='screenSetup'||v==='screenWelcome'; }
   function voltarApp(){ try{ if(window.__shareVoltar&&window.__shareVoltar()) return; }catch(e){ console.error(e); } try{ if(window.__qrVoltar&&window.__qrVoltar()) return; }catch(e){ console.error(e); } try{ if(window.__prontoVoltar) window.__prontoVoltar(); }catch(e){ console.error(e); } }
   function livre(){
@@ -22431,7 +22493,7 @@ function cmRender(){
   var el=$('rkCM'),st=0;
   if(!el){cmCss();el=document.createElement('div');el.id='rkCM';el.className='rk-cmw';document.body.appendChild(el);el.addEventListener('click',cmClick);}
   else{var o=el.querySelector('.rk-cml');if(o)st=o.scrollTop;}
-  el.innerHTML='<div class="rk-cmb" role="dialog" aria-modal="true"><div class="rk-cmh"><div><b>'+esc(tit)+'</b><span>'+esc(sub)+'</span>'+voltar+'</div><button type="button" data-cmx="1" aria-label="Fechar">✕</button></div><div class="rk-cml">'+h+'</div></div>';
+  el.innerHTML='<div class="rk-cmb" role="dialog" aria-modal="true"><div class="rk-cmh"><div><b>'+esc(tit)+'</b><span>'+esc(sub)+'</span>'+voltar+'</div></div><div class="rk-cml">'+h+'</div></div>';
   if(st){var o2=el.querySelector('.rk-cml');if(o2)o2.scrollTop=st;}
 }
 function itensDaCat(d,nome){
@@ -23185,7 +23247,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
 
   /* ---------- 2) Voltar do Android ---------- */
-  var SEL='.settings-gear-overlay.active, #rkOverlay.on, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto, .modal-overlay.active:not(#repoShare):not(#repoShVer):not(#repoShPrev):not(#repoShDados)';
+  var SEL='.settings-gear-overlay.active, #popupEscolhaConferencia.aberto, #popupCarregarDadosConferencia.aberto, .modal-overlay.active:not(#repoShare):not(#repoShVer):not(#repoShPrev):not(#repoShDados)';
   var FECHAR={modalConfiguracoesApp:'fecharConfiguracoesApp',popupEscolhaConferencia:'fecharEscolhaConferencia',popupCarregarDadosConferencia:'fecharPopupCarregarDadosConferencia'};
   function topo(){
     var l=document.querySelectorAll(SEL), melhor=null, mz=-1e9;
@@ -23204,6 +23266,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(fn&&typeof window[fn]==='function'){ try{ window[fn](); }catch(e){ console.error(e); } if(!aberta(el)) return true; }
     try{ el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window})); }catch(_){}   // igual a tocar fora da janela
     if(!aberta(el)) return true;
+    try{ if(window.RelEstoque&&el.id&&/^relEst/.test(el.id)) window.RelEstoque.fechar(el.id); else if(el.id&&typeof window.closeModal==='function') window.closeModal(el.id); }catch(e){ console.error(e); }
+    if(!aberta(el)) return true;
     var b=el.querySelector('[aria-label="Fechar"],[aria-label="Cerrar"],.modal-close-minimal,.rel-x,.cd-x,.pec-close,.pcd-close,.settings-gear-close');
     if(b){ try{ b.click(); }catch(_){} if(!aberta(el)) return true; }
     var bs=el.querySelectorAll('button');
@@ -23217,9 +23281,11 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.onAndroidBack=function(){
     try{
       if(window.__estoqNomeVoltar&&window.__estoqNomeVoltar()) return true;
+      if(fecharExtra()) return true;
       if(fecharCamada()) return true;
       if(window.__shareVoltar&&window.__shareVoltar()) return true;
       if(window.__qrVoltar&&window.__qrVoltar()) return true;
+      if(window.__rkVoltar&&window.__rkVoltar()) return true;   // Mais vendidos: volta um nível por vez
       var v=window.__prontoTelaVisivel?window.__prontoTelaVisivel():null;
       if(!ehInicio(v)){ if(window.__prontoVoltar) window.__prontoVoltar(); return true; }
       var aba=window.__prontoAbaAtual?window.__prontoAbaAtual():null;

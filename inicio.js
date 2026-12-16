@@ -1,3 +1,6 @@
+/* [sem-gestos-nativo] Desliga os gestos customizados (voltar lateral, deslizar entre abas etc.): a navegação fica só no voltar nativo do Android. */
+window.__estoqSemGestos = true;
+
 /* ===================== [1] JS: busca-inteligente-js | Geral-busca | bloco: busca-inteligente-js ===================== */
 /* Busca inteligente única do EstoQ: sem acento/maiúscula, traços opcionais (LC193 = LC-193),
    palavras em qualquer ordem (Plus 4 = 4 PLUS), palavra parcial (col = colchão) e

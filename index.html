@@ -139,7 +139,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
   <div class="modal-content" style="max-width:420px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
       <h3 style="margin:0;">Selecionar loja para conferência</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharModalSelecionarLojaConferencia()" aria-label="Fechar">✕</button>
+      
     </div>
     <p id="statusLojaConferencia" style="font-size:.82rem;color:var(--text-muted);margin:0 0 10px;">Escolha a loja que será carregada na conferência.</p>
     <div id="opcoesLojasConferencia" class="lojas-conferencia-grid"></div>
@@ -156,7 +156,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
       </div>
       <div class="pesquisa-estoque-controls">
         <button type="button" onclick="minimizarPesquisaEstoque(event)" aria-label="Minimizar" title="Minimizar">—</button>
-        <button type="button" onclick="fecharPesquisaEstoque(event)" aria-label="Fechar" title="Fechar">✕</button>
       </div>
     </div>
     <div class="pesquisa-estoque-body">
@@ -452,7 +451,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                         <div class="espec-produtos-modal-title">Selecionar produtos</div>
                         <div id="especProdutosSubtitulo" class="espec-produtos-modal-subtitle">Marque apenas os produtos que deseja conferir.</div>
                     </div>
-                    <button type="button" class="icon-btn-inline" onclick="fecharModalProdutosEspecificos()" aria-label="Fechar">✕</button>
                 </div>
                 <div class="repo-search-box espec-produtos-search">
                     <span>🔍</span>
@@ -477,7 +475,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
             <div class="espec-fab-card" role="dialog" aria-modal="true">
                 <div class="espec-fab-head">
                     <div><div class="espec-produtos-modal-title" id="especFabTitulo">Remover fabricantes</div><div class="espec-produtos-modal-subtitle" id="especFabSubtitulo">Marque o que NÃO quer conferir hoje. Toque no fabricante para ver as categorias e os produtos dele e remover só uma categoria.</div></div>
-                    <button type="button" class="icon-btn-inline" onclick="fecharRemoverFabricantesEspecifica()" aria-label="Fechar">✕</button>
                 </div>
                 <input type="text" id="especFabBusca" class="espec-fab-busca" placeholder="Buscar fabricante..." oninput="renderizarFabricantesEspecifica()">
                 <div id="especFabLista" class="espec-fab-lista"></div>
@@ -497,7 +494,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                         <div id="tituloModalConferenciaProvedor" class="espec-provedor-title">Conferência Provedor</div>
                         <div class="espec-provedor-subtitle">Carregue a planilha do provedor, selecione a pasta e inicie a conferência.</div>
                     </div>
-                    <button type="button" class="icon-btn-inline" onclick="fecharModalConferenciaProvedor()" aria-label="Fechar">✕</button>
                 </div>
 
                 <div class="espec-provedor-body">
@@ -529,7 +525,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                         <div id="tituloAjudaCabecalhosProvedor" class="espec-provedor-title">Cabeçalhos que posso ler</div>
                         <div class="espec-provedor-subtitle">Você pode ajustar os nomes das colunas no Excel antes de carregar.</div>
                     </div>
-                    <button type="button" class="icon-btn-inline" onclick="fecharAjudaCabecalhosProvedor()" aria-label="Fechar">✕</button>
                 </div>
                 <div class="espec-provedor-help-body">
                     <div><strong>Código:</strong> Cod, Código, Codigo, Cód, Cod. Merc, Código Mercadoria</div>
@@ -929,7 +924,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
             <button type="button" class="relatorio-calendario-nav" onclick="moverCalendarioRelatorio(-1)" aria-label="Mês anterior">‹</button>
             <h3 id="relatorioCalendarioTitulo">Setembro de 2026</h3>
             <button type="button" class="relatorio-calendario-nav" onclick="moverCalendarioRelatorio(1)" aria-label="Próximo mês">›</button>
-            <button type="button" class="relatorio-calendario-close" onclick="closeModal('modalRelatorioCalendario')" aria-label="Fechar">×</button>
         </div>
         <div class="relatorio-calendario-legenda"><span class="relatorio-calendario-ponto"></span> Dia com conferência registrada</div>
         <div id="relatorioCalendarioGrade" class="relatorio-calendario-grade"></div>
@@ -942,7 +936,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
         <div class="relatorio-modal-header">
             <button type="button" class="relatorio-modal-back hidden" id="relatorioModalVoltar" onclick="voltarListaRelatorioDetalhes()" aria-label="Voltar">←</button>
             <h3 id="relatorioModalTitulo">Detalhes</h3>
-            <button type="button" class="relatorio-modal-close" onclick="closeModal('modalRelatorioDetalhes')" aria-label="Fechar">×</button>
         </div>
         <div id="relatorioModalConteudo"></div>
     </div>
@@ -1081,7 +1074,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
         </div>
 
         <div class="settings-gear-window" onclick="event.stopPropagation()">
-            <button type="button" class="settings-gear-close" onclick="fecharConfiguracoesApp()" aria-label="Fechar">✕</button>
+            
             <div class="settings-gear-title">Configurações</div>
             <div class="cfg2-label">Aparência</div>
             <div class="cfg2-seg" role="group" aria-label="Escolher aparência">
@@ -1100,7 +1093,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 
 <div id="modalBackupApp" onclick="if(event.target===this)fecharModalBackupApp()">
   <div class="cd-box" onclick="event.stopPropagation()">
-    <button type="button" class="cd-x" onclick="fecharModalBackupApp()" aria-label="Fechar">✕</button>
     <div class="cd-titulo">Backup</div>
     <div class="cd-linha">
       <button type="button" class="settings-gear-option" onclick="fecharModalBackupApp();exportarBackupApp();">Exportar</button>
@@ -1111,7 +1103,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 
 <div id="modalCarregarDados" onclick="if(event.target===this)fecharModalCarregarDados()">
   <div class="cd-box" onclick="event.stopPropagation()">
-    <button type="button" class="cd-x" onclick="fecharModalCarregarDados()" aria-label="Fechar">✕</button>
     <div class="cd-titulo">Carregar dados</div>
     <p class="cd-sub">Estoque e Motos são os arquivos do dia. Fabricante e subgrupo já vêm na planilha de Estoque.</p>
     <div class="cd-bloco">
@@ -1154,7 +1145,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
         <div class="modal-add-manual-head" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <h3 style="margin:0; flex:1;">Novo Item Nao Encontrado</h3>
             <div style="display:flex; align-items:center; gap:4px;">
-                <button class="btn-edit" onclick="closeModal('modalNaoEncontrado')" style="font-size:1.1rem; color:var(--color-falta);">✖</button>
             </div>
         </div>
         <div id="neBuscaBox" class="ne-busca-box hidden">
@@ -1209,7 +1199,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
     <div class="modal-content">
         <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3 style="margin:0;">Editar móvel</h3>
-            <button class="btn-edit" onclick="closeModal('modalEditarContadorMovel')" style="font-size:1.1rem; color:var(--color-falta);">✖</button>
         </div>
         <p style="font-size:.8rem;color:var(--text-muted);margin:10px 0;">Preencha somente os dados deste código.</p>
         <input type="text" id="cmEditNome" placeholder="Nome / Modelo">
@@ -1362,8 +1351,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
         </div>
         <div class="history-modal-actions">
             <button class="history-action-btn" onclick="executarAcaoHistorico('continuar')">📂 Abrir e Continuar</button>
-            <button class="history-action-btn" onclick="executarAcaoHistorico('pdf')">📄 Exportar em PDF</button>
-            <button class="history-action-btn" onclick="executarAcaoHistorico('pdf_divergentes')">⚠️ Gerar PDF Diferenças</button>
+            <button class="history-action-btn" onclick="abrirCompartilharHistorico()">📤 Compartilhar / Exportar PDF</button>
             <button class="history-action-btn" onclick="executarAcaoHistorico('diferencas')">⚠️ Diferenças e Observações (fotos)</button>
             <button class="history-action-btn" onclick="closeModal('modalOpcoesHistorico');conferirDiferencasDireto('history')">📥 Conferir diferenças</button>
             <button class="history-action-btn" onclick="abrirMercadoriasDistribuidas(itemHistoricoSelecionado && itemHistoricoSelecionado.id)">🚚 Mercadorias distribuídas</button>
@@ -1389,7 +1377,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
     <div class="modal-content notas-seletor-modal">
         <div class="notas-modal-head">
             <div><h3>📦 Adicionar item</h3><p>Escolha o produto que você quer acompanhar.</p></div>
-            <button class="modal-close-minimal" type="button" onclick="closeModal('modalSelecionarItemNota')">✕</button>
+            
         </div>
         <div class="notas-busca-wrap">
             <span>🔍</span>
@@ -1404,7 +1392,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
     <div class="modal-content stock-opcoes-modal">
         <div class="notas-modal-head">
             <div><h3>⚙️ Opções avançadas</h3><p>As engrenagens ficam ocultas para deixar os cards mais limpos.</p></div>
-            <button class="modal-close-minimal" type="button" onclick="closeModal('modalOpcoesAvancadasStock')">✕</button>
         </div>
         <button type="button" class="stock-opcao-toggle" onclick="alternarOpcoesAvancadasStock()">
             <span><strong>Mostrar edição avançada</strong><small>Exibe a engrenagem de editar nos cards.</small></span>
@@ -1421,7 +1408,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
             <div><h3 id="notaEditorTitulo">📝 Anotação</h3><p id="notaEditorSubtitulo"></p></div>
             <div class="nota-editor-head-acoes">
                 <button type="button" class="nota-busca-imagem-btn" title="Buscar imagem do produto" aria-label="Buscar imagem do produto" onclick="pesquisarImagemNotaImportante()">🌐</button>
-                <button class="modal-close-minimal" type="button" onclick="closeModal('modalEditorNotaImportante')">✕</button>
+                
             </div>
         </div>
         <div id="notaEditorProdutoResumo" class="nota-produto-resumo hidden"></div>
@@ -1445,7 +1432,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 
 <div id="notaGaleriaOverlay" class="nota-galeria-overlay hidden" aria-modal="true" role="dialog">
-    <div class="nota-galeria-topo"><strong id="notaGaleriaContador">1 / 1</strong><button type="button" class="notas-btn-secundario" style="flex:0 0 auto;color:#fff;background:rgba(255,255,255,.08);" onclick="fecharGaleriaNota()">✕</button></div>
+    <div class="nota-galeria-topo"><strong id="notaGaleriaContador">1 / 1</strong></div>
     <div class="nota-galeria-img-wrap" id="notaGaleriaImgWrap"><img id="notaGaleriaImg" class="nota-galeria-img" alt="Foto da anotação ampliada"></div>
     <div class="nota-galeria-acoes">
         <button type="button" onclick="galeriaNotaAnterior()">‹</button>
@@ -1456,13 +1443,26 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 
 
+<div class="modal-overlay" id="modalCompartilharHistorico" onclick="if(event.target===this) closeModal('modalCompartilharHistorico')">
+    <div class="modal-content" style="max-width:420px;width:calc(100% - 28px);border-radius:22px;padding:16px;">
+        <h3 style="margin:0 0 4px;font-size:1rem;">📤 Compartilhar / Exportar</h3>
+        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);">Escolha qual PDF você quer:</p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="history-action-btn" onclick="closeModal('modalCompartilharHistorico');executarAcaoHistorico('pdf')">📄 PDF da conferência</button>
+            <button type="button" class="history-action-btn" onclick="closeModal('modalCompartilharHistorico');executarAcaoHistorico('pdf_divergentes')">⚠️ PDF Diferenças</button>
+            <button type="button" class="history-action-btn" onclick="closeModal('modalCompartilharHistorico')">Cancelar</button>
+        </div>
+    </div>
+</div>
+
 <div class="modal-overlay" id="modalTipoPdfHistorico" onclick="if(event.target===this) fecharModalTipoPdfHistorico()">
     <div class="modal-content" style="max-width:420px;width:calc(100% - 28px);border-radius:22px;padding:16px;">
         <h3 style="margin:0 0 4px;font-size:1rem;" id="tipoPdfHistoricoTitulo">📄 Gerar PDF</h3>
-        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);">Escolha como quer gerar o PDF:</p>
+        <p style="margin:0 0 12px;font-size:.78rem;color:var(--text-muted);" id="tipoPdfHistoricoSub">Escolha como quer gerar o PDF:</p>
         <div style="display:flex;flex-direction:column;gap:8px;">
             <button type="button" class="history-action-btn" onclick="confirmarTipoPdfHistorico(true)">📎 Com anexos<br><span style="font-size:.7rem;font-weight:500;opacity:.85;">Fotos das anotações importantes no final do PDF</span></button>
             <button type="button" class="history-action-btn" onclick="confirmarTipoPdfHistorico(false)">📄 Sem anexos<br><span style="font-size:.7rem;font-weight:500;opacity:.85;">Só o relatório, sem as fotos</span></button>
+            <button type="button" class="history-action-btn" id="tipoPdfHistoricoCompartilhar" onclick="alternarCompartilharPdfHistorico()">📤 Compartilhar</button>
             <button type="button" class="history-action-btn" onclick="fecharModalTipoPdfHistorico()">Cancelar</button>
         </div>
     </div>
@@ -1502,7 +1502,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
     <div class="modal-content verif-modal">
         <div class="verif-topo">
             <div class="verif-titulo">🔍 Verificar item</div>
-            <button type="button" class="verif-x" onclick="fecharVerificarDif()" aria-label="Fechar">✖</button>
         </div>
         <div id="verifDifCorpo"></div>
         <div class="verif-rodape" id="verifDifRodape"></div>
@@ -1586,7 +1585,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div id="repoFiltrosSheet" onclick="if(event.target===this)repoFiltrosFechar()">
   <div class="rfs-box" role="dialog" aria-modal="true">
-    <div class="rfs-top"><b>Filtros</b><button type="button" onclick="repoFiltrosFechar()" aria-label="Fechar">✕</button></div>
+    <div class="rfs-top"><b>Filtros</b></div>
     <div class="rfs-sec">Lojas <small>toque ordena · segure para comparar</small></div>
     <div class="ro-chips" id="repoEsChips"></div>
   </div>
@@ -1595,7 +1594,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="repoEsModal" onclick="if(event.target===this) repoEsFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span id="repoEsTitulo"></span><button type="button" class="ro-m-x" onclick="repoEsFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span id="repoEsTitulo"></span></div>
     <div class="ro-m-prod" id="repoEsProd"></div>
     <div class="ro-m-grid" id="repoEsCampos"></div>
     <div class="ro-m-rod"><div class="ro-m-tot" id="repoEsTotal"></div><button type="button" class="ro-m-ok" id="repoEsGuardar" onclick="repoEsGuardar()">Guardar</button></div>
@@ -1603,14 +1602,14 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="repoChVer" onclick="if(event.target===this) repoEsChVerFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span id="repoChVerTit"></span><button type="button" class="ro-m-x" onclick="repoEsChVerFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span id="repoChVerTit"></span></div>
     <div class="ro-m-prod" id="repoChVerProd"></div>
     <div class="rc-lista" id="repoChVerLista"></div>
   </div>
 </div>
 <div class="modal-overlay" id="repoEsProv" onclick="if(event.target===this) repoEsProvFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>Provedores</span><button type="button" class="ro-m-x" onclick="repoEsProvFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>Provedores</span></div>
     <input type="text" id="repoEsProvBusca" class="rp-busca" placeholder="Buscar provedor ou produto..." autocomplete="off" oninput="repoEsProvRender()">
     <div class="rp-lista" id="repoEsProvLista"></div>
     <div class="rp-rod"><button type="button" class="rp-limpar" onclick="repoEsProvLimparSel()">Limpar</button><button type="button" class="rp-aplicar" id="repoEsProvAplicar" onclick="repoEsProvAplicar()">Aplicar</button></div>
@@ -1618,14 +1617,14 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="repoEsGrp" onclick="if(event.target===this) repoEsGrpFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>Grupos</span><button type="button" class="ro-m-x" onclick="repoEsGrpFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>Grupos</span></div>
     <div class="rp-lista" id="repoEsGrpLista"></div>
     <div class="rp-rod"><button type="button" class="rp-limpar" onclick="repoEsGrpLimparSel()">Limpar</button><button type="button" class="rp-aplicar" id="repoEsGrpAplicar" onclick="repoEsGrpAplicar()">Aplicar</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="repoEsResumo" onclick="if(event.target===this) repoEsFecharResumo()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>Envios</span><span class="ro-m-bts"><button type="button" class="ro-m-lapis" id="repoEsLapis" onclick="repoEsEditarModo()" aria-label="Editar agrupamento"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><button type="button" class="ro-m-x" onclick="repoEsFecharResumo()" aria-label="Fechar">✕</button></span></div>
+    <div class="ro-m-cab"><span>Envios</span><span class="ro-m-bts"><button type="button" class="ro-m-lapis" id="repoEsLapis" onclick="repoEsEditarModo()" aria-label="Editar agrupamento"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></span></div>
     <div class="ro-edit-dica" id="repoEsDica">Segure um item e arraste: no lado esquerdo da tela ele só troca de lugar; no lado direito, ao soltar sobre outro item, entra no grupo dele (ex.: colchão + base). Para tirar do grupo, solte no título do envio ou toque no colchete vermelho.</div>
     <div class="ro-res" id="repoEsResumoLista"></div>
     <div class="ro-m-acoes"><button type="button" class="p" onclick="repoEsPdf()">📄 Gerar PDF</button><button type="button" onclick="repoEsCopiar()">Copiar lista</button><button type="button" onclick="repoEsLimparTudo()">Limpar tudo</button></div>
@@ -1650,14 +1649,14 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="repoShPrev" onclick="if(event.target===this) repoSharePrevFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span id="repoShPrevTit">Imagem pronta</span><button type="button" class="ro-m-x" onclick="repoSharePrevFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span id="repoShPrevTit">Imagem pronta</span></div>
     <div class="sh-info">Toque em Baixar imagem para salvar em JPG. Se ela abrir quebrada, use Baixar em PDF.</div>
     <div class="sh-pgs" id="repoShPgs"></div>
   </div>
 </div>
 <div class="modal-overlay" id="repoShDados" onclick="if(event.target===this) repoShDadosFechar()">
   <div class="modal-content" style="max-width:min(560px,94%);">
-    <div class="ro-m-cab"><span>📥 Carregar dados</span><button type="button" class="ro-m-x" onclick="repoShDadosFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>📥 Carregar dados</span></div>
     <div class="sh-info">O app descobre a loja pela coluna dela no Excel (SA, ITK, SF, CDE, DEP. CDE ou CD SHOW) e usa "Días s/venta". Pode escolher vários arquivos de uma vez.</div>
     <input type="file" id="repoShArq" accept=".xlsx,.xls" multiple style="display:none">
     <button type="button" class="sh-mais" id="repoShEscolher">📂 Carregar planilha</button>
@@ -1666,7 +1665,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="repoShVer" onclick="if(event.target===this) repoShVerFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span id="repoShVerTit">Foto</span><button type="button" class="ro-m-x" onclick="repoShVerFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span id="repoShVerTit">Foto</span></div>
     <div style="flex:1 1 auto;min-height:0;overflow:auto;"><img class="sh-ver-img" id="repoShVerImg" alt="Foto"></div>
     <div class="sh-rod"><button type="button" id="repoShVerAnt">‹</button><button type="button" id="repoShVerDel" style="flex:1;color:#e5484d;">🗑️ Excluir foto</button><button type="button" id="repoShVerPro">›</button></div>
   </div>
@@ -1675,7 +1674,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="repoSugModal" onclick="if(event.target===this) repoSugFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>💡 Sugestões de envio</span><button type="button" class="ro-m-x" onclick="repoSugFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>💡 Sugestões de envio</span></div>
     <div class="rs-info" id="repoSugInfo"></div>
     <div class="rs-pills" id="repoSugPills"></div>
     <div class="rs-lista" id="repoSugLista"></div>
@@ -1726,7 +1725,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div id="popupCarregarDadosConferencia" role="presentation" onclick="if(event.target===this)fecharPopupCarregarDadosConferencia()">
  <section class="pcd-card" role="dialog" aria-modal="true" aria-labelledby="pcdTitulo">
-  <div class="pcd-top pcd-anim" style="--i:0"><div class="pcd-title" style="flex:1" id="pcdTitulo">＋ Nova conferência</div><button class="pcd-close" type="button" onclick="fecharPopupCarregarDadosConferencia()" aria-label="Fechar">✕</button></div>
+  <div class="pcd-top pcd-anim" style="--i:0"><div class="pcd-title" style="flex:1" id="pcdTitulo">＋ Nova conferência</div></div>
   <p class="pcd-sub pcd-anim" style="--i:1">Escolha a loja e a pasta.</p>
 
   <div class="pcd-sec pcd-anim" id="pcdSecLoja" style="--i:2">
@@ -1746,7 +1745,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div id="popupEscolhaConferencia" aria-hidden="true" onclick="if(event.target===this)fecharEscolhaConferencia()">
   <div class="pec-card" role="dialog" aria-label="Escolha o tipo de conferência">
-    <div class="pec-top"><div class="pec-title">Nova conferência</div><button class="pec-close" type="button" onclick="fecharEscolhaConferencia()" aria-label="Fechar">✕</button></div>
+    <div class="pec-top"><div class="pec-title">Nova conferência</div></div>
     <button type="button" class="pec-op" onclick="escolherTipoConferencia('estoque')"><span class="pec-ic">📦</span><span class="pec-tx"><strong>Conferências de Estoque</strong><small>Escolher loja, pasta e arquivos</small></span><span class="pec-seta">›</span></button>
     <button type="button" class="pec-op" onclick="escolherTipoConferencia('espec')"><span class="pec-ic">🎯</span><span class="pec-tx"><strong>Conferências Específicas</strong><small>Conferir só os produtos escolhidos</small></span><span class="pec-seta">›</span></button>
   </div>
@@ -1793,7 +1792,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
   <div class="modal-content" style="max-width:520px;max-height:90vh;display:flex;flex-direction:column;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
       <h3 style="margin:0;">📥 Selecionar diferenças</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharSelecaoImport()" aria-label="Fechar">✕</button>
     </div>
     <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 8px;">Escolha quais diferenças deseja conferir.</p>
     <div style="display:flex;gap:8px;margin-bottom:4px;">
@@ -1813,7 +1811,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
   <div class="modal-content" style="max-width:420px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
       <h3 style="margin:0;">📥 Conferir diferenças</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharModalLojaPastaDif()" aria-label="Fechar">✕</button>
     </div>
     <p id="difLojaPastaInfo" style="font-size:.78rem;color:var(--text-muted);margin:0 0 12px;"></p>
     <button type="button" id="difLojaBtn" class="dif-sel-btn" onclick="difEscolherLoja()">🏬 Selecionar loja</button>
@@ -1829,7 +1826,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
   <div class="modal-content" style="max-width:420px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
       <h3 style="margin:0;">Distribuir mercadoria</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharDistribuicaoItem()" aria-label="Fechar">✕</button>
+      
     </div>
     <p id="distItemInfo" style="font-size:.8rem;color:var(--text-muted);margin:0 0 10px;"></p>
     <div id="distItemLojas"></div>
@@ -1844,7 +1841,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
   <div class="modal-content" style="max-width:420px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
       <h3 style="margin:0;">Distribuir moto</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharDistChassi()" aria-label="Fechar">✕</button>
     </div>
     <p id="distChassiInfo" style="font-size:.8rem;color:var(--text-muted);margin:0 0 10px;"></p>
     <div id="distChassiLojas"></div>
@@ -1859,7 +1855,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
   <div class="modal-content" style="max-width:520px;max-height:88vh;overflow-y:auto;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
       <h3 style="margin:0;">🚚 Mercadorias distribuídas</h3>
-      <button class="icon-btn-inline" type="button" onclick="fecharMercadoriasDistribuidas()" aria-label="Fechar">✕</button>
     </div>
     <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 10px;">Itens separados nesta conferência. Não alteram a contagem.</p>
     <div id="distListaItens"></div>
@@ -1920,7 +1915,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="todosProv" onclick="if(event.target===this) todosProvFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>Provedores</span><button type="button" class="ro-m-x" onclick="todosProvFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>Provedores</span></div>
     <div style="font-size:.76rem;color:var(--text-muted);margin:0 0 8px">Só os itens que estão nesta conferência.</div>
     <input type="text" id="todosProvBusca" class="rp-busca" placeholder="Buscar provedor..." autocomplete="off" oninput="todosProvRender()">
     <div class="rp-lista" id="todosProvLista"></div>
@@ -1930,7 +1925,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="modalConfComp" onclick="if(event.target===this) ccFechar()">
   <div class="modal-content">
-    <div class="ro-m-cab"><span>Conferência compartilhada</span><button type="button" class="ro-m-x" onclick="ccFechar()" aria-label="Fechar">✕</button></div>
+    <div class="ro-m-cab"><span>Conferência compartilhada</span></div>
     <p class="cc-sub">Conecte dois aparelhos à mesma sala para acompanhar a conferência. O modo por arquivo continua disponível abaixo como alternativa.</p>
     <div class="cc-sec">CONFERÊNCIA ONLINE (ATÉ 2 PESSOAS)</div>
     <label style="display:block;font-size:.76rem;margin:6px 0 4px;">Nome do conferente</label>
@@ -1956,7 +1951,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="relEstForm" onclick="if(event.target===this)RelEstoque.fechar('relEstForm')">
  <div class="modal-content rel-box">
-  <div class="rel-cab"><h3>📄 Relatório de estoque</h3><div class="rel-acoes"><button type="button" class="rel-x" onclick="RelEstoque.abrirContatos()" title="Contatos das sucursais" aria-label="Contatos das sucursais">👥</button><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstForm')" aria-label="Fechar">✕</button></div></div>
+  <div class="rel-cab"><h3>📄 Relatório de estoque</h3><div class="rel-acoes"><button type="button" class="rel-x" onclick="RelEstoque.abrirContatos()" title="Contatos das sucursais" aria-label="Contatos das sucursais">👥</button></div></div>
   <div class="rel-corpo">
    <label for="relLojaBtn">Loja *</label><button type="button" class="rel-lojabtn" id="relLojaBtn" onclick="RelEstoque.abrirLojas()">🏬 Toque para escolher a loja</button><input id="relLoja" type="text" autocomplete="off" placeholder="Digite o nome da loja" style="display:none" oninput="document.getElementById('relLojaBtn').textContent=this.value.trim()?('🏬 '+this.value.trim()):'🏬 Toque para escolher a loja'">
    <label for="relData">Data *</label><input id="relData" type="date">
@@ -1975,7 +1970,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="relEstMain">
  <div class="modal-content rel-box rel-full">
-  <div class="rel-cab"><h3>📄 Relatório de estoque</h3><div class="rel-acoes"><button type="button" class="rel-x" onclick="RelEstoque.abrirContatos()" title="Contatos das sucursais" aria-label="Contatos das sucursais">👥</button><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstMain')" aria-label="Fechar">✕</button></div></div>
+  <div class="rel-cab"><h3>📄 Relatório de estoque</h3><div class="rel-acoes"><button type="button" class="rel-x" onclick="RelEstoque.abrirContatos()" title="Contatos das sucursais" aria-label="Contatos das sucursais">👥</button></div></div>
   <div class="rel-corpo">
    <div class="rel-meta"><span id="relMainMeta"></span><button type="button" class="rel-edit" onclick="RelEstoque.abrirForm()">✏️ Dados</button></div>
    <div class="rel-sec">Productos cambiados</div>
@@ -1994,7 +1989,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="relEstPicker">
  <div class="modal-content rel-box rel-full">
-  <div class="rel-cab"><h3 id="relPickTit">Adicionar produtos</h3><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstPicker')" aria-label="Fechar">✕</button></div>
+  <div class="rel-cab"><h3 id="relPickTit">Adicionar produtos</h3></div>
   <div class="rel-tabs"><button type="button" class="rel-tab ativa" id="relTab_todos" onclick="RelEstoque.setTab('todos')">Todos</button><button type="button" class="rel-tab" id="relTab_dif" onclick="RelEstoque.setTab('dif')">Diferenças</button><button type="button" class="rel-tab" id="relTab_manual" onclick="RelEstoque.setTab('manual')">＋ Manual</button></div>
   <div style="padding:10px 16px 0;" id="relPickBuscaWrap"><input id="relPickBusca" class="rel-in" type="text" autocomplete="off" placeholder="Buscar por nome, código ou ref..."></div>
   <div class="rel-corpo" id="relPickLista"></div>
@@ -2017,7 +2012,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="relEstEdit" onclick="if(event.target===this)RelEstoque.fechar('relEstEdit')">
  <div class="modal-content rel-box">
-  <div class="rel-cab"><h3 id="relEdTit" style="font-size:.92rem;">Produto</h3><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstEdit')" aria-label="Fechar">✕</button></div>
+  <div class="rel-cab"><h3 id="relEdTit" style="font-size:.92rem;">Produto</h3></div>
   <div class="rel-corpo">
    <div id="relEdManual" style="display:none;"><label for="relEdNome">Nome</label><input id="relEdNome" type="text" autocomplete="off"><div class="rel-par"><div><label for="relEdCod">Código</label><input id="relEdCod" type="text" autocomplete="off"></div><div><label for="relEdRef">Referência</label><input id="relEdRef" type="text" autocomplete="off"></div></div></div>
    <div class="rel-par" id="relEdMoto" style="display:none;"><div><label for="relEdPlaca">Placa</label><input id="relEdPlaca" type="text" autocomplete="off"></div><div><label for="relEdCor">Cor</label><input id="relEdCor" type="text" autocomplete="off"></div></div>
@@ -2030,7 +2025,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="relEstTroca">
  <div class="modal-content rel-box rel-full">
-  <div class="rel-cab"><h3>🔁 Troca</h3><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstTroca')" aria-label="Fechar">✕</button></div>
+  <div class="rel-cab"><h3>🔁 Troca</h3></div>
   <div class="rel-corpo">
    <div class="rel-sec" style="margin-top:2px;">Produto A (sistema)</div>
    <div class="rel-nome" id="relTrAN" style="margin:6px 0 0;"></div>
@@ -2052,13 +2047,13 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </div>
 <div class="modal-overlay" id="relEstLojas" onclick="if(event.target===this)RelEstoque.fechar('relEstLojas')">
  <div class="modal-content rel-box">
-  <div class="rel-cab"><h3>🏬 Escolher loja</h3><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstLojas')" aria-label="Fechar">✕</button></div>
+  <div class="rel-cab"><h3>🏬 Escolher loja</h3></div>
   <div class="rel-corpo"><div id="relLojasLista"></div></div>
  </div>
 </div>
 <div class="modal-overlay" id="relEstContatos" onclick="if(event.target===this)RelEstoque.fechar('relEstContatos')">
  <div class="modal-content rel-box">
-  <div class="rel-cab"><h3>👥 Contatos das sucursais</h3><button type="button" class="rel-x" onclick="RelEstoque.fechar('relEstContatos')" aria-label="Fechar">✕</button></div>
+  <div class="rel-cab"><h3>👥 Contatos das sucursais</h3></div>
   <div class="rel-corpo">
    <div id="relCtLista"></div>
    <div id="relCtEditor" style="display:none;">
