@@ -3950,3 +3950,27 @@ body.dark-mode .qrl-pr{color:#fbbf24}
 .rm-acoes button{flex:1 1 0;padding:10px 8px;border-radius:13px;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-weight:800;font-size:.8rem;cursor:pointer;font-family:inherit;}
 .rm-acoes button.p{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;}
 .rm-acoes button.pg{color:var(--color-falta,#ef4444);flex:0 0 auto;}
+
+/* ===== [256] CSS: gestao-painel-2026-12-16 | Gestao-grupos ===== */
+#screenHub.gst{--gbg:#fff;--gbd:#e3e8f6;--gt:#0d2f6e;--gs:#6b769a;--gi:#1b2140;--gic:#eaf2ff;--gac:#4a97ff}
+body.dark-mode #screenHub.gst{--gbg:#0d1d36;--gbd:#1e3356;--gt:#e8f0ff;--gs:#93a4c4;--gi:#e8f0ff;--gic:#142c52;--gac:#5aa8ff}
+#screenHub.gst .hub-t{color:var(--gt)!important}
+#screenHub.gst .hub-s{color:var(--gs)!important;text-transform:none!important;letter-spacing:0!important}
+#screenHub .gst-lista{display:flex;flex-direction:column;gap:14px;margin-top:18px;width:100%;max-width:720px;margin-inline:auto}
+#screenHub .gst-card{background:var(--gbg)!important;border:1px solid var(--gbd)!important;border-radius:22px!important;overflow:hidden;box-shadow:0 4px 14px rgba(20,50,110,.06)}
+#screenHub .gst-cab,#screenHub .gst-estoque{display:flex!important;flex-direction:row!important;align-items:center!important;gap:16px;width:100%;margin:0!important;padding:18px 20px!important;text-align:left!important;min-height:0!important;height:auto!important}
+#screenHub .gst-cab{background:none;border:0;box-shadow:none}
+#screenHub .gst-cab i,#screenHub .gst-estoque .hub-ico{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;margin:0!important;border-radius:16px;background:var(--gic)!important;color:var(--gac)!important}
+#screenHub .gst-cab svg,#screenHub .gst-estoque svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#screenHub .gst-cab span{flex:1;min-width:0}
+#screenHub .gst-cab b,#screenHub .gst-estoque b{display:block;font-size:1.08rem;color:var(--gt)!important}
+#screenHub .gst-cab small,#screenHub .gst-estoque span{display:block;margin-top:4px;font-size:.86rem;line-height:1.35;color:var(--gs)!important}
+#screenHub .gst-cab em{align-self:flex-end;color:var(--gi);transition:transform .2s}
+#screenHub .gst-cab em svg{width:22px;height:22px}
+#screenHub .aberto .gst-cab em{transform:rotate(180deg)}
+#screenHub .gst-itens{display:none;padding:0 18px 6px}
+#screenHub .aberto .gst-itens{display:block}
+#screenHub .gst-itens .gst-item{display:block!important;width:100%;margin:0!important;padding:13px 2px!important;text-align:left!important;background:none!important;border:0!important;border-top:1px solid var(--gbd)!important;border-radius:0!important;box-shadow:none!important;min-height:0!important;height:auto!important}
+#screenHub .gst-item .hub-ico,#screenHub .gst-item::before,#screenHub .gst-item::after{display:none!important}
+#screenHub .gst-item b{display:block;font-size:1rem;font-weight:600;color:var(--gi)!important}
+#screenHub .gst-item span{display:block;margin-top:3px;font-size:.83rem;color:var(--gs)!important}

@@ -23849,3 +23849,59 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     }
   });
 })();
+
+;
+/* ===== [256] JS: gestao-painel-2026-12-16 | Gestao-grupos e barra ===== */
+(function(){
+  var hub=document.getElementById('screenHub'); if(!hub) return;
+  var ic=function(p){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'; };
+  var LOJA=ic('<path d="M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v8h14v-8M10 20v-5h4v5"/>');
+  var PRAN=ic('<path d="M9 4H6v17h12V4h-3M9 3h6v4H9zM9 14l2 2 4-4"/>');
+  var SETA=ic('<path d="m6 9 6 6 6-6"/>');
+  function grupo(id,icone,tit,sub){
+    var g=document.createElement('div'); g.className='gst-card'; g.id=id;
+    g.innerHTML='<button type="button" class="gst-cab" aria-expanded="false"><i>'+icone+'</i><span><b>'+tit+'</b><small>'+sub+'</small></span><em>'+SETA+'</em></button><div class="gst-itens"></div>';
+    g.firstChild.addEventListener('click',function(){
+      var abrir=!g.classList.contains('aberto');
+      box.querySelectorAll('.gst-card').forEach(function(c){ var on=c===g&&abrir; c.classList.toggle('aberto',on); c.firstChild.setAttribute('aria-expanded',on); });
+    });
+    return g;
+  }
+  var box=document.createElement('div'); box.className='gst-lista';
+  var lojas=grupo('gstLojas',LOJA,'Gestão de lojas','Ferramentas de gerenciamento completo das lojas.');
+  var conf=grupo('gstConf',PRAN,'Conferências de estoque','Confira lojas, produtos, provedores e móveis.');
+  box.appendChild(lojas); box.appendChild(conf);
+  function item(destino,chave,tit,sub){
+    var b=hub.querySelector('[data-hub="'+chave+'"]'); if(!b) return;
+    var tx=b.querySelector('.hub-tx');
+    if(!tx){ tx=document.createElement('div'); tx.className='hub-tx'; b.textContent=''; b.appendChild(tx); }
+    tx.innerHTML='<b>'+tit+'</b><span>'+sub+'</span>';
+    b.classList.add('gst-item'); destino.appendChild(b);
+  }
+  function montar(){
+    var L=lojas.lastChild, C=conf.lastChild;
+    item(L,'repo','Reposição de mercadorias','Reponha mercadorias faltantes nas lojas');
+    item(L,'vendidos','Mais vendidos','Ranking de produtos mais vendidos por ano');
+    item(L,'compartilhar','Compartilhar imagens','Gere e compartilhe imagens e informações de produtos');
+    item(L,'qrlista','Compartilhar produtos','Crie e compartilhe listas de produtos específicos');
+    item(L,'remanejar','Remanejar parados','Mova de loja em loja e acompanhe até vender');
+    item(C,'iniciar','Conferência de estoque','Confira o estoque total de uma loja');
+    item(C,'espec','Conferências específicas','Confira um ou vários produtos selecionados');
+    item(C,'provedor','Conferência de provedores','Carregue e confira produtos de provedores');
+    item(C,'contador','Contador de móveis','Confira e marque móveis por volumes sem salvar nada');
+    var est=hub.querySelector('[data-hub="estoque"]');
+    if(est){ est.classList.add('gst-card','gst-estoque'); var t=est.querySelector('.hub-tx'); if(t) t.innerHTML='<b>Estoque geral</b><span>Consulte o estoque geral de todas as lojas.</span>'; box.appendChild(est); }
+  }
+  montar();
+  hub.querySelectorAll('.hub-hero,.hub-grid').forEach(function(e){ e.style.display='none'; });
+  hub.appendChild(box); hub.classList.add('gst');
+  window.addEventListener('load',montar); setTimeout(montar,600);
+  var t=hub.querySelector('.hub-t'), s=hub.querySelector('.hub-s');
+  if(t) t.innerHTML='Gestão e<br>Conferências';
+  if(s) s.textContent='Controle e gerenciamento de estoque e lojas';
+  [['0','Painel','<path d="M4 20v-5h3v5M10.5 20v-8h3v8M17 20V9h3v11M4 10l7-6 3 2 5-3"/>'],['1','Gestão','<path d="M6 20v-8M12 20V4M18 20v-8"/>']].forEach(function(n){
+    var b=document.querySelector('#nav3 button[data-t="'+n[0]+'"]'); if(!b) return;
+    var sp=b.querySelector('span'), sv=b.querySelector('svg'); if(sp) sp.textContent=n[1];
+    if(sv) sv.innerHTML=n[2];
+  });
+})();

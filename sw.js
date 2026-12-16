@@ -3,7 +3,7 @@
    - Depois disso o app abre sem internet.
    - Com internet, sempre busca a versão mais nova (e atualiza a cópia).
    Se adicionar arquivo novo ao app, inclua na lista ARQUIVOS e aumente a VERSAO. */
-var VERSAO = 'estoq-v2';
+var VERSAO = 'estoq-v3';
 
 var ARQUIVOS = [
   './',
