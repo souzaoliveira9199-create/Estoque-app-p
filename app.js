@@ -23917,3 +23917,19 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(sv) sv.innerHTML=n[2];
   });
 })();
+
+;
+/* Remanejar parados sem o X: arrastar para a direita fecha a tela */
+(function(){
+  var o=document.getElementById('remOverlay'), x=null, y=0;
+  if(!o) return;
+  o.addEventListener('touchstart',function(e){
+    var t=e.touches[0];
+    x=(e.touches.length>1||e.target.closest('.rm-barra,input'))?null:t.clientX; y=t.clientY;
+  },{passive:true});
+  o.addEventListener('touchend',function(e){
+    if(x===null) return;
+    var t=e.changedTouches[0], dx=t.clientX-x, dy=t.clientY-y; x=null;
+    if(dx>90&&Math.abs(dy)<dx/2) window.remFechar();
+  },{passive:true});
+})();
