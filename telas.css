@@ -4029,3 +4029,6 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 .obs-desde-btn{margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid #f59e0b;background:rgba(245,158,11,.14);color:#d97706;font-weight:800;font-size:.76rem;font-family:inherit;cursor:pointer;touch-action:manipulation;}
 .obs-res button.obs-ja{opacity:.55;}
 .obs-res button b{word-break:break-all;}
+
+/* indicador de quantidade no botão Observações de produto (menu Gestão) */
+#screenHub .gst-item .gst-cnt{flex:0 0 auto;display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;margin-left:auto;border-radius:13px;background:#2f6bff;color:#fff;font-style:normal;font-size:.82rem;font-weight:700;line-height:1;box-sizing:border-box}
