@@ -23489,7 +23489,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   // Busca pelo código (como no Estoque Geral, com filtro de lojas), registra loja de origem, destino, quantidade e data,
   // mostra os dias parada em cada loja e percebe a venda quando a mercadoria some do estoque da loja onde está.
   var KEY='estoq_remanejo_v1', DK='estoq_dias_venda_v1', POR=30, DIA=864e5;
-  var recs=[], dd={}, aba='buscar', q='', ljSel=[], stFil='ativas', preco=false, lim=POR, ctx=null;
+  var recs=[], dd={}, aba='buscar', q='', ljSel=[], stFil='ativas', preco=false, ordem='', ordemDir=1, lim=POR, ctx=null;
   function $(i){ return document.getElementById(i); }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function nc(c){ return String(c==null?'':c).trim().replace(/^0+/,''); }
@@ -23564,7 +23564,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       montarBase();
       if(!base().length){ aviso('Carregue a planilha de estoque primeiro.'); return; }
       carregar(); verificar();
-      aba='buscar'; q=''; ljSel=[]; stFil='ativas'; lim=POR; $('remBusca').value='';
+      aba='buscar'; q=''; ljSel=[]; stFil='ativas'; ordem=''; ordemDir=1; lim=POR; $('remBusca').value='';
       render(); openModal('remOverlay');
     }
     var s=S();
@@ -23581,6 +23581,10 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     h+='<span class="rm-sep"></span>';
     if(aba==='buscar'){
       h+='<button type="button" data-pr="1" class="'+(preco?'on':'')+'">💲 Preço</button>';
+      if(preco){
+        h+='<button type="button" data-ord="preco" class="'+(ordem==='preco'?'on':'')+'">Preço'+(ordem==='preco'?(ordemDir===1?' ↑':' ↓'):'')+'</button>';
+        h+='<button type="button" data-ord="tempo" class="'+(ordem==='tempo'?'on':'')+'">⏱ Tempo'+(ordem==='tempo'?(ordemDir===1?' ↓':' ↑'):'')+'</button>';
+      }
     }else{
       [['ativas','Na loja'],['vendidas','Vendidas'],['todas','Todas']].forEach(function(p){ h+='<button type="button" data-st="'+p[0]+'" class="'+(stFil===p[0]?'on':'')+'">'+p[1]+'</button>'; });
     }
@@ -23595,7 +23599,15 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     });
     var dm={};
     out.forEach(function(e){ var m=null; for(var i=0;i<L.length;i++){ if((!ljSel.length||ljSel.indexOf(i)>=0)&&e.qs[i]>0){ var d=diasSemVenda(e.it.cod,L[i]); if(d!=null&&(m==null||d>m)) m=d; } } dm[e.it.cod]=m; });
-    out.sort(function(a,b){ var x=dm[a.it.cod], y=dm[b.it.cod]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return y-x; });
+    function cmp(x,y,dir){ if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (x-y)*dir; }
+    out.sort(function(a,b){
+      if(preco&&ordem==='preco'){
+        var pa=Number(a.it.preco)>0?Number(a.it.preco):null, pb=Number(b.it.preco)>0?Number(b.it.preco):null;
+        var r=cmp(pa,pb,ordemDir); if(r) return r;
+      }
+      // tempo: dir 1 = mais tempo parado primeiro (também é a ordem padrão)
+      return cmp(dm[a.it.cod],dm[b.it.cod],(preco&&ordem==='tempo')?-ordemDir:-1);
+    });
     return out;
   }
   function saldoTxt(e){
@@ -23614,14 +23626,17 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var ls=listaBuscar(), h='';
     ls.slice(0,lim).forEach(function(e){
       var c=e.it.cod, pr=(preco&&Number(e.it.preco)>0)?'<div class="rm-pr">'+gs(e.it.preco)+'</div>':'';
-      h+='<div class="rm-row"><div class="rm-nm">'+esc(e.it.nome||'')+'</div><div class="rm-mt">Cód. '+esc(c)+(e.it.ref?' · REF '+esc(e.it.ref):'')+'</div>'+pr
+      h+='<div class="rm-row"><button type="button" class="rm-img" data-img="'+esc(c)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button><div class="rm-nm">'+esc(e.it.nome||'')+'</div><div class="rm-mt">Cód. '+esc(c)+(e.it.ref?' · REF '+esc(e.it.ref):'')+'</div>'+pr
         +'<div class="rm-mt">'+saldoTxt(e)+'</div>'+linhaAtivas(c)
         +'<div class="rm-acoes"><button type="button" class="p" data-mv="'+esc(c)+'">↔ Mover para outra loja</button></div></div>';
     });
     if(!ls.length) h='<div class="ro-vazio">Nenhum produto encontrado.</div>';
     if(ls.length>lim) h+='<button type="button" class="sh-mais" data-mais="1">Mostrar mais ('+(ls.length-lim)+')</button>';
     $('remLista').innerHTML=h;
-    $('remInfo').textContent=ls.length+' produto(s) · mais dias sem venda primeiro';
+    var ot='mais dias sem venda primeiro';
+    if(preco&&ordem==='preco') ot=ordemDir===1?'mais baratos primeiro':'mais caros primeiro';
+    else if(preco&&ordem==='tempo') ot=ordemDir===1?'mais tempo parado primeiro':'menos tempo parado primeiro';
+    $('remInfo').textContent=ls.length+' produto(s) · '+ot;
   }
   function trilha(r){
     var h='', n=r.hist.length, i;
@@ -23652,7 +23667,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       else tag='<span class="rm-tag">🟦 Na loja '+esc(nomeLoja(g.loja))+' · '+txDias(nDias(g.ts,Date.now()))+'</span>';
       var d=r.vendEm?null:diasSemVenda(r.cod,g.loja);
       var e=entrada(r.cod), pr=(preco&&e&&Number(e.it.preco)>0)?'<div class="rm-pr">'+gs(e.it.preco)+'</div>':'';
-      h+='<div class="rm-row"><div class="rm-nm">'+esc(r.nome||'')+'</div><div class="rm-mt">Cód. '+esc(r.cod)+(r.ref?' · REF '+esc(r.ref):'')+' · '+g.qtd+' un. movida(s)'+(d!=null?' · ⏱ '+d+' dias sem venda em '+esc(nomeLoja(g.loja)):'')+'</div>'+pr
+      h+='<div class="rm-row"><button type="button" class="rm-img" data-img="'+esc(r.cod)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button><div class="rm-nm">'+esc(r.nome||'')+'</div><div class="rm-mt">Cód. '+esc(r.cod)+(r.ref?' · REF '+esc(r.ref):'')+' · '+g.qtd+' un. movida(s)'+(d!=null?' · ⏱ '+d+' dias sem venda em '+esc(nomeLoja(g.loja)):'')+'</div>'+pr
         +'<div class="rm-trilha">'+trilha(r)+'</div>'+tag
         +'<div class="rm-acoes">'+(r.vendEm?'':'<button type="button" class="p" data-again="'+esc(r.id)+'">↔ Mover de novo</button>')+'<button type="button" data-sh="'+esc(r.id)+'">📤 Compartilhar</button><button type="button" class="pg" data-del="'+esc(r.id)+'">🗑</button></div></div>';
     });
@@ -23820,6 +23835,16 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     },'image/png');
   }
 
+  // ---------- buscar imagem do produto no navegador ----------
+  function buscarImagemRem(cod){
+    var e=entrada(cod), r=recs.filter(function(x){ return x.cod===String(cod).trim(); })[0];
+    var it=e?e.it:null, termo=String((it&&(it.nome||it.ref||it.cod))||(r&&(r.nome||r.ref||r.cod))||cod||'').trim();
+    if(!termo){ aviso('O item não tem informação para pesquisar.'); return; }
+    try{ localStorage.removeItem('estoque_nota_retorno_id'); }catch(_){}
+    var url='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(termo);
+    if(typeof abrirBuscaImagemRapido==='function') abrirBuscaImagemRapido(url); else if(typeof abrirUrlExterna==='function') abrirUrlExterna(url); else window.open(url,'_blank');
+  }
+
   // ---------- eventos ----------
   $('remBusca').addEventListener('input',function(){ q=this.value; lim=POR; render(); });
   document.querySelector('#remOverlay .rm-abas').addEventListener('click',function(ev){
@@ -23828,7 +23853,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   });
   $('remLojas').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b) return;
-    if(b.hasAttribute('data-pr')){ preco=!preco; render(); return; }
+    if(b.hasAttribute('data-pr')){ preco=!preco; if(!preco){ ordem=''; ordemDir=1; } lim=POR; render(); return; }
+    if(b.hasAttribute('data-ord')){ var o=b.getAttribute('data-ord'); if(ordem===o) ordemDir=-ordemDir; else{ ordem=o; ordemDir=1; } lim=POR; render(); return; }
     if(b.hasAttribute('data-st')){ stFil=b.getAttribute('data-st'); render(); return; }
     var i=Number(b.getAttribute('data-l'));
     if(i<0) ljSel=[]; else{ var k=ljSel.indexOf(i); if(k>=0) ljSel.splice(k,1); else ljSel.push(i); }
@@ -23836,6 +23862,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   });
   $('remLista').addEventListener('click',function(ev){
     var b;
+    if((b=ev.target.closest('button[data-img]'))){ buscarImagemRem(b.getAttribute('data-img')); return; }
     if((b=ev.target.closest('[data-mais]'))){ lim+=POR; render(); return; }
     if((b=ev.target.closest('button[data-mv]'))){ abrirMover(b.getAttribute('data-mv'),null); return; }
     if((b=ev.target.closest('button[data-again]'))){ var r=recs.filter(function(x){ return x.id===b.getAttribute('data-again'); })[0]; if(r) abrirMover(r.cod,r.id); return; }
