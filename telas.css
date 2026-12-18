@@ -4025,3 +4025,7 @@ body.dark-mode #screenHub.gst .gst-item .gst-ic{color:#fff;}
 #obsFotoImg{max-width:96%;max-height:92%;margin:auto;border-radius:10px;}
 /* lápis aceso na conferência quando o produto tem observação */
 button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;color:#fff !important;box-shadow:0 0 0 3px rgba(245,158,11,.35) !important;}
+/* data da observação (toque abre "Resolver") e chassis na observação de moto */
+.obs-desde-btn{margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid #f59e0b;background:rgba(245,158,11,.14);color:#d97706;font-weight:800;font-size:.76rem;font-family:inherit;cursor:pointer;touch-action:manipulation;}
+.obs-res button.obs-ja{opacity:.55;}
+.obs-res button b{word-break:break-all;}

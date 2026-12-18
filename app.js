@@ -320,7 +320,7 @@ try {
         if(!conferenciaId()){mostrarAlertaApp('Abra ou inicie uma conferência primeiro.','📝');return;}
         try{notasCache=await lerTodas();}catch(_){}
         const chave=chaveItem('motos',moto);
-        const existente=notasCache.find(n=>n.conferenciaId===conferenciaId()&&n.itemKey===chave&&normalizar(n.chassi||'')===normalizar(c.chassi||''));
+        const existente=notasCache.find(n=>n.conferenciaId===conferenciaId()&&n.itemKey===chave&&normalizar(n.chassi||'')===normalizar(c.chassi||''))||(window.__obsProdSemente&&window.__obsProdSemente({origem:'motos',chave:chave,item:moto,conferenciaId:conferenciaId(),chassi:c.chassi}));
         abrirEditor(existente||{id:'nota_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),conferenciaId:conferenciaId(),itemKey:chave,origem:'motos',manual:false,cod:String(moto.cod||'-'),ref:String(moto.ref||''),nome:String(moto.nome||'Moto'),sis:Number(moto.sis)||0,chassi:String(c.chassi||''),texto:String(c.obs||''),foto:'',fotos:[],criadoEm:Date.now(),atualizadoEm:Date.now()});
     };
     window.abrirNotaDiretaProduto=async function(origem,index){
@@ -345,8 +345,9 @@ try {
         const titulo=document.getElementById('notaEditorTitulo');const sub=document.getElementById('notaEditorSubtitulo');
         if(titulo)titulo.textContent=n.manual?'📷 Anotação manual':'📝 Anotação do item';
         if(sub)sub.textContent=n.manual?'Registre uma ocorrência que não está no sistema.':(n.nome||'Item');
+        const dObs=n.manual?0:(n.obsDesde||(window.__obsProdDesde&&window.__obsProdDesde(n))||0);
         const resumo=document.getElementById('notaEditorProdutoResumo');
-        if(resumo){resumo.classList.toggle('hidden',n.manual);resumo.innerHTML=n.manual?'':`<strong>${escapar(n.nome||'')}</strong><br>COD: ${escapar(n.cod||'-')}${n.ref?' · REF: '+escapar(n.ref):''} · Sis: ${n.sis??0}`+(n.obsDesde?`<br><small style="color:#d97706;font-weight:800">Observação de ${new Date(n.obsDesde).toLocaleDateString('pt-BR')}</small>`:'');}
+        if(resumo){resumo.classList.toggle('hidden',n.manual);resumo.innerHTML=n.manual?'':`<strong>${escapar(n.nome||'')}</strong><br>COD: ${escapar(n.cod||'-')}${n.ref?' · REF: '+escapar(n.ref):''}${n.chassi?' · CHASSI: '+escapar(n.chassi):''} · Sis: ${n.sis??0}`+(dObs?`<br><button type="button" class="obs-desde-btn" onclick="obsResolverDaConferencia()">📅 Observação de ${new Date(dObs).toLocaleDateString('pt-BR')}</button>`:'');}
         const ti=document.getElementById('notaManualTitulo');if(ti){ti.classList.toggle('hidden',!n.manual);ti.value=n.titulo||'';}
         const tx=document.getElementById('notaEditorTexto');if(tx)tx.value=n.texto||'';
         atualizarFotoUI(); const ex=document.getElementById('notaExcluirBtn');if(ex)ex.classList.toggle('hidden',!notasCache.some(x=>x.id===n.id));
@@ -509,6 +510,18 @@ try {
         closeModal('modalEditorNotaImportante');
     };
     window.excluirNotaAtual=async function(){const n=window._notaAtual;if(!n)return;confirmarAcao('Excluir esta anotação?',(ok)=>{if(!ok)return;(async()=>{try{await window.NotasImportantesStore.excluir(n.id);try{window.__obsProdAoExcluir&&window.__obsProdAoExcluir(n);}catch(_){}notasCache=notasCache.filter(x=>x.id!==n.id);await sincronizarNoHistorico();render();closeModal('modalEditorNotaImportante');}catch(e){mostrarAlertaApp('Não foi possível excluir a anotação.','❌');}})();},{titulo:'Excluir anotação',textoConfirmar:'Excluir',perigo:true});};
+    // Chamada quando a observação é resolvida: tira a anotação (e o texto do item/chassi) da conferência.
+    window.__obsProdLimparDaConferencia=async function(n){
+        try{
+            if(notasCache.some(x=>x.id===n.id)){
+                sincronizarNotaComObservacao(Object.assign({},n,{texto:'',fotos:[],foto:''}));
+                await window.NotasImportantesStore.excluir(n.id);
+                notasCache=notasCache.filter(x=>x.id!==n.id);
+                await sincronizarNoHistorico(); render();
+            }
+        }catch(e){console.error(e);}
+        closeModal('modalEditorNotaImportante');
+    };
     // ===== Edição de foto na galeria: lápis + círculo =====
     // As marcações ficam numa camada acima da foto (acompanha zoom/arrasto). Ao salvar, são
     // "queimadas" na própria imagem (JPEG) e substituem a foto: assim o PDF já sai com a edição.
@@ -24017,8 +24030,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.__obsProdSemente=function(c){
     try{
       var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; if(!l||!c||!c.item) return null;
-      var o=achar(l,c.item.cod); if(!o) return null;
-      return {id:'nota_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),conferenciaId:c.conferenciaId,itemKey:c.chave,origem:c.origem,manual:false,cod:String(c.item.cod||'-'),ref:String(c.item.ref||o.ref||''),nome:String(c.item.nome||o.nome||''),sis:Number(c.item.sis)||0,texto:o.texto||'',foto:(o.fotos||[])[0]||'',fotos:(o.fotos||[]).slice(),criadoEm:o.criadoEm,atualizadoEm:Date.now(),obsDesde:o.criadoEm};
+      var o=achar(l,c.item.cod,c.chassi); if(!o) return null;
+      return {id:'nota_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),conferenciaId:c.conferenciaId,itemKey:c.chave,origem:c.origem,manual:false,chassi:String(c.chassi||o.chassi||''),cod:String(c.item.cod||'-'),ref:String(c.item.ref||o.ref||''),nome:String(c.item.nome||o.nome||''),sis:Number(c.item.sis)||0,texto:o.texto||'',foto:(o.fotos||[])[0]||'',fotos:(o.fotos||[]).slice(),criadoEm:o.criadoEm,atualizadoEm:Date.now(),obsDesde:o.criadoEm};
     }catch(_){ return null; }
   };
   window.__obsProdAoSalvar=function(n){
@@ -24033,15 +24046,39 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.__obsProdAoExcluir=function(n){
     try{ var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; var o=l&&n?achar(l,n.cod,n.chassi):null; if(o) remover(o); }catch(_){}
   };
+  // data da observação ativa (usada no editor da conferência)
+  window.__obsProdDesde=function(n){
+    try{ var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; var o=(l&&n&&!n.manual)?achar(l,n.cod,n.chassi):null; return o?o.criadoEm:0; }catch(_){ return 0; }
+  };
+  // toque na data: popup com "Resolver" -> pede como foi resolvido -> some da conferência e vai para Resolvidas
+  window.obsResolverDaConferencia=function(){
+    var n=window._notaAtual; if(!n) return;
+    var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):'';
+    var o=l?achar(l,n.cod,n.chassi):null;
+    if(!o){ aviso('Esta observação não está mais ativa.'); return; }
+    var msg=(o.nome||n.nome||'Produto')+(o.chassi?'\nChassi: '+o.chassi:'')+'\nObservação de '+fmt(o.criadoEm)+' · '+tempo(o.criadoEm);
+    confirmarAcao(msg,function(ok){
+      if(!ok) return;
+      promptAcao('Como foi resolvido? (opcional)','',function(nota){
+        if(nota===null) return;
+        o.status='resolvida'; o.resolvidoEm=Date.now(); o.resolvidoNota=String(nota||'').trim();
+        gravar(o).then(function(){
+          if($('obsChips')) render(); marcar();
+          try{ window.__obsProdLimparDaConferencia&&window.__obsProdLimparDaConferencia(n); }catch(_){}
+        });
+      },{titulo:'Marcar como resolvido',placeholder:'Ex.: consertado, baixado do estoque'});
+    },{titulo:'Resolver observação',textoConfirmar:'Resolver'});
+  };
   // lápis aceso nos cards da conferência
   var tm=null;
   function marcar(){
     clearTimeout(tm); tm=setTimeout(function(){
       var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):'';
       var mapas; try{ mapas={sistema:estoque,moveis:moveisData,aires:airesData,sofas:sofasData}; }catch(_){ return; }
-      document.querySelectorAll('button[onclick*="abrirNotaDiretaProduto"]').forEach(function(b){
-        var m=/abrirNotaDiretaProduto\('([a-z]+)',\s*(\d+)\)/.exec(b.getAttribute('onclick')||''), on=false;
+      document.querySelectorAll('button[onclick*="abrirNotaDiretaProduto"], button[onclick*="abrirNotaDiretaChassiMoto"]').forEach(function(b){
+        var oc=b.getAttribute('onclick')||'', m=/abrirNotaDiretaProduto\('([a-z]+)',\s*(\d+)\)/.exec(oc), mc=/abrirNotaDiretaChassiMoto\((\d+),\s*(\d+)\)/.exec(oc), on=false;
         if(m&&l&&mapas[m[1]]){ var it=mapas[m[1]][+m[2]]; if(it) on=!!achar(l,it.cod); }
+        if(mc&&l){ var md=null; try{ md=motosData; }catch(_){} var mo=md&&md[+mc[1]], ch=mo&&mo.chassis&&mo.chassis[+mc[2]]; if(mo&&ch) on=!!achar(l,mo.cod,ch.chassi); }
         b.classList.toggle('obs-ativa',on);
       });
     },120);
@@ -24053,7 +24090,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if($('obsOverlay')) return;
     var d=document.createElement('div'); d.innerHTML=
       '<div class="modal-overlay" id="obsOverlay"><div class="modal-content">'+
-        '<div class="obs-cab"><b>📝 Observações de produto</b><button type="button" class="obs-x" onclick="obsFechar()">✕</button></div>'+
+        '<div class="obs-cab"><b>📝 Observações de produto</b></div>'+
         '<div class="obs-chips" id="obsChips"></div>'+
         '<input type="search" id="obsBusca" class="obs-busca" placeholder="Buscar nas observações da loja" oninput="obsBuscar(this.value)">'+
         '<div class="obs-abas" id="obsAbas"></div>'+
@@ -24061,8 +24098,9 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
         '<button type="button" class="obs-novo" onclick="obsNova()">＋ Nova observação</button>'+
       '</div></div>'+
       '<div class="modal-overlay" id="obsEdOverlay"><div class="modal-content obs-ed">'+
-        '<div class="obs-cab"><b id="obsEdTit">Nova observação</b><button type="button" class="obs-x" onclick="obsEdFechar()">✕</button></div>'+
+        '<div class="obs-cab"><b id="obsEdTit">Nova observação</b></div>'+
         '<div id="obsEdProd"></div>'+
+        '<div class="obs-res hidden" id="obsEdChassi"></div>'+
         '<div id="obsEdBuscaBox"><input type="search" id="obsEdBusca" class="obs-busca" placeholder="Buscar produto por nome, código ou referência" oninput="obsEdBuscar(this.value)"><div class="obs-res" id="obsEdRes"></div></div>'+
         '<div id="obsEdForm" class="hidden">'+
           '<textarea id="obsEdTexto" class="obs-texto" rows="4" placeholder="Ex.: produto quebrado, tela trincada..."></textarea>'+
@@ -24140,9 +24178,24 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   };
   // ---------- editor / nova observação ----------
   function fotosUI(){ $('obsEdFotos').innerHTML=edFotos.map(function(s,i){ return '<span><img src="'+s+'" alt="Foto"><button type="button" onclick="obsEdDelFoto('+i+')">✕</button></span>'; }).join(''); }
+  // Chassis daquele código na loja escolhida (vem do estoque geral). Só motos têm lista.
+  function chassisLoja(cod){
+    var base=[]; try{ base=S().base(); }catch(_){}
+    var e=base.find(function(x){ return nc(x.it.cod)===nc(cod); });
+    var lj=e&&e.it&&e.it.lojas&&e.it.lojas[loja];
+    return (lj&&Array.isArray(lj.listaMotos))?lj.listaMotos.filter(function(c){ return c&&c.chassi; }):[];
+  }
   function formUI(){
-    var p=edProd; $('obsEdBuscaBox').classList.toggle('hidden',!!p); $('obsEdForm').classList.toggle('hidden',!p);
-    $('obsEdProd').innerHTML=p?'<div class="obs-card"><div class="obs-nome">'+esc(p.nome)+'</div><div class="obs-meta">Cód: '+esc(p.cod)+(p.ref?' · Ref: '+esc(p.ref):'')+' · '+esc(nomeLoja(loja))+'</div>'+(edit?'':'<button type="button" class="obs-troca" onclick="obsEdTroca()">Trocar produto</button>')+'</div>':'';
+    var p=edProd, lst=(p&&!edit)?chassisLoja(p.cod):[], pedeChassi=!!(p&&!edit&&lst.length&&!p.chassi);
+    $('obsEdBuscaBox').classList.toggle('hidden',!!p); $('obsEdForm').classList.toggle('hidden',!p||pedeChassi);
+    $('obsEdChassi').classList.toggle('hidden',!pedeChassi);
+    if(pedeChassi){
+      $('obsEdChassi').innerHTML='<label class="obs-lab">Escolha o chassi ('+lst.length+')</label>'+lst.map(function(c,i){
+        var ja=!!achar(loja,p.cod,c.chassi), cor=c.cor||c.color||'', pl=c.chapa||c.placa||'';
+        return '<button type="button"'+(ja?' class="obs-ja"':'')+' onclick="obsEdChassi('+i+')"><b>'+esc(c.chassi)+'</b><span>'+(cor?'Cor: '+esc(cor):'')+(cor&&pl?' · ':'')+(pl?'Placa: '+esc(pl):'')+(ja?' · já tem observação':'')+'</span></button>';
+      }).join('');
+    }
+    $('obsEdProd').innerHTML=p?'<div class="obs-card"><div class="obs-nome">'+esc(p.nome)+'</div><div class="obs-meta">Cód: '+esc(p.cod)+(p.ref?' · Ref: '+esc(p.ref):'')+(p.chassi?' · Chassi: '+esc(p.chassi):'')+' · '+esc(nomeLoja(loja))+'</div>'+(edit?'':'<button type="button" class="obs-troca" onclick="obsEdTroca()">Trocar produto</button>')+'</div>':'';
     fotosUI();
   }
   window.obsNova=function(){
@@ -24169,8 +24222,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   };
   window.obsEdEscolher=function(ix){
     var e; try{ e=S().base()[ix]; }catch(_){} if(!e) return;
-    if(achar(loja,e.it.cod)){ aviso('Este produto já tem observação ativa nesta loja. Use Editar.'); return; }
+    if(!chassisLoja(e.it.cod).length&&achar(loja,e.it.cod)){ aviso('Este produto já tem observação ativa nesta loja. Use Editar.'); return; }
     edProd={cod:String(e.it.cod),ref:String(e.it.ref||''),nome:String(e.it.nome||'')}; formUI();
+  };
+  window.obsEdChassi=function(i){
+    if(!edProd) return; var c=chassisLoja(edProd.cod)[i]; if(!c) return;
+    if(achar(loja,edProd.cod,c.chassi)){ aviso('Este chassi já tem observação ativa nesta loja. Use Editar.'); return; }
+    edProd.chassi=String(c.chassi); formUI();
   };
   function comprimir(file){
     return new Promise(function(ok){
@@ -24183,7 +24241,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(!edProd) return;
     var t=$('obsEdTexto').value.trim(); if(!t&&!edFotos.length){ aviso('Escreva a observação ou adicione uma foto.'); return; }
     var ts=deInp($('obsEdData').value);
-    var p=edit?(edit.loja===loja?upsert(loja,{cod:edit.cod,ref:edit.ref,nome:edit.nome,chassi:edit.chassi,texto:t,fotos:edFotos,criadoEm:ts}):Promise.resolve()):upsert(loja,{cod:edProd.cod,ref:edProd.ref,nome:edProd.nome,texto:t,fotos:edFotos,criadoEm:ts});
+    var p=edit?(edit.loja===loja?upsert(loja,{cod:edit.cod,ref:edit.ref,nome:edit.nome,chassi:edit.chassi,texto:t,fotos:edFotos,criadoEm:ts}):Promise.resolve()):upsert(loja,{cod:edProd.cod,ref:edProd.ref,nome:edProd.nome,chassi:edProd.chassi||'',texto:t,fotos:edFotos,criadoEm:ts});
     p.then(function(){ closeModal('obsEdOverlay'); render(); });
   };
   recarregar();
