@@ -333,7 +333,7 @@ try {
         const mapas={sistema:estoque,moveis:moveisData,aires:airesData,sofas:sofasData,motos:motosData};
         const arr=mapas[origem]||[]; const item=arr?.[Number(index)]; if(!item)return;
         const chave=chaveItem(origem+(item.isAdicionadoManual?'_manual':''),item);
-        const existente=notaParaCatalogo(chave);
+        const existente=notaParaCatalogo(chave)||(window.__obsProdSemente&&window.__obsProdSemente({origem:origem,chave:chave,item:item,conferenciaId:conferenciaId()}));
         abrirEditor(existente||{id:'nota_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),conferenciaId:conferenciaId(),itemKey:chave,origem:origem,manual:false,cod:String(item.cod||'-'),ref:String(item.ref||''),nome:String(item.nome||'Item sem nome'),sis:Number(item.sis)||0,texto:'',foto:'',fotos:[],criadoEm:Date.now(),atualizadoEm:Date.now()});
     };
     window.abrirNovaAnotacaoManual=function(){
@@ -346,7 +346,7 @@ try {
         if(titulo)titulo.textContent=n.manual?'📷 Anotação manual':'📝 Anotação do item';
         if(sub)sub.textContent=n.manual?'Registre uma ocorrência que não está no sistema.':(n.nome||'Item');
         const resumo=document.getElementById('notaEditorProdutoResumo');
-        if(resumo){resumo.classList.toggle('hidden',n.manual);resumo.innerHTML=n.manual?'':`<strong>${escapar(n.nome||'')}</strong><br>COD: ${escapar(n.cod||'-')}${n.ref?' · REF: '+escapar(n.ref):''} · Sis: ${n.sis??0}`;}
+        if(resumo){resumo.classList.toggle('hidden',n.manual);resumo.innerHTML=n.manual?'':`<strong>${escapar(n.nome||'')}</strong><br>COD: ${escapar(n.cod||'-')}${n.ref?' · REF: '+escapar(n.ref):''} · Sis: ${n.sis??0}`+(n.obsDesde?`<br><small style="color:#d97706;font-weight:800">Observação de ${new Date(n.obsDesde).toLocaleDateString('pt-BR')}</small>`:'');}
         const ti=document.getElementById('notaManualTitulo');if(ti){ti.classList.toggle('hidden',!n.manual);ti.value=n.titulo||'';}
         const tx=document.getElementById('notaEditorTexto');if(tx)tx.value=n.texto||'';
         atualizarFotoUI(); const ex=document.getElementById('notaExcluirBtn');if(ex)ex.classList.toggle('hidden',!notasCache.some(x=>x.id===n.id));
@@ -505,10 +505,10 @@ try {
         const n=window._notaAtual;if(!n)return;
         n.fotos=notaAtualFotos.slice();n.foto=n.fotos[0]||'';n.texto=document.getElementById('notaEditorTexto')?.value||'';n.titulo=notaAtualManual?(document.getElementById('notaManualTitulo')?.value||'').trim():'';n.manual=notaAtualManual;n.atualizadoEm=Date.now();
         sincronizarNotaComObservacao(n);
-        try{await window.NotasImportantesStore.salvar(n);const idx=notasCache.findIndex(x=>x.id===n.id);if(idx>=0)notasCache[idx]=n;else notasCache.push(n);await sincronizarNoHistorico();render();const st=document.getElementById('notaEditorStatus');if(st)st.textContent='✓ Salvo';setTimeout(()=>{if(st)st.textContent='';},1500);}catch(e){mostrarAlertaApp('Não foi possível salvar a anotação.','❌');return;}
+        try{await window.NotasImportantesStore.salvar(n);const idx=notasCache.findIndex(x=>x.id===n.id);if(idx>=0)notasCache[idx]=n;else notasCache.push(n);await sincronizarNoHistorico();render();try{window.__obsProdAoSalvar&&window.__obsProdAoSalvar(n);}catch(_){}const st=document.getElementById('notaEditorStatus');if(st)st.textContent='✓ Salvo';setTimeout(()=>{if(st)st.textContent='';},1500);}catch(e){mostrarAlertaApp('Não foi possível salvar a anotação.','❌');return;}
         closeModal('modalEditorNotaImportante');
     };
-    window.excluirNotaAtual=async function(){const n=window._notaAtual;if(!n)return;confirmarAcao('Excluir esta anotação?',(ok)=>{if(!ok)return;(async()=>{try{await window.NotasImportantesStore.excluir(n.id);notasCache=notasCache.filter(x=>x.id!==n.id);await sincronizarNoHistorico();render();closeModal('modalEditorNotaImportante');}catch(e){mostrarAlertaApp('Não foi possível excluir a anotação.','❌');}})();},{titulo:'Excluir anotação',textoConfirmar:'Excluir',perigo:true});};
+    window.excluirNotaAtual=async function(){const n=window._notaAtual;if(!n)return;confirmarAcao('Excluir esta anotação?',(ok)=>{if(!ok)return;(async()=>{try{await window.NotasImportantesStore.excluir(n.id);try{window.__obsProdAoExcluir&&window.__obsProdAoExcluir(n);}catch(_){}notasCache=notasCache.filter(x=>x.id!==n.id);await sincronizarNoHistorico();render();closeModal('modalEditorNotaImportante');}catch(e){mostrarAlertaApp('Não foi possível excluir a anotação.','❌');}})();},{titulo:'Excluir anotação',textoConfirmar:'Excluir',perigo:true});};
     // ===== Edição de foto na galeria: lápis + círculo =====
     // As marcações ficam numa camada acima da foto (acompanha zoom/arrasto). Ao salvar, são
     // "queimadas" na própria imagem (JPEG) e substituem a foto: assim o PDF já sai com a edição.
@@ -23904,6 +23904,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     compartilhar:'<path d="M4 4h16v16H4zM8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4 17l5-5 4 4 3-3 4 4"/>',
     qrlista:'<path d="M5 8h14l1 13H4zM9 10V6a3 3 0 0 1 6 0v4"/>',
     remanejar:'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
+    obsprod:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h5"/>',
     iniciar:'<path d="M9 4H6v17h12V4h-3M9 3h6v4H9zM9 14l2 2 4-4"/>',
     espec:'<path d="M4 6h11M4 12h8M4 18h6M15 16l2.5 2.5L22 13"/>',
     provedor:'<path d="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
@@ -23924,6 +23925,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     item(L,'compartilhar','Compartilhar imagens','Gere e compartilhe imagens e informações de produtos');
     item(L,'qrlista','Compartilhar produtos','Crie e compartilhe listas de produtos específicos');
     item(L,'remanejar','Remanejar parados','Mova de loja em loja e acompanhe até vender');
+    item(L,'obsprod','Observações de produto','Acompanhe produtos com detalhe, fotos e data por loja');
     item(C,'iniciar','Conferência de estoque','Confira o estoque total de uma loja');
     item(C,'espec','Conferências específicas','Confira um ou vários produtos selecionados');
     item(C,'provedor','Conferência de provedores','Carregue e confira produtos de provedores');
@@ -23959,4 +23961,230 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var t=e.changedTouches[0], dx=t.clientX-x, dy=t.clientY-y; x=null;
     if(dx>90&&Math.abs(dy)<dx/2) window.remFechar();
   },{passive:true});
+})();
+
+;
+/* ===== [257] JS: observacoes-produto-2026-12-18 | Gestao-observacoes de produto ===== */
+(function(){
+  // Observações de produto: observação "viva" por loja + produto (texto, fotos, data), ligada às anotações da conferência.
+  var DB='estoq_obsprod_db_v1', ST='obs', DIA=864e5;
+  var obs=[], pronto=false, loja='', aba='ativas', q='', dbp=null, edit=null, edFotos=[], edProd=null;
+  function $(i){ return document.getElementById(i); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function zz(n){ return (n<10?'0':'')+n; }
+  function fmt(ts){ var d=new Date(ts); return zz(d.getDate())+'/'+zz(d.getMonth()+1)+'/'+d.getFullYear(); }
+  function inp(ts){ var d=new Date(ts); return d.getFullYear()+'-'+zz(d.getMonth()+1)+'-'+zz(d.getDate()); }
+  function deInp(v){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||'')); return m?new Date(+m[1],+m[2]-1,+m[3],12).getTime():Date.now(); }
+  function aviso(t,i){ if(typeof mostrarAlertaApp==='function') mostrarAlertaApp(t,i||'📝'); else alert(t); }
+  function S(){ return window.__repoSug; }
+  function nomeLoja(c){ try{ return S().nome(c); }catch(_){ return String(c); } }
+  function lojas(){ try{ return S().lojas(); }catch(_){ return []; } }
+  function nc(c){ return String(c==null?'':c).trim().replace(/^0+/,'').toLowerCase(); }
+  function tempo(ts){
+    var a=new Date(ts), b=new Date(), m=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth());
+    if(b.getDate()<a.getDate()) m--;
+    if(m>=1) return 'há '+m+(m===1?' mês':' meses');
+    var d=Math.max(0,Math.floor((b-a)/DIA)); return d===0?'hoje':(d===1?'há 1 dia':'há '+d+' dias');
+  }
+  // ---------- banco (IndexedDB) ----------
+  function abrir(){
+    if(dbp) return dbp;
+    dbp=new Promise(function(ok,err){
+      var r; try{ r=indexedDB.open(DB,1); }catch(e){ err(e); return; }
+      r.onupgradeneeded=function(){ try{ if(!r.result.objectStoreNames.contains(ST)) r.result.createObjectStore(ST,{keyPath:'id'}); }catch(e){} };
+      r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ err(r.error); };
+    });
+    return dbp;
+  }
+  function lerTudo(){ return abrir().then(function(db){ return new Promise(function(ok,err){ var q=db.transaction(ST,'readonly').objectStore(ST).getAll(); q.onsuccess=function(){ ok(q.result||[]); }; q.onerror=function(){ err(q.error); }; }); }); }
+  function gravar(o){ return abrir().then(function(db){ return new Promise(function(ok,err){ var t=db.transaction(ST,'readwrite'); t.objectStore(ST).put(o); t.oncomplete=function(){ ok(true); }; t.onerror=function(){ err(t.error); }; }); }); }
+  function apagar(id){ return abrir().then(function(db){ return new Promise(function(ok,err){ var t=db.transaction(ST,'readwrite'); t.objectStore(ST).delete(id); t.oncomplete=function(){ ok(true); }; t.onerror=function(){ err(t.error); }; }); }); }
+  function recarregar(){ return lerTudo().then(function(l){ obs=l; pronto=true; marcar(); return l; }).catch(function(){ pronto=true; return obs; }); }
+  function achar(l,cod,chassi){
+    return obs.find(function(o){ return o.status==='ativa'&&o.loja===l&&nc(o.cod)===nc(cod)&&nc(o.chassi||'')===nc(chassi||''); })||null;
+  }
+  function novoId(){ return 'op_'+Date.now()+'_'+Math.random().toString(36).slice(2,7); }
+  function upsert(l,d){
+    var o=achar(l,d.cod,d.chassi), agora=Date.now();
+    if(!o){ o={id:novoId(),loja:l,cod:String(d.cod||''),ref:String(d.ref||''),nome:String(d.nome||''),chassi:d.chassi||'',criadoEm:d.criadoEm||agora,status:'ativa',lojas:[{loja:l,ts:d.criadoEm||agora}]}; obs.push(o); }
+    o.texto=String(d.texto||''); o.fotos=(d.fotos||[]).slice(); o.atualizadoEm=agora;
+    if(d.criadoEm) o.criadoEm=d.criadoEm;
+    return gravar(o).then(function(){ marcar(); return o; });
+  }
+  function remover(o){ obs=obs.filter(function(x){ return x.id!==o.id; }); return apagar(o.id).then(marcar); }
+
+  // ---------- ligação com a conferência ----------
+  window.__obsProdSemente=function(c){
+    try{
+      var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; if(!l||!c||!c.item) return null;
+      var o=achar(l,c.item.cod); if(!o) return null;
+      return {id:'nota_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),conferenciaId:c.conferenciaId,itemKey:c.chave,origem:c.origem,manual:false,cod:String(c.item.cod||'-'),ref:String(c.item.ref||o.ref||''),nome:String(c.item.nome||o.nome||''),sis:Number(c.item.sis)||0,texto:o.texto||'',foto:(o.fotos||[])[0]||'',fotos:(o.fotos||[]).slice(),criadoEm:o.criadoEm,atualizadoEm:Date.now(),obsDesde:o.criadoEm};
+    }catch(_){ return null; }
+  };
+  window.__obsProdAoSalvar=function(n){
+    try{
+      var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; if(!l||!n||n.manual||!n.cod||n.cod==='-') return;
+      var t=String(n.texto||'').trim(), f=Array.isArray(n.fotos)?n.fotos:[];
+      var o=achar(l,n.cod,n.chassi);
+      if(!t&&!f.length){ if(o) remover(o); return; }
+      upsert(l,{cod:n.cod,ref:n.ref,nome:n.nome,chassi:n.chassi,texto:t,fotos:f,criadoEm:o?o.criadoEm:Date.now()});
+    }catch(_){}
+  };
+  window.__obsProdAoExcluir=function(n){
+    try{ var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; var o=l&&n?achar(l,n.cod,n.chassi):null; if(o) remover(o); }catch(_){}
+  };
+  // lápis aceso nos cards da conferência
+  var tm=null;
+  function marcar(){
+    clearTimeout(tm); tm=setTimeout(function(){
+      var l=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):'';
+      var mapas; try{ mapas={sistema:estoque,moveis:moveisData,aires:airesData,sofas:sofasData}; }catch(_){ return; }
+      document.querySelectorAll('button[onclick*="abrirNotaDiretaProduto"]').forEach(function(b){
+        var m=/abrirNotaDiretaProduto\('([a-z]+)',\s*(\d+)\)/.exec(b.getAttribute('onclick')||''), on=false;
+        if(m&&l&&mapas[m[1]]){ var it=mapas[m[1]][+m[2]]; if(it) on=!!achar(l,it.cod); }
+        b.classList.toggle('obs-ativa',on);
+      });
+    },120);
+  }
+  try{ new MutationObserver(marcar).observe(document.body,{childList:true,subtree:true}); }catch(_){}
+
+  // ---------- tela ----------
+  function montarDom(){
+    if($('obsOverlay')) return;
+    var d=document.createElement('div'); d.innerHTML=
+      '<div class="modal-overlay" id="obsOverlay"><div class="modal-content">'+
+        '<div class="obs-cab"><b>📝 Observações de produto</b><button type="button" class="obs-x" onclick="obsFechar()">✕</button></div>'+
+        '<div class="obs-chips" id="obsChips"></div>'+
+        '<input type="search" id="obsBusca" class="obs-busca" placeholder="Buscar nas observações da loja" oninput="obsBuscar(this.value)">'+
+        '<div class="obs-abas" id="obsAbas"></div>'+
+        '<div class="obs-lista" id="obsLista"></div>'+
+        '<button type="button" class="obs-novo" onclick="obsNova()">＋ Nova observação</button>'+
+      '</div></div>'+
+      '<div class="modal-overlay" id="obsEdOverlay"><div class="modal-content obs-ed">'+
+        '<div class="obs-cab"><b id="obsEdTit">Nova observação</b><button type="button" class="obs-x" onclick="obsEdFechar()">✕</button></div>'+
+        '<div id="obsEdProd"></div>'+
+        '<div id="obsEdBuscaBox"><input type="search" id="obsEdBusca" class="obs-busca" placeholder="Buscar produto por nome, código ou referência" oninput="obsEdBuscar(this.value)"><div class="obs-res" id="obsEdRes"></div></div>'+
+        '<div id="obsEdForm" class="hidden">'+
+          '<textarea id="obsEdTexto" class="obs-texto" rows="4" placeholder="Ex.: produto quebrado, tela trincada..."></textarea>'+
+          '<label class="obs-lab">Data da observação</label><input type="date" id="obsEdData" class="obs-busca">'+
+          '<div class="obs-fotos" id="obsEdFotos"></div>'+
+          '<input type="file" id="obsEdFile" accept="image/*" multiple class="hidden" onchange="obsEdAddFotos(this.files)">'+
+          '<div class="obs-btns"><button type="button" onclick="document.getElementById(\'obsEdFile\').click()">📷 Foto</button><button type="button" class="obs-ok" onclick="obsEdSalvar()">Salvar</button></div>'+
+        '</div>'+
+      '</div></div>'+
+      '<div class="modal-overlay" id="obsFotoOverlay" onclick="closeModal(\'obsFotoOverlay\')"><img id="obsFotoImg" alt=""></div>';
+    while(d.firstChild) document.body.appendChild(d.firstChild);
+  }
+  function lista(){
+    return obs.filter(function(o){ return o.loja===loja&&(aba==='ativas'?o.status==='ativa':o.status==='resolvida'); }).filter(function(o){
+      if(!q) return true;
+      try{ return window.EstoqBusca.filtrar([o],q,function(x){ return [x.nome,x.cod,x.ref,x.texto]; }).length>0; }catch(_){ return (o.nome+' '+o.cod+' '+o.texto).toLowerCase().indexOf(q.toLowerCase())>=0; }
+    }).sort(function(a,b){ return aba==='ativas'?a.criadoEm-b.criadoEm:(b.resolvidoEm||0)-(a.resolvidoEm||0); });
+  }
+  function render(){
+    var L=lojas(), h='';
+    L.forEach(function(c){ var n=obs.filter(function(o){ return o.loja===c&&o.status==='ativa'; }).length; h+='<button type="button" data-l="'+esc(c)+'" class="'+(c===loja?'on':'')+'">'+esc(nomeLoja(c))+(n?' <i>'+n+'</i>':'')+'</button>'; });
+    $('obsChips').innerHTML=h;
+    $('obsChips').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ loja=b.getAttribute('data-l'); render(); }; });
+    $('obsAbas').innerHTML='<button type="button" class="'+(aba==='ativas'?'on':'')+'" data-a="ativas">Ativas</button><button type="button" class="'+(aba==='resolvidas'?'on':'')+'" data-a="resolvidas">Resolvidas</button>';
+    $('obsAbas').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ aba=b.getAttribute('data-a'); render(); }; });
+    var box=$('obsLista');
+    if(!loja){ box.innerHTML='<div class="obs-vazio">Escolha uma loja para ver os produtos com observação.</div>'; return; }
+    var ls=lista();
+    if(!ls.length){ box.innerHTML='<div class="obs-vazio">'+(aba==='ativas'?'Nenhum produto com observação nesta loja.':'Nenhuma observação resolvida nesta loja.')+'</div>'; return; }
+    box.innerHTML=ls.map(function(o){
+      var f=(o.fotos||[]).map(function(s,i){ return '<img src="'+s+'" alt="Foto" onclick="obsFoto(\''+o.id+'\','+i+')">'; }).join('');
+      var hist=(o.lojas&&o.lojas.length>1)?'<div class="obs-hist">Passou por: '+o.lojas.map(function(x){ return esc(nomeLoja(x.loja))+' ('+fmt(x.ts)+')'; }).join(' → ')+'</div>':'';
+      var datas=aba==='ativas'?('Observação de '+fmt(o.criadoEm)+' · '+tempo(o.criadoEm)):('Resolvido em '+fmt(o.resolvidoEm)+' · observação de '+fmt(o.criadoEm));
+      var bt=aba==='ativas'?'<button type="button" onclick="obsEditar(\''+o.id+'\')">Editar</button><button type="button" onclick="obsMover(\''+o.id+'\')">Outra loja</button><button type="button" class="obs-ok" onclick="obsResolver(\''+o.id+'\')">Resolvido</button>':'<button type="button" onclick="obsReabrir(\''+o.id+'\')">Reabrir</button><button type="button" class="obs-pg" onclick="obsExcluir(\''+o.id+'\')">Excluir</button>';
+      return '<div class="obs-card"><div class="obs-nome">'+esc(o.nome||'Produto')+'</div><div class="obs-meta">Cód: '+esc(o.cod)+(o.ref?' · Ref: '+esc(o.ref):'')+(o.chassi?' · Chassi: '+esc(o.chassi):'')+'</div>'+
+        (o.texto?'<div class="obs-tx">'+esc(o.texto)+'</div>':'')+(f?'<div class="obs-fotos">'+f+'</div>':'')+
+        '<div class="obs-data">'+datas+'</div>'+(o.resolvidoNota?'<div class="obs-hist">Nota: '+esc(o.resolvidoNota)+'</div>':'')+hist+'<div class="obs-btns">'+bt+'</div></div>';
+    }).join('');
+  }
+  window.obsAbrir=function(){
+    montarDom();
+    function ir(){
+      if(!lojas().length){ aviso('Carregue a planilha de estoque primeiro.','📦'); return; }
+      if(!loja||lojas().indexOf(loja)<0){ var cs=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; loja=lojas().indexOf(cs)>=0?cs:''; }
+      aba='ativas'; q=''; $('obsBusca').value=''; recarregar().then(function(){ render(); openModal('obsOverlay'); });
+    }
+    var s=S(); if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; } ir();
+  };
+  window.obsFechar=function(){ closeModal('obsOverlay'); try{ atualizarBloqueioModais(); }catch(_){} };
+  window.obsBuscar=function(v){ q=String(v||'').trim(); render(); };
+  window.obsFoto=function(id,i){ var o=obs.find(function(x){ return x.id===id; }); if(!o) return; $('obsFotoImg').src=o.fotos[i]; openModal('obsFotoOverlay'); };
+  window.obsResolver=function(id){
+    var o=obs.find(function(x){ return x.id===id; }); if(!o) return;
+    promptAcao('Como foi resolvido? (opcional)','',function(nota){
+      if(nota===null) return;
+      o.status='resolvida'; o.resolvidoEm=Date.now(); o.resolvidoNota=String(nota||'').trim();
+      gravar(o).then(function(){ render(); marcar(); });
+    },{titulo:'Marcar como resolvido',placeholder:'Ex.: consertado, baixado do estoque'});
+  };
+  window.obsReabrir=function(id){ var o=obs.find(function(x){ return x.id===id; }); if(!o) return; if(achar(o.loja,o.cod,o.chassi)){ aviso('Já existe uma observação ativa deste produto nesta loja.'); return; } o.status='ativa'; delete o.resolvidoEm; delete o.resolvidoNota; gravar(o).then(function(){ aba='ativas'; render(); marcar(); }); };
+  window.obsExcluir=function(id){
+    var o=obs.find(function(x){ return x.id===id; }); if(!o) return;
+    confirmarAcao('Excluir esta observação resolvida?',function(ok){ if(ok) remover(o).then(render); },{titulo:'Excluir observação',textoConfirmar:'Excluir',perigo:true});
+  };
+  window.obsMover=function(id){
+    var o=obs.find(function(x){ return x.id===id; }); if(!o) return;
+    var L=lojas().filter(function(c){ return c!==o.loja; });
+    var msg='Use só se a unidade COM detalhe foi enviada para outra loja. Digite o número da loja de destino:\n'+L.map(function(c,i){ return (i+1)+' - '+nomeLoja(c); }).join('\n');
+    promptAcao(msg,'',function(r){
+      if(r===null) return; var i=parseInt(r,10)-1; if(!(i>=0&&i<L.length)) return;
+      if(achar(L[i],o.cod,o.chassi)){ aviso('Esta loja já tem observação ativa deste produto.'); return; }
+      o.loja=L[i]; (o.lojas=o.lojas||[]).push({loja:L[i],ts:Date.now()});
+      gravar(o).then(function(){ loja=L[i]; render(); marcar(); });
+    },{titulo:'Outra loja',placeholder:'Número da loja'});
+  };
+  // ---------- editor / nova observação ----------
+  function fotosUI(){ $('obsEdFotos').innerHTML=edFotos.map(function(s,i){ return '<span><img src="'+s+'" alt="Foto"><button type="button" onclick="obsEdDelFoto('+i+')">✕</button></span>'; }).join(''); }
+  function formUI(){
+    var p=edProd; $('obsEdBuscaBox').classList.toggle('hidden',!!p); $('obsEdForm').classList.toggle('hidden',!p);
+    $('obsEdProd').innerHTML=p?'<div class="obs-card"><div class="obs-nome">'+esc(p.nome)+'</div><div class="obs-meta">Cód: '+esc(p.cod)+(p.ref?' · Ref: '+esc(p.ref):'')+' · '+esc(nomeLoja(loja))+'</div>'+(edit?'':'<button type="button" class="obs-troca" onclick="obsEdTroca()">Trocar produto</button>')+'</div>':'';
+    fotosUI();
+  }
+  window.obsNova=function(){
+    if(!loja){ aviso('Escolha uma loja primeiro.'); return; }
+    edit=null; edProd=null; edFotos=[]; $('obsEdTit').textContent='Nova observação'; $('obsEdBusca').value=''; $('obsEdRes').innerHTML='<div class="obs-vazio">Digite para buscar no estoque geral.</div>';
+    $('obsEdTexto').value=''; $('obsEdData').value=inp(Date.now()); formUI(); openModal('obsEdOverlay');
+  };
+  window.obsEditar=function(id){
+    var o=obs.find(function(x){ return x.id===id; }); if(!o) return;
+    edit=o; edProd={cod:o.cod,ref:o.ref,nome:o.nome,chassi:o.chassi}; edFotos=(o.fotos||[]).slice();
+    $('obsEdTit').textContent='Editar observação'; $('obsEdTexto').value=o.texto||''; $('obsEdData').value=inp(o.criadoEm); formUI(); openModal('obsEdOverlay');
+  };
+  window.obsEdFechar=function(){ closeModal('obsEdOverlay'); };
+  window.obsEdTroca=function(){ edProd=null; formUI(); };
+  window.obsEdBuscar=function(v){
+    var box=$('obsEdRes'); v=String(v||'').trim();
+    if(!v){ box.innerHTML='<div class="obs-vazio">Digite para buscar no estoque geral.</div>'; return; }
+    var base=[]; try{ base=S().base(); }catch(_){}
+    var i=lojas().indexOf(loja), r=[];
+    try{ r=window.EstoqBusca.filtrar(base,v,function(e){ return [e.it.nome,e.it.cod,e.it.ref]; }); }catch(_){ r=base.filter(function(e){ return ((e.it.nome||'')+' '+e.it.cod+' '+(e.it.ref||'')).toLowerCase().indexOf(v.toLowerCase())>=0; }); }
+    r=r.slice(0,40);
+    if(!r.length){ box.innerHTML='<div class="obs-vazio">Nenhum produto encontrado.</div>'; return; }
+    box.innerHTML=r.map(function(e,k){ return '<button type="button" onclick="obsEdEscolher('+base.indexOf(e)+')"><b>'+esc(e.it.nome)+'</b><span>Cód: '+esc(e.it.cod)+(e.it.ref?' · Ref: '+esc(e.it.ref):'')+' · Saldo aqui: '+(Number(e.qs[i])||0)+'</span></button>'; }).join('');
+  };
+  window.obsEdEscolher=function(ix){
+    var e; try{ e=S().base()[ix]; }catch(_){} if(!e) return;
+    if(achar(loja,e.it.cod)){ aviso('Este produto já tem observação ativa nesta loja. Use Editar.'); return; }
+    edProd={cod:String(e.it.cod),ref:String(e.it.ref||''),nome:String(e.it.nome||'')}; formUI();
+  };
+  function comprimir(file){
+    return new Promise(function(ok){
+      var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){ var s=Math.min(1,1200/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*s)); c.height=Math.max(1,Math.round(im.height*s)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',.78)); }; im.onerror=function(){ ok(null); }; im.src=String(r.result||''); }; r.onerror=function(){ ok(null); }; r.readAsDataURL(file);
+    });
+  }
+  window.obsEdAddFotos=function(files){ Promise.all(Array.from(files||[]).map(comprimir)).then(function(l){ edFotos=edFotos.concat(l.filter(Boolean)); $('obsEdFile').value=''; fotosUI(); }); };
+  window.obsEdDelFoto=function(i){ edFotos.splice(i,1); fotosUI(); };
+  window.obsEdSalvar=function(){
+    if(!edProd) return;
+    var t=$('obsEdTexto').value.trim(); if(!t&&!edFotos.length){ aviso('Escreva a observação ou adicione uma foto.'); return; }
+    var ts=deInp($('obsEdData').value);
+    var p=edit?(edit.loja===loja?upsert(loja,{cod:edit.cod,ref:edit.ref,nome:edit.nome,chassi:edit.chassi,texto:t,fotos:edFotos,criadoEm:ts}):Promise.resolve()):upsert(loja,{cod:edProd.cod,ref:edProd.ref,nome:edProd.nome,texto:t,fotos:edFotos,criadoEm:ts});
+    p.then(function(){ closeModal('obsEdOverlay'); render(); });
+  };
+  recarregar();
 })();
