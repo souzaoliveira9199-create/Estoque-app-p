@@ -4032,3 +4032,43 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 
 /* indicador de quantidade no botão Observações de produto (menu Gestão) */
 #screenHub .gst-item .gst-cnt{flex:0 0 auto;display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;margin-left:auto;border-radius:13px;background:#2f6bff;color:#fff;font-style:normal;font-size:.82rem;font-weight:700;line-height:1;box-sizing:border-box}
+
+/* ===== Editor de grupos ===== */
+#screenEditorGrupos .ed-wrap{padding:12px 14px 90px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#screenEditorGrupos .ed-dica{font-size:.82rem;color:var(--text-muted);margin:2px 0 12px;line-height:1.4}
+#screenEditorGrupos .ed-vazio{padding:28px 12px;text-align:center;color:var(--text-muted);font-size:.9rem}
+#screenEditorGrupos .ed-linha,#screenEditorGrupos .ed-grp{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:12px;margin:0 0 8px;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;background:var(--card-bg);color:inherit;font:inherit;text-align:left}
+#screenEditorGrupos .ed-linha b,#screenEditorGrupos .ed-grp-main b{flex:1;font-weight:700}
+#screenEditorGrupos .ed-linha small,#screenEditorGrupos .ed-grp-main small{color:var(--text-muted);font-size:.78rem}
+#screenEditorGrupos .ed-grp{padding:0;overflow:hidden}
+#screenEditorGrupos .ed-grp-main{display:flex;flex:1;align-items:center;gap:10px;padding:12px;border:0;background:none;color:inherit;font:inherit;text-align:left;min-width:0}
+#screenEditorGrupos .ed-grp.fora{border-color:#d97706}
+#screenEditorGrupos .ed-grp.fora small{color:#d97706;font-weight:700}
+#screenEditorGrupos .ed-ic{font-size:1.25rem;width:28px;text-align:center}
+#screenEditorGrupos .ed-mini{border:0;background:none;color:inherit;font:inherit;padding:10px 12px;font-size:1rem}
+#screenEditorGrupos .ed-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;font-size:.85rem;color:var(--text-muted)}
+#screenEditorGrupos .ed-novo{border:1px solid #0C447C;background:#0C447C;color:#fff;border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;font-size:.85rem}
+#screenEditorGrupos .ed-busca{width:100%;box-sizing:border-box;padding:11px 12px;margin:0 0 10px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font-size:.9rem}
+#screenEditorGrupos .ed-prod{display:flex;align-items:center;gap:8px;padding:10px 12px;margin:0 0 8px;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;background:var(--card-bg)}
+#screenEditorGrupos .ed-prod-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#screenEditorGrupos .ed-prod-t b{font-size:.88rem;font-weight:700;overflow-wrap:anywhere}
+#screenEditorGrupos .ed-prod-t small{color:var(--text-muted);font-size:.74rem}
+#screenEditorGrupos .ed-mv{border:1px solid var(--border-color,#d8d2c4);border-radius:10px;font-weight:700;font-size:.8rem;padding:8px 12px}
+#screenEditorGrupos .ed-ad{background:#0C447C;color:#fff;border-radius:10px;font-weight:800;padding:8px 14px}
+#screenEditorGrupos .ed-mais{width:100%;padding:12px;border-radius:10px;border:1px dashed var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
+#screenEditorGrupos .ed-modal{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
+#screenEditorGrupos .ed-box{background:var(--card-bg,#fff);color:var(--text-color,inherit);width:min(92vw,420px);max-height:82vh;overflow:auto;border-radius:14px;padding:16px;box-sizing:border-box}
+#screenEditorGrupos .ed-box h3{margin:0 0 8px;font-size:1.02rem}
+#screenEditorGrupos .ed-box p{margin:0 0 10px;font-size:.9rem;line-height:1.4}
+#screenEditorGrupos .ed-sub{color:var(--text-muted);font-size:.8rem !important}
+#screenEditorGrupos .ed-box input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font-size:.95rem}
+#screenEditorGrupos .ed-erro{color:#c0392b;font-size:.8rem;min-height:1em;margin-top:6px}
+#screenEditorGrupos .ed-acts{display:flex;gap:8px;margin-top:12px}
+#screenEditorGrupos .ed-acts button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font:inherit;font-weight:800}
+#screenEditorGrupos .ed-acts button.pri{background:#0C447C;border-color:#0C447C;color:#fff}
+#screenEditorGrupos .ed-escolhas{display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow:auto}
+#screenEditorGrupos .ed-esc{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);color:inherit;font:inherit;text-align:left}
+#screenEditorGrupos .ed-esc b{flex:1}
+#screenEditorGrupos .ed-esc.atual{border-color:#0C447C}
+#screenEditorGrupos .ed-esc em{font-style:normal;font-size:.72rem;color:#0C447C;font-weight:800}
+#screenEditorGrupos .ed-auto{width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}

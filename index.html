@@ -338,6 +338,10 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                     <span class="minimal-card-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16.5 9.4 3.5-1.9"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2.5-1.43"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><circle cx="19" cy="18" r="3"/><path d="m21.2 20.2 1.3 1.3"/></svg></span>
                     <span class="minimal-card-name">Estoque Geral</span>
                 </button>
+                <button class="minimal-card" onclick="abrirEditorGrupos()">
+                    <span class="minimal-card-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg></span>
+                    <span class="minimal-card-name">Editor de grupos</span>
+                </button>
             </div>
         </div>
 
@@ -382,6 +386,13 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 
     <div id="screenStockGeral" class="hidden">
         <iframe id="estoqueGeralFrame" title="Estoque Geral"></iframe>
+    </div>
+
+    <!-- TELA EDITOR DE GRUPOS -->
+    <div id="screenEditorGrupos" class="repo-app hidden">
+        <div class="pn-cab"><button type="button" class="pn-cab-menu" onclick="edVoltarBtn()" aria-label="Voltar" title="Voltar">←</button><div class="pn-cab-titulo" id="edTitulo">Editor de grupos</div><span class="pn-cab-lado"></span></div>
+        <div id="edConteudo" class="ed-wrap"></div>
+        <div id="edModal" class="ed-modal" style="display:none"></div>
     </div>
 
     <!-- TELA CONFERÊNCIAS ESPECÍFICAS -->
