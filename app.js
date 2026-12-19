@@ -24463,7 +24463,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function api(){ return window.__gedApi; }
   function cfg(){
     var c={}; try{ c=JSON.parse(localStorage.getItem(K)||'{}')||{}; }catch(e){ c={}; }
-    c.criados=Array.isArray(c.criados)?c.criados:[]; c.renomes=c.renomes||{}; c.atrib=c.atrib||{}; return c;
+    c.criados=Array.isArray(c.criados)?c.criados:[]; c.renomes=c.renomes||{}; c.atrib=c.atrib||{}; c.ult=c.ult||{}; return c;
   }
   function salvar(c){
     try{ localStorage.setItem(K,JSON.stringify(c)); }catch(e){ try{ alert('Não foi possível salvar a alteração.'); }catch(_){} return false; }
@@ -24471,13 +24471,82 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     try{ api().refazer(); }catch(_){}
     // O Estoque Geral é recriado na próxima abertura, já com as regras novas.
     try{ estoqueGeralFrameCarregado=false; estoqueGeralIframePronto=false; }catch(_){}
+    setTimeout(atualizarHub,50);
     return true;
   }
+  /* ---------- novos produtos (compara o estoque antigo com o que acabou de carregar) ----------
+     Guarda uma "foto" dos códigos que tinham saldo na última vez. Toda vez que o estoque é carregado,
+     o que tem saldo agora e não tinha antes vira "Novo" e fica marcado até você mover ou marcar como visto. */
+  var KS='estoq_ged_snap_v1', KNV='estoq_ged_novos_v1';
+  function lerJ(k,pad){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return (v&&typeof v==='object')?v:pad; }catch(e){ return pad; } }
+  function gravaJ(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function codsEmEstoque(arr){
+    var o={};
+    (arr||[]).forEach(function(it){
+      if(!it) return; var cod=String(it.cod==null?'':it.cod).trim(); if(!cod) return;
+      var L=it.lojas||{}; for(var k in L){ if((Number((L[k]||{}).qtd)||0)>0){ o[cod]=1; break; } }
+    });
+    return o;
+  }
+  function sincronizarNovos(arr){
+    if(!Array.isArray(arr)||!arr.length) return;
+    var atual=codsEmEstoque(arr); if(!Object.keys(atual).length) return;
+    var snap=lerJ(KS,null), nov=lerJ(KNV,{}), mudou=false;
+    if(snap&&Array.isArray(snap.cods)){
+      var ant={}; snap.cods.forEach(function(c){ ant[c]=1; });
+      var agora=Date.now();
+      Object.keys(atual).forEach(function(c){ if(!ant[c]&&!nov[c]){ nov[c]={ts:agora}; mudou=true; } });
+    }
+    Object.keys(nov).forEach(function(c){ if(!atual[c]){ delete nov[c]; mudou=true; } });
+    gravaJ(KNV,nov); gravaJ(KS,{cods:Object.keys(atual),em:Date.now()});
+    if(mudou) setTimeout(atualizarHub,50);
+  }
+  function sincAgora(){ try{ sincronizarNovos(obterEstoqueGeralSalvo()); }catch(e){} }
+  function limparNovo(cod){ var n=lerJ(KNV,{}); if(n[cod]){ delete n[cod]; gravaJ(KNV,n); } setTimeout(atualizarHub,50); }
+  window.addEventListener('storage',function(e){ if(e&&e.key==='estoqueGeral_v6_data') setTimeout(sincAgora,250); });
+  window.addEventListener('message',function(e){ var d=e&&e.data; if(d&&d.type==='estoque-geral-carregada') setTimeout(sincAgora,700); });
+  try{
+    var _si=Storage.prototype.setItem;
+    if(!_si.__edGrupos){
+      var _w=function(k){ var r=_si.apply(this,arguments); try{ if(String(k)==='estoqueGeral_v6_data') setTimeout(sincAgora,250); }catch(_){} return r; };
+      _w.__edGrupos=true; Storage.prototype.setItem=_w;
+    }
+  }catch(e){}
+  setTimeout(sincAgora,3000);
+  function p2(n){ return n<10?'0'+n:''+n; }
+  function fmtData(ts){ var d=new Date(Number(ts)); if(isNaN(d)) return ''; return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes()); }
+  function carimbo(c){ c.ult=c.ult||{}; var t=Date.now(); c.ult[S.loja||'*']=t; c.ultGeral=t; }
+  /* resumo por loja: produtos, fora dos grupos e novos (cod '*' = todas as lojas) */
+  function resumoLojas(c,nov){
+    var R={'*':{n:0,fora:0,novos:0}}; S.cods.forEach(function(l){ R[l.cod]={n:0,fora:0,novos:0}; });
+    S.dados.forEach(function(it){
+      var cod=String(it.cod).trim(), fora=idDe(it,c)==='Outros', nv=!!nov[cod], L=it.lojas||{}, any=false;
+      S.cods.forEach(function(l){ if((Number((L[l.cod]||{}).qtd)||0)>0){ var r=R[l.cod]; r.n++; if(fora) r.fora++; if(nv) r.novos++; any=true; } });
+      if(any){ var a=R['*']; a.n++; if(fora) a.fora++; if(nv) a.novos++; }
+    });
+    return R;
+  }
+  /* linha-resumo no card "Editor de grupos" do menu Gestão */
+  function atualizarHub(){
+    try{
+      var b=document.querySelector('[data-hub="editorgrupos"] .hub-tx span'); if(!b) return;
+      var d=obterEstoqueGeralSalvo(); if(!d||!d.length){ return; }
+      var salvoD=S.dados; S.dados=d.filter(function(it){ return it&&String(it.cod||'').trim()!==''; });
+      try{ S.cods=listaLojasConferencia(); }catch(e){}
+      var c=cfg(), r=resumoLojas(c,lerJ(KNV,{}))['*']; S.dados=salvoD;
+      var p=[]; if(r.novos) p.push('🆕 '+r.novos+(r.novos===1?' novo':' novos')); if(r.fora) p.push('⚠️ '+r.fora+' fora dos grupos');
+      if(c.ultGeral) p.push('Alterado em '+fmtData(c.ultGeral));
+      b.textContent=p.length?p.join(' · '):'Edite os grupos dos produtos e o que fica fora deles';
+    }catch(e){}
+  }
+  window.__edAtualizarHub=atualizarHub;
+  setTimeout(atualizarHub,1500); setTimeout(atualizarHub,4500);
   function carregarDados(){
     var d=[]; try{ d=obterEstoqueGeralSalvo(); }catch(e){}
     if(!d||!d.length){ try{ if(Array.isArray(estoqueGeralCacheDados)) d=estoqueGeralCacheDados; }catch(e){} }
     S.dados=(d||[]).filter(function(it){ return it&&String(it.cod||'').trim()!==''; });
     try{ S.cods=listaLojasConferencia(); }catch(e){ S.cods=[]; }
+    try{ sincronizarNovos(S.dados); }catch(e){}
   }
   function qtdLoja(it){
     var L=it.lojas||{};
@@ -24580,32 +24649,51 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(!S.dados.length){ titulo('Editor de grupos'); el.innerHTML='<div class="ed-vazio">Carregue a planilha do estoque primeiro (tela inicial) para editar os grupos.</div>'; return; }
     if(S.view==='lojas') return renderLojas(el);
     if(S.view==='grupos') return renderGrupos(el);
+    if(S.view==='novos') return renderNovos(el);
     renderGrupoLista(el);
   }
   function renderLojas(el){
     titulo('Editor de grupos');
+    var c=cfg(), nov=lerJ(KNV,{}), R=resumoLojas(c,nov);
     var h='<div class="ed-dica">Escolha a loja para ver os produtos dela. O que você ajustar vale para todas as lojas, pelo código do produto, e o algoritmo não desfaz.</div>';
-    var tot=0, cont={}; S.cods.forEach(function(l){ cont[l.cod]=0; });
-    S.dados.forEach(function(it){ var any=false; S.cods.forEach(function(l){ if((Number(((it.lojas||{})[l.cod]||{}).qtd)||0)>0){ cont[l.cod]++; any=true; } }); if(any) tot++; });
-    h+='<button type="button" class="ed-linha" data-a="loja" data-v="*"><span class="ed-ic">🏬</span><b>Todas as lojas</b><small>'+tot+' produtos</small></button>';
-    S.cods.forEach(function(l){ h+='<button type="button" class="ed-linha" data-a="loja" data-v="'+esc(l.cod)+'"><span class="ed-ic">🏪</span><b>'+esc(l.nome)+'</b><small>'+cont[l.cod]+' produtos</small></button>'; });
+    var lojas=[{cod:'*',nome:'Todas as lojas',ic:'🏬'}].concat(S.cods.map(function(l){ return {cod:l.cod,nome:l.nome,ic:'🏪'}; }));
+    lojas.forEach(function(l){
+      var r=R[l.cod]||{n:0,fora:0,novos:0}, ts=(l.cod==='*')?c.ultGeral:c.ult[l.cod];
+      var chips=(r.novos?'<span class="ed-chip nv">🆕 '+r.novos+(r.novos===1?' novo':' novos')+'</span>':'')+(r.fora?'<span class="ed-chip fo">⚠️ '+r.fora+' fora dos grupos</span>':'');
+      h+='<button type="button" class="ed-linha ed-loja" data-a="loja" data-v="'+esc(l.cod)+'"><span class="ed-ic">'+l.ic+'</span><span class="ed-loja-t"><b>'+esc(l.nome)+'</b><span class="ed-ult">'+(ts?'Última alteração: '+fmtData(ts):'Sem alterações ainda')+'</span>'+(chips?'<span class="ed-chips">'+chips+'</span>':'')+'</span><small>'+r.n+' produtos</small></button>';
+    });
     el.innerHTML=h;
   }
   function renderGrupos(el){
     titulo(nomeLojaSel());
-    var c=cfg(), cont={}, itens=itensLoja();
-    itens.forEach(function(it){ var id=idDe(it,c); cont[id]=(cont[id]||0)+1; });
+    var c=cfg(), cont={}, contN={}, itens=itensLoja(), nov=lerJ(KNV,{}), totN=0;
+    itens.forEach(function(it){ var id=idDe(it,c); cont[id]=(cont[id]||0)+1; if(nov[String(it.cod).trim()]){ contN[id]=(contN[id]||0)+1; totN++; } });
     var g=api().grupos.slice();
     var out=g.filter(function(x){ return x[3]==='Outros'; })[0];
     var resto=g.filter(function(x){ return x[3]!=='Outros'; });
     var h='<div class="ed-topo"><span>'+itens.length+' produtos em estoque</span><button type="button" class="ed-novo" data-a="novo">＋ Novo grupo</button></div>';
+    if(totN) h+='<button type="button" class="ed-aviso" data-a="novos">🆕 '+totN+(totN===1?' produto novo':' produtos novos')+' nesta loja — ver onde ficaram ›</button>';
     var linha=function(x,fora){
       var n=cont[x[3]]||0, custom=String(x[3]).indexOf('c_')===0;
-      return '<div class="ed-grp'+(fora?' fora':'')+'"><button type="button" class="ed-grp-main" data-a="grupo" data-v="'+esc(x[3])+'"><span class="ed-ic">'+x[1]+'</span><b>'+esc(x[0])+'</b><small>'+(fora?n+' fora dos grupos':n)+'</small></button><button type="button" class="ed-mini" data-a="ren" data-v="'+esc(x[3])+'" aria-label="Renomear">✏️</button>'+(custom?'<button type="button" class="ed-mini" data-a="del" data-v="'+esc(x[3])+'" aria-label="Apagar">🗑️</button>':'')+'</div>';
+      return '<div class="ed-grp'+(fora?' fora':'')+'"><button type="button" class="ed-grp-main" data-a="grupo" data-v="'+esc(x[3])+'"><span class="ed-ic">'+x[1]+'</span><b>'+esc(x[0])+'</b><small>'+(fora?n+' fora dos grupos':n)+(contN[x[3]]?' · 🆕 '+contN[x[3]]:'')+'</small></button><button type="button" class="ed-mini" data-a="ren" data-v="'+esc(x[3])+'" aria-label="Renomear">✏️</button>'+(custom?'<button type="button" class="ed-mini" data-a="del" data-v="'+esc(x[3])+'" aria-label="Apagar">🗑️</button>':'')+'</div>';
     };
     if(out&&(cont['Outros']||0)>0) h+=linha(out,true);
     resto.forEach(function(x){ h+=linha(x,false); });
     if(out&&!(cont['Outros']||0)) h+=linha(out,false);
+    el.innerHTML=h;
+  }
+  function renderNovos(el){
+    titulo('Novos · '+nomeLojaSel());
+    var c=cfg(), nov=lerJ(KNV,{});
+    var itens=itensLoja().filter(function(it){ return nov[String(it.cod).trim()]; });
+    itens.sort(function(a,b){ return (nov[String(b.cod).trim()].ts||0)-(nov[String(a.cod).trim()].ts||0)||String(a.nome||'').localeCompare(String(b.nome||'')); });
+    var h='<div class="ed-topo"><span>'+itens.length+(itens.length===1?' produto novo':' produtos novos')+' desde o estoque anterior</span>'+(itens.length?'<button type="button" class="ed-novo" data-a="visto-todos">Marcar todos como vistos</button>':'')+'</div>';
+    if(!itens.length) h+='<div class="ed-vazio">Nenhum produto novo nesta loja.</div>';
+    itens.forEach(function(it){
+      var cod=String(it.cod).trim(), id=idDe(it,c), man=ehManual(it,c), t=nov[cod].ts;
+      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b><small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(t?' · Entrou em '+fmtData(t):'')+'</small><small class="ed-hoje">Está em: <strong>'+iconeDe(id)+' '+esc(nomeDe(id))+'</strong>'+(man?' · 📌 manual':'')+'</small></div>'+
+        '<button type="button" class="ed-mini ed-ok" data-a="visto" data-c="'+esc(cod)+'">Visto</button><button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
+    });
     el.innerHTML=h;
   }
   function renderGrupoLista(el){
@@ -24622,10 +24710,10 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(q) itens=itens.filter(function(it){ return norm((it.nome||'')+' '+it.cod+' '+(it.ref||'')).indexOf(q)>=0; });
     itens.sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||'')); });
     var ct=$('edContagem'); if(ct) ct.textContent=total+' produtos';
-    var h='', vis=itens.slice(0,S.limite);
+    var h='', vis=itens.slice(0,S.limite), nov=lerJ(KNV,{});
     vis.forEach(function(it){
       var cod=String(it.cod).trim(), man=ehManual(it,c);
-      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b><small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(man?' · 📌 manual':'')+(adicionando?' · hoje em: '+esc(nomeDe(idDe(it,c))):'')+'</small></div>'+
+      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(man?' · 📌 manual':'')+(adicionando?' · hoje em: '+esc(nomeDe(idDe(it,c))):'')+'</small></div>'+
         (adicionando?'<button type="button" class="ed-mini ed-ad" data-a="add1" data-c="'+esc(cod)+'">＋</button>':'<button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button>')+'</div>';
     });
     if(!itens.length) h='<div class="ed-vazio">'+(q?'Nenhum produto encontrado.':(adicionando?'Todos os produtos já estão neste grupo.':'Nenhum produto neste grupo nesta loja.'))+'</div>';
@@ -24645,7 +24733,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(a==='novo'){
       return dialogoGrupo('Novo grupo','','📁',function(nome,ic){
         if(nomeEmUso(nome,null)) return 'Já existe um grupo com esse nome.';
-        var id='c_'+Date.now().toString(36); c.criados.push({id:id,nome:nome,icone:ic});
+        var id='c_'+Date.now().toString(36); c.criados.push({id:id,nome:nome,icone:ic}); carimbo(c);
         if(salvar(c)){ S.grupo=id; S.view='grupo'; S.busca=''; S.limite=PASSO; render(); }
       });
     }
@@ -24660,6 +24748,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
           if(base&&base[0]===nome) delete c.renomes[b.v]; else c.renomes[b.v]=nome;
           if(base&&base[1]===ic) delete c.icones[b.v]; else c.icones[b.v]=ic;
         }
+        carimbo(c);
         if(salvar(c)) render();
       });
     }
@@ -24667,13 +24756,17 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       return dialogoConfirma('Apagar o grupo “'+nomeDe(b.v)+'”? Os produtos que estavam nele voltam ao automático.',function(){
         c.criados=c.criados.filter(function(x){ return x.id!==b.v; }); delete c.renomes[b.v]; if(c.icones) delete c.icones[b.v];
         Object.keys(c.atrib).forEach(function(k){ if(c.atrib[k]===b.v) delete c.atrib[k]; });
+        carimbo(c);
         if(salvar(c)) render();
       });
     }
     if(a==='mover') return dialogoMover(b.c);
-    if(a==='mover-p'){ c.atrib[b.c]=b.v; fechar(); if(salvar(c)) render(); return; }
-    if(a==='auto'){ delete c.atrib[b.c]; fechar(); if(salvar(c)) render(); return; }
-    if(a==='add1'){ c.atrib[b.c]=S.grupo; if(salvar(c)) renderLista(); return; }
+    if(a==='mover-p'){ c.atrib[b.c]=b.v; carimbo(c); limparNovo(b.c); fechar(); if(salvar(c)) render(); return; }
+    if(a==='auto'){ delete c.atrib[b.c]; carimbo(c); fechar(); if(salvar(c)) render(); return; }
+    if(a==='add1'){ c.atrib[b.c]=S.grupo; carimbo(c); limparNovo(b.c); if(salvar(c)) renderLista(); return; }
+    if(a==='novos'){ S.view='novos'; return render(); }
+    if(a==='visto'){ limparNovo(b.c); if(S.view==='novos') render(); else renderLista(); return; }
+    if(a==='visto-todos'){ var nv=lerJ(KNV,{}); itensLoja().forEach(function(it){ delete nv[String(it.cod).trim()]; }); gravaJ(KNV,nv); setTimeout(atualizarHub,50); return render(); }
   }
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('#screenEditorGrupos [data-a], #edModal [data-a]'); if(!t) return;
@@ -24685,6 +24778,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 
   window.__edVoltar=function(){
     if($('edModal')&&$('edModal').style.display!=='none'){ fechar(); return true; }
+    if(S.view==='novos'){ S.view='grupos'; render(); return true; }
     if(S.view==='add'){ S.view='grupo'; S.busca=''; S.limite=PASSO; render(); return true; }
     if(S.view==='grupo'){ S.view='grupos'; render(); return true; }
     if(S.view==='grupos'){ S.view='lojas'; S.loja=null; render(); return true; }

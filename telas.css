@@ -4056,6 +4056,22 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 #screenEditorGrupos .ed-mv{border:1px solid var(--border-color,#d8d2c4);border-radius:10px;font-weight:700;font-size:.8rem;padding:8px 12px}
 #screenEditorGrupos .ed-ad{background:#0C447C;color:#fff;border-radius:10px;font-weight:800;padding:8px 14px}
 #screenEditorGrupos .ed-mais{width:100%;padding:12px;border-radius:10px;border:1px dashed var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
+#screenEditorGrupos .ed-loja{align-items:flex-start}
+#screenEditorGrupos .ed-loja .ed-ic{margin-top:2px}
+#screenEditorGrupos .ed-loja-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#screenEditorGrupos .ed-loja-t b{flex:none}
+#screenEditorGrupos .ed-ult{font-size:.72rem;color:var(--text-muted)}
+#screenEditorGrupos .ed-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+#screenEditorGrupos .ed-chip{font-size:.7rem;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid currentColor}
+#screenEditorGrupos .ed-chip.nv{color:#0C447C}
+#screenEditorGrupos .ed-chip.fo{color:#d97706}
+html[data-tema="escuro"] #screenEditorGrupos .ed-chip.nv,body.dark-mode #screenEditorGrupos .ed-chip.nv{color:#6fb1ee}
+#screenEditorGrupos .ed-aviso{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:11px 12px;border-radius:12px;border:1px solid #0C447C;background:transparent;color:#0C447C;font:inherit;font-weight:700;font-size:.85rem;text-align:left}
+html[data-tema="escuro"] #screenEditorGrupos .ed-aviso,body.dark-mode #screenEditorGrupos .ed-aviso{color:#6fb1ee;border-color:#6fb1ee}
+#screenEditorGrupos .ed-tag-novo{align-self:flex-start;border:1px solid #0C447C;background:transparent;color:#0C447C;border-radius:999px;padding:2px 9px;font:inherit;font-size:.68rem;font-weight:700}
+html[data-tema="escuro"] #screenEditorGrupos .ed-tag-novo,body.dark-mode #screenEditorGrupos .ed-tag-novo{color:#6fb1ee;border-color:#6fb1ee}
+#screenEditorGrupos .ed-hoje{color:var(--text-color)}
+#screenEditorGrupos .ed-ok{border:1px solid var(--border-color,#d8d2c4);border-radius:10px;font-weight:700;font-size:.8rem;padding:8px 12px}
 #edModal{position:fixed;inset:0;z-index:99000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:contain}
 #edModal .ed-box{background:var(--card-bg,#fff);color:var(--text-color,inherit);width:min(100%,460px);max-height:min(88vh,calc(var(--ed-vh,100vh) - 24px));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;padding:16px;box-sizing:border-box}
 #edModal .ed-box h3{margin:0 0 8px;font-size:1.02rem}
