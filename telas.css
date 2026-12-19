@@ -4116,8 +4116,8 @@ html[data-tema="escuro"] #screenEditorGrupos .ed-tag-novo,body.dark-mode #screen
 .bq-filtro.ativo::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--primary-blue);}
 .bq-filtro:active{transform:scale(.94);}
 /* painel de filtros: começa fechado e expande para baixo, suave */
-.bq-painel{display:flex !important;flex-wrap:wrap;gap:6px;overflow:hidden;max-height:0;opacity:0;visibility:hidden;margin:0 !important;pointer-events:none;transform:translateY(-6px);transition:max-height .38s cubic-bezier(.4,0,.2,1),opacity .28s ease,transform .38s cubic-bezier(.4,0,.2,1),margin .38s cubic-bezier(.4,0,.2,1),visibility 0s linear .38s;}
-.bq-painel.aberto{max-height:420px;opacity:1;visibility:visible;margin:0 0 12px !important;pointer-events:auto;transform:none;transition-delay:0s;}
+.bq-painel{display:flex !important;flex:0 0 auto !important;flex-wrap:wrap;gap:6px;overflow:hidden;max-height:0;opacity:0;visibility:hidden;margin:0 !important;pointer-events:none;transform:translateY(-6px);transition:max-height .38s cubic-bezier(.4,0,.2,1),opacity .28s ease,transform .38s cubic-bezier(.4,0,.2,1),margin .38s cubic-bezier(.4,0,.2,1),visibility 0s linear .38s;}
+.bq-painel.aberto{flex:0 0 auto !important;max-height:420px;opacity:1;visibility:visible;margin:0 0 12px !important;pointer-events:auto;transform:none;transition-delay:0s;}
 /* abas iguais: mesma largura e altura, pílula como o resto do app */
 .rm-abas button,.obs-abas button{flex:1 1 0;min-height:48px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
 .obs-abas{flex-wrap:nowrap;gap:8px;margin:0 0 10px;}
