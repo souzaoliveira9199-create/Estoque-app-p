@@ -3016,12 +3016,15 @@ function iniciarConferenciaEspecifica() {
         const _di = (window.especDifListaRef === especItensTodos && window.especDifImportadas) ? window.especDifImportadas.get(String(item.cod).trim()) : null;
         const _base = parseInt(item.sis) || 0;
         const _extra = _di && window.metaExtraDif ? window.metaExtraDif(_di) : 0;
+        const _sobra = _di && window.sobraSimplesDif ? window.sobraSimplesDif(_di) : 0;
         estoque.push({
             cod: item.cod || '',
             cat: item.cat || '',
             ref: item.ref || '',
             nome: item.nome || '',
-            sis: _base + _extra,
+            // Sobrou na origem (estava lá fisicamente, mas no sistema desta loja): aqui deve ter o sistema MENOS o que sobrou lá.
+            // Faltou na origem: aqui deve ter o sistema MAIS o que faltou lá.
+            sis: _sobra ? Math.max(0, _base - _sobra) : _base + _extra,
             ...(_di ? { sisReal: _base } : {}),
             obs: item.obs || '',
             fisico: null,
@@ -6912,6 +6915,42 @@ function criarGrupoLojaHistorico(grupo, porGrupo, todos, itensForcados) {
 // O cabeçalho de contadores (Conferências / Atenção) foi removido do Histórico.
 function renderResumoGeralHistorico() {}
 
+// Faltas e sobras (mesma contagem das Pendências e do card da loja), com cache.
+function resumoFaltaSobraHistorico(reg) {
+    const chave = String(reg.id) + '|' + (reg.ultimaVisualizacao || reg.data || '');
+    let r = histResumoCache.get(chave);
+    if (!r) {
+        const ehProv = reg.tipoConferencia === 'provedor' || String(reg.id || '').startsWith('conf_provedor_');
+        const lista = coletarDiferencasConferencia({ id: reg.id, titulo: reg.titulo, itens: reg.itens || [], moveis: reg.moveis || [], motos: reg.motos || [], aires: reg.aires || [], sofas: reg.sofas || [], provedor: ehProv });
+        r = { falta: 0, sobra: 0 };
+        lista.forEach(d => { const st = String(d.status).toUpperCase(); if (st.includes('FALTA')) r.falta++; else if (st.includes('SOBRA')) r.sobra++; });
+        histResumoCache.set(chave, r);
+    }
+    return r;
+}
+
+// Preenche o "+1" (azul, sobra) e o "−1" (vermelho, falta) ao lado do contador, aos poucos para não travar.
+const _deltaHistFila = [];
+let _deltaHistAtivo = false;
+function agendarDeltaHistorico(card, item) {
+    _deltaHistFila.push({ card, item });
+    if (_deltaHistAtivo) return;
+    _deltaHistAtivo = true;
+    const passo = () => {
+        const f = _deltaHistFila.shift();
+        if (!f) { _deltaHistAtivo = false; return; }
+        try {
+            const r = resumoFaltaSobraHistorico(f.item);
+            const el = f.card.querySelector('.history-progress-delta');
+            if (el) el.innerHTML =
+                (r.sobra ? `<span style="color:#2563eb;" title="${r.sobra} sobra${r.sobra === 1 ? '' : 's'}">+${r.sobra}</span>` : '') +
+                (r.falta ? `<span style="color:#dc2626;${r.sobra ? 'margin-left:5px;' : ''}" title="${r.falta} falta${r.falta === 1 ? '' : 's'}">\u2212${r.falta}</span>` : '');
+        } catch (e) { console.error('Histórico (sobra/falta):', e); }
+        setTimeout(passo, 20);
+    };
+    setTimeout(passo, 30);
+}
+
 function criarCardHistorico(item) {
     const progresso = calcularProgressoHistorico(item);
     const pct = progresso.total ? Math.min(100, Math.round((progresso.conferidos / progresso.total) * 100)) : 0;
@@ -6929,6 +6968,7 @@ function criarCardHistorico(item) {
     </div>
     <div class="history-progress-line">
         <span class="history-progress-count">${progresso.conferidos}/${progresso.total}</span>
+        <span class="history-progress-delta" style="flex:0 0 auto;font-size:.68rem;font-weight:800;margin-left:-6px;white-space:nowrap;"></span>
         <span class="history-progress-track"><span class="history-progress-fill${pct >= 100 ? ' is-done' : ''}" data-pct="${pct}" style="width:0%"></span></span>
         <span class="history-progress-pct${pct >= 100 ? ' is-done' : ''}">0%</span>
     </div>`;
@@ -6936,6 +6976,7 @@ function criarCardHistorico(item) {
         event.stopPropagation();
         abrirOpcoesHistorico(item.id);
     };
+    agendarDeltaHistorico(card, item);
     return card;
 }
 
@@ -21116,6 +21157,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       return window.difImportCardHtml(it,null);
     }catch(e){ return ''; }
   };
+  // Quanto SOBROU na origem (a meta daqui = sistema − isso). 0 se for falta.
+  // Simples: a diferença positiva. Volumes (móveis/sofás/aires): só conjuntos COMPLETOS (menor sobra entre todos os volumes);
+  // volume solto não muda a meta. Chassis exatos (motos): 0.
+  window.sobraSimplesDif=function(d){
+    if(!d) return 0;
+    if(d.chassis&&d.chassis.length) return 0;
+    if(/NAO CONFERIDO/i.test(d.status||'')) return 0;
+    if(d.vols&&d.vols.length){
+      var m=Infinity; d.vols.forEach(function(x){ m=Math.min(m,Number(x.sobra)||0); });
+      return isFinite(m)&&m>0?m:0;
+    }
+    var n=Number(d.dif)||0; return n>0?n:0;
+  };
   window.metaExtraDif=function(d){
     if(!d) return 0;
     if(d.chassis&&d.chassis.length) return 0;
@@ -21124,7 +21178,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   };
   function extrasVol(d){
     var c=window.metaExtraDif(d),o=[];
-    (d.vols||[]).forEach(function(x){ var q=(x.falta||0)+(x.sobra||0)-c; if(q>0) o.push(x.v+'/'+d.maxVol+(q>1?' ×'+q:'')); });
+    (d.vols||[]).forEach(function(x){ var q=(x.falta||0)-c; if(q>0) o.push(x.v+'/'+d.maxVol+(q>1?' ×'+q:'')); });
     return o;
   }
   window.difImportAcaoHtml=function(item){
@@ -21167,10 +21221,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(d.obs) L.push('Obs: '+esc(d.obs));
     var meta;
     if(sets&&!nc){
-      var c=window.metaExtraDif(d), ex=extrasVol(d);
-      meta='Aqui deve ter: '+conjs(real)+' do sistema + '+conjs(c)+(ex.length?' + volumes a mais: '+ex.join(', '):'')+' → meta '+conjs(item.sis);
+      var sobraV=window.sobraSimplesDif(d);
+      if(sobraV){
+        meta='Aqui deve ter: '+conjs(real)+' do sistema − '+conjs(Math.min(sobraV,real))+' que sobrou em '+orig+' → meta '+conjs(item.sis);
+      }else{
+        var c=window.metaExtraDif(d), ex=extrasVol(d);
+        meta='Aqui deve ter: '+conjs(real)+' do sistema + '+conjs(c)+(ex.length?' + volumes a mais: '+ex.join(', '):'')+' → meta '+conjs(item.sis);
+      }
     }else{
-      meta='Aqui deve ter '+un(Number(item.sis)||0)+' fisicamente ('+(nc?Number(d.osis)||0:n)+' da origem + '+real+' do sistema atual)';
+      var sobraS=window.sobraSimplesDif(d);
+      if(sobraS) meta='Aqui deve ter '+un(Number(item.sis)||0)+' fisicamente ('+real+' do sistema atual − '+Math.min(sobraS,real)+' que sobrou em '+orig+')';
+      else meta='Aqui deve ter '+un(Number(item.sis)||0)+' fisicamente ('+(nc?Number(d.osis)||0:n)+' da origem + '+real+' do sistema atual)';
     }
     L.push('<span style="font-size:.82rem;font-weight:800;">'+meta+'</span>');
     if(d.novo) L.push('📥 Item criado pela importação');
@@ -21189,8 +21250,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       L.push('<b>'+T+'</b>');
       if(d.conf) L.push('Conferência: '+esc(limpa(d.conf)));
       L.push(orig+' — Sistema: '+(d.osis!=null?d.osis:'-')+' · Físico: '+(d.ofis!=null?d.ofis:'-'));
-      L.push(dest+' — Sistema: '+(moto.sis!=null?moto.sis:'-'));
+      var realM=(it.sisReal!=null)?it.sisReal:(moto.sis!=null?moto.sis:'-');
+      L.push(dest+' — Sistema: '+realM);
       if(d.obs) L.push('Obs: '+esc(d.obs));
+      var sobraM=window.sobraSimplesDif(d);
+      if(sobraM&&!ch.length&&typeof realM==='number'){
+        var sbM=Math.min(sobraM,realM);
+        L.push('<span style="font-size:.82rem;font-weight:800;">Aqui deve ter '+un(Number(it.sis)||0)+' fisicamente ('+realM+' do sistema atual − '+sbM+' que sobrou em '+orig+'; '+(sbM===1?'1 chassi da lista está':sbM+' chassis da lista estão')+' lá)</span>');
+      }
       return '<div class="dif-import-tag" style="margin:4px 0 6px;padding:7px 9px;border-radius:8px;font-size:.76rem;font-weight:600;color:#b91c1c;background:rgba(185,28,28,.12);border:1px solid #b91c1c;line-height:1.45;">'+L.join('<br>')+fotosHtml(d,cod)+'</div>';
     }catch(e){ return ''; }
   };
