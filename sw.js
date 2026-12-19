@@ -3,7 +3,7 @@
    - Depois disso o app abre sem internet.
    - Com internet, sempre busca a versão mais nova (e atualiza a cópia).
    Se adicionar arquivo novo ao app, inclua na lista ARQUIVOS e aumente a VERSAO. */
-var VERSAO = 'estoq-v9';
+var VERSAO = 'estoq-v10';
 
 var ARQUIVOS = [
   './',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', function (ev) {
   if (!mesmoSite && !externoGuardado) return;
 
   ev.respondWith(
-    fetch(req).then(function (resp) {
+    fetch(req, { cache: 'no-cache' }).then(function (resp) {
       if (resp && (resp.ok || resp.type === 'opaque')) {
         var copia = resp.clone();
         caches.open(VERSAO).then(function (c) { c.put(req, copia); }).catch(function () {});
