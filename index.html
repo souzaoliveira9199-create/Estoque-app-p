@@ -338,10 +338,6 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                     <span class="minimal-card-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16.5 9.4 3.5-1.9"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2.5-1.43"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/><circle cx="19" cy="18" r="3"/><path d="m21.2 20.2 1.3 1.3"/></svg></span>
                     <span class="minimal-card-name">Estoque Geral</span>
                 </button>
-                <button class="minimal-card" onclick="abrirEditorGrupos()">
-                    <span class="minimal-card-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg></span>
-                    <span class="minimal-card-name">Editor de grupos</span>
-                </button>
             </div>
         </div>
 
@@ -1822,6 +1818,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
     <button type="button" class="hub-card" data-hub="compartilhar" onclick="event.stopPropagation();repoShareAbrir()"><div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></div><div class="hub-tx"><b>Compartilhar</b><span>Compartilhe imagens e informações de produtos em fotos</span></div></button>
     <button type="button" class="hub-card" data-hub="remanejar" onclick="event.stopPropagation();remAbrir()"><div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></div><div class="hub-tx"><b>Remanejar parados</b><span>Mova de loja em loja e acompanhe até vender</span></div></button>
     <button type="button" class="hub-card" data-hub="obsprod" onclick="event.stopPropagation();obsAbrir()"><div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h5"/></svg></div><div class="hub-tx"><b>Observações de produto</b><span>Acompanhe produtos com detalhe, fotos e data por loja</span></div></button>
+    <button type="button" class="hub-card" data-hub="editorgrupos" onclick="event.stopPropagation();abrirEditorGrupos()"><div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></div><div class="hub-tx"><b>Editor de grupos</b><span>Edite os grupos dos produtos por loja</span></div></button>
   </div>
 </div>
 <div id="nav3" class="oculta" aria-label="Navegação principal">

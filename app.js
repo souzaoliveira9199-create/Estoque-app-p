@@ -16737,7 +16737,7 @@ document.addEventListener('click', function(e){
       screenHistory:function(){var l=null;try{l=lojaHistoricoSelecionada;}catch(e){} if(l!==null&&l!==undefined&&typeof voltarLojasHistorico==='function')voltarLojasHistorico(); else fecharHistorico();},
       screenPendencias:function(){voltarPendencias();},
       screenStockGeral:function(){ if(window.__egVoltarInterno&&window.__egVoltarInterno()) return; mostrarTela('screenSetup');},
-      screenEditorGrupos:function(){ if(window.__edVoltar&&window.__edVoltar()) return; mostrarTela('screenSetup');},
+      screenEditorGrupos:function(){ if(window.__edVoltar&&window.__edVoltar()) return; mostrarTela('screenHub');},
       repoScreenEstoque:function(){mostrarTela('screenSetup');}
     };
     var SAIDA={
@@ -24108,6 +24108,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     qrlista:'<path d="M5 8h14l1 13H4zM9 10V6a3 3 0 0 1 6 0v4"/>',
     remanejar:'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
     obsprod:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h5"/>',
+    editorgrupos:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/>',
     iniciar:'<path d="M9 4H6v17h12V4h-3M9 3h6v4H9zM9 14l2 2 4-4"/>',
     espec:'<path d="M4 6h11M4 12h8M4 18h6M15 16l2.5 2.5L22 13"/>',
     provedor:'<path d="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>',
@@ -24129,6 +24130,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     item(L,'qrlista','Compartilhar produtos','Crie e compartilhe listas de produtos específicos');
     item(L,'remanejar','Remanejar parados','Mova de loja em loja e acompanhe até vender');
     item(L,'obsprod','Observações de produto','Acompanhe produtos com detalhe, fotos e data por loja');
+    item(L,'editorgrupos','Editor de grupos','Edite os grupos dos produtos e o que fica fora deles');
     item(C,'iniciar','Conferência de estoque','Confira o estoque total de uma loja');
     item(C,'espec','Conferências específicas','Confira um ou vários produtos selecionados');
     item(C,'provedor','Conferência de provedores','Carregue e confira produtos de provedores');
@@ -24630,7 +24632,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(S.view==='grupos'){ S.view='lojas'; S.loja=null; render(); return true; }
     return false;
   };
-  window.edVoltarBtn=function(){ if(!window.__edVoltar()) mostrarTela('screenSetup'); };
+  window.edVoltarBtn=function(){ if(!window.__edVoltar()) mostrarTela('screenHub'); };
   window.abrirEditorGrupos=function(){
     try{ closeDropdown(); }catch(_){}
     S.view='lojas'; S.loja=null; S.grupo=null; S.busca=''; S.limite=PASSO;
