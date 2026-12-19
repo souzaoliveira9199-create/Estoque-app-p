@@ -24350,7 +24350,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     function ir(){
       if(!lojas().length){ aviso('Carregue a planilha de estoque primeiro.','📦'); return; }
       if(!loja||lojas().indexOf(loja)<0){ var cs=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; loja=lojas().indexOf(cs)>=0?cs:''; }
-      aba='ativas'; q=''; $('obsBusca').value=''; recarregar().then(function(){ render(); openModal('obsOverlay'); window.bqToggle('obsFiltroBtn','obsChips',!loja); });
+      aba='ativas'; q=''; $('obsBusca').value=''; recarregar().then(function(){ render(); openModal('obsOverlay'); window.bqToggle('obsFiltroBtn','obsChips',false); });
     }
     var s=S(); if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; } ir();
   };
