@@ -2187,6 +2187,17 @@ function selecionarLojaParaConferencia(codLoja) {
             if (typeof especificaEstadoCarga === 'object') {
                 especificaEstadoCarga.estoque = codLoja;
                 especificaEstadoCarga.produtos = itens.length;
+                if (especificaEstadoCarga.carregadoDe && especificaEstadoCarga.carregadoDe !== codLoja) {
+                    // Trocou de estoque: a seleção de produtos anterior não vale mais.
+                    especItensTodos = [];
+                    especCodsMarcados = new Set();
+                    especFabRemovidos = new Set();
+                    especFabCatRemovidas = new Set();
+                    especRenderFiltrados = [];
+                    especRenderOffset = 0;
+                    especificaEstadoCarga.carregadoDe = '';
+                }
+                if (typeof especificaAtualizarStatusProdutos === 'function') especificaAtualizarStatusProdutos();
                 if (typeof especificaAtualizarBotao === 'function') especificaAtualizarBotao();
             }
             if (setupStatus) { setupStatus.className='principal-stock-status ok'; setupStatus.textContent = `✓ ${lojaSelecionadaConferenciaNome} carregada com sucesso — ${itens.length} produtos.`; }
@@ -2397,9 +2408,32 @@ function processarArquivoConferenciaEspecifica(file) {
     abrirConferenciaEspecifica();
 }
 
+// 'setup' = modal aberto pelo passo 3 do setup da específica (só confirma a seleção);
+// 'direto' = outros fluxos (ex.: conferir diferenças), onde o botão inicia a conferência.
+let especModoModalProdutos = 'direto';
+
+function especAplicarRotuloModalProdutos() {
+    const btn = document.getElementById('btnConfirmarProdutosEspecifica');
+    if (btn) btn.textContent = especModoModalProdutos === 'setup' ? '✔ Confirmar seleção' : '▶️ Iniciar Conferência';
+}
+
 function fecharModalProdutosEspecificos() {
     const modal = document.getElementById('especBuscaWrap');
     if (modal) modal.classList.add('hidden');
+    if (especModoModalProdutos === 'setup') {
+        especModoModalProdutos = 'direto';
+        especAplicarRotuloModalProdutos();
+        try { especificaAtualizarStatusProdutos(); } catch (_) {}
+    }
+}
+
+function confirmarProdutosEspecifica() {
+    if (especModoModalProdutos === 'setup') {
+        if (especCodsMarcados.size === 0) { mostrarAlertaApp('Marque pelo menos um produto.', '⚠️'); return; }
+        fecharModalProdutosEspecificos();
+        return;
+    }
+    iniciarConferenciaEspecifica();
 }
 
 function fecharModalProdutosEspecificosFora(event) {
@@ -2873,9 +2907,23 @@ function atualizarBarraSelecaoEspecifica() {
     try { atualizarBarraFabEspecifica(); } catch (_) {}
 }
 
-function iniciarPreparacaoConferenciaEspecifica() {
-    if (!especificaEstadoCarga.estoque || !especificaEstadoCarga.pasta) {
-        mostrarAlertaApp('Selecione o estoque e a pasta antes de iniciar a conferência.', '⚠️');
+// Passo 3 do setup: carrega os produtos do estoque escolhido e abre o modal de seleção.
+function especificaAbrirSelecaoProdutos() {
+    if (!especificaEstadoCarga.estoque) {
+        mostrarAlertaApp('Selecione o estoque antes de escolher os produtos.', '⚠️');
+        return;
+    }
+    const abrirModal = () => {
+        especModoModalProdutos = 'setup';
+        especAplicarRotuloModalProdutos();
+        renderListaEspecifica(true);
+        atualizarBarraSelecaoEspecifica();
+        const buscaWrap = document.getElementById('especBuscaWrap');
+        if (buscaWrap) buscaWrap.classList.remove('hidden');
+    };
+    // Mesmo estoque já carregado: reabre mantendo o que já foi marcado.
+    if (especificaEstadoCarga.carregadoDe === especificaEstadoCarga.estoque && especItensTodos.length) {
+        abrirModal();
         return;
     }
 
@@ -2894,11 +2942,13 @@ function iniciarPreparacaoConferenciaEspecifica() {
             }
             especificaEstadoCarga.estoque = '';
             especificaEstadoCarga.produtos = 0;
-            especificaAtualizarBotao();
+            especificaEstadoCarga.carregadoDe = '';
+            especificaAtualizarStatusProdutos();
             return;
         }
 
         especItensTodos = itensLoja;
+        especificaEstadoCarga.carregadoDe = especificaEstadoCarga.estoque;
         especFabRemovidos = new Set();
         especFabCatRemovidas = new Set();
         especCodsMarcados = new Set();
@@ -2910,22 +2960,18 @@ function iniciarPreparacaoConferenciaEspecifica() {
         const subtitulo = document.getElementById('especProdutosSubtitulo');
         if (subtitulo) subtitulo.textContent = `${lojaSelecionadaConferenciaNome || especificaEstadoCarga.estoque} · ${itensLoja.length} produtos disponíveis`;
 
-        const setupPanel = document.getElementById('especLoadPanel');
-        const setupCard = document.getElementById('especLoadBtnCard');
-        const setupBtn = document.getElementById('especLoadBtn');
-        if (setupPanel) setupPanel.classList.remove('open');
-        if (setupCard) setupCard.classList.remove('open');
-        if (setupBtn) setupBtn.setAttribute('aria-expanded', 'false');
-
-        renderListaEspecifica(true);
-        atualizarBarraSelecaoEspecifica();
-        const buscaWrap = document.getElementById('especBuscaWrap');
-        if (buscaWrap) buscaWrap.classList.remove('hidden');
-        if (statusEl) {
-            statusEl.style.color = 'var(--color-ok)';
-            statusEl.innerText = `✓ ${itensLoja.length} produtos carregados. Selecione os produtos que deseja conferir.`;
-        }
+        if (statusEl) statusEl.innerText = '';
+        abrirModal();
     });
+}
+
+// Botão final do setup: só inicia com estoque, produtos e pasta definidos.
+function especificaIniciarDoSetup() {
+    const st = especificaEstadoCarga;
+    if (!st.estoque) { mostrarAlertaApp('Selecione o estoque.', '⚠️'); return; }
+    if (!especCodsMarcados.size) { mostrarAlertaApp('Selecione os produtos que deseja conferir.', '⚠️'); return; }
+    if (!st.pasta) { mostrarAlertaApp('Selecione a pasta.', '⚠️'); return; }
+    iniciarConferenciaEspecifica();
 }
 
 function iniciarConferenciaEspecifica() {
@@ -15848,14 +15894,31 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
 ;
 /* ===================== [81] JS: conferencia-especifica-setup-js | Tela de conferencia especifica | bloco: conferencia-especifica-setup-js ===================== */
 (function(){
-    window.especificaEstadoCarga={estoque:'',pasta:'',produtos:0,pronto:false};
+    window.especificaEstadoCarga={estoque:'',pasta:'',produtos:0,pronto:false,marcados:0,carregadoDe:''};
     window.especificaAtualizarBotao=function(){
         const btn=document.getElementById('btnIniciarConferenciaEspecifica');
         if(!btn)return;
-        const pronto=!!(especificaEstadoCarga.estoque && especificaEstadoCarga.pasta && especificaEstadoCarga.produtos>0);
+        const pronto=!!(especificaEstadoCarga.estoque && especificaEstadoCarga.pasta && especificaEstadoCarga.produtos>0 && especificaEstadoCarga.marcados>0);
         especificaEstadoCarga.pronto=pronto;
         btn.disabled=!pronto;
-        btn.title=pronto?'Iniciar conferência':'Selecione o estoque e a pasta primeiro';
+        btn.title=pronto?'Iniciar conferência':'Selecione o estoque, os produtos e a pasta primeiro';
+    };
+    window.especificaAtualizarStatusProdutos=function(){
+        const btn=document.getElementById('especProdutosBtn');
+        const st=document.getElementById('especProdutosStatus');
+        const temEstoque=!!especificaEstadoCarga.estoque;
+        const n=temEstoque?especCodsMarcados.size:0;
+        especificaEstadoCarga.marcados=n;
+        if(btn){
+            btn.classList.toggle('selected',n>0);
+            btn.textContent=n>0?'🛒 Alterar produtos':'🛒 Selecionar produtos';
+            btn.style.opacity=temEstoque?'':'.55';
+        }
+        if(st){
+            st.className='principal-stock-status'+(n>0?' ok':'');
+            st.textContent=n>0?`✓ ${n} produto${n===1?'':'s'} selecionado${n===1?'':'s'}`:(temEstoque?'Nenhum produto selecionado':'Selecione o estoque primeiro');
+        }
+        especificaAtualizarBotao();
     };
     window.especificaAbrirSeletorLojas=function(){
         origemSelecaoLojaConferencia='especifica';
@@ -15873,7 +15936,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
         especificaAtualizarBotao();
     };
     window.resetarEspecificaFluxoCarga=function(){
-        especificaEstadoCarga.estoque='';especificaEstadoCarga.pasta='';especificaEstadoCarga.produtos=0;especificaEstadoCarga.pronto=false;
+        especificaEstadoCarga.estoque='';especificaEstadoCarga.pasta='';especificaEstadoCarga.produtos=0;especificaEstadoCarga.pronto=false;especificaEstadoCarga.marcados=0;especificaEstadoCarga.carregadoDe='';
         const picker=document.getElementById('especStockSelect');
         if(picker){picker.classList.remove('selected');const txt=picker.querySelector('.principal-stock-picker-text');if(txt)txt.textContent='Selecionar loja';}
         const status=document.getElementById('especStockStatus');
@@ -15891,7 +15954,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
         if(panel)panel.classList.remove('open');if(card)card.classList.remove('open');const gearBtn=document.getElementById('especLoadGearBtn');if(gearBtn)gearBtn.classList.remove('is-open');if(btn)btn.setAttribute('aria-expanded','false');
         fecharModalProdutosEspecificos();
         if (typeof resetarConferenciaProvedorFluxo === 'function') resetarConferenciaProvedorFluxo();
-        especificaAtualizarBotao();
+        especificaAtualizarStatusProdutos();
     };
     function init(){
         const btn=document.getElementById('especLoadBtn');const gear=document.getElementById('especLoadGearBtn');const card=document.getElementById('especLoadBtnCard');const panel=document.getElementById('especLoadPanel');

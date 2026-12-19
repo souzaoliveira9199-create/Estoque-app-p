@@ -412,7 +412,12 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                     <div class="espec-load-panel" id="especLoadPanel">
                         <div class="principal-load-section">
                             <div class="principal-load-step">
-                                <div class="principal-step-label"><span class="principal-step-number">1</span><span>Selecionar estoque</span></div>
+                                <div class="principal-step-label"><span class="principal-step-number">1</span><span>Nome da conferência <small style="font-weight:500;opacity:.7">(opcional)</small></span></div>
+                                <input type="text" id="especNomeConf" class="espec-nome-input" maxlength="60" autocomplete="off" placeholder="Ex.: Específica Fogões">
+                            </div>
+
+                            <div class="principal-load-step">
+                                <div class="principal-step-label"><span class="principal-step-number">2</span><span>Selecionar estoque</span></div>
                                 <button type="button" id="especStockSelect" class="principal-stock-picker" onclick="especificaAbrirSeletorLojas()">
                                     <span class="principal-stock-picker-icon">🏬</span>
                                     <span class="principal-stock-picker-text">Selecionar loja</span>
@@ -422,20 +427,21 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                             </div>
 
                             <div class="principal-load-step">
-                                <div class="principal-step-label"><span class="principal-step-number">2</span><span>Selecionar pasta</span></div>
-                                <button type="button" id="especPastaBtn" class="principal-pasta-btn" onclick="especificaAbrirSelecaoPasta()">📁 Selecionar pasta</button>
-                                <div id="especPastaStatus" class="principal-stock-status">Nenhuma pasta selecionada</div>
+                                <div class="principal-step-label"><span class="principal-step-number">3</span><span>Selecionar produtos</span></div>
+                                <button type="button" id="especProdutosBtn" class="principal-pasta-btn" onclick="especificaAbrirSelecaoProdutos()">🛒 Selecionar produtos</button>
+                                <div id="especProdutosStatus" class="principal-stock-status">Selecione o estoque primeiro</div>
                             </div>
 
                             <div class="principal-load-step">
-                                <div class="principal-step-label"><span class="principal-step-number">3</span><span>Nome da conferência <small style="font-weight:500;opacity:.7">(opcional)</small></span></div>
-                                <input type="text" id="especNomeConf" class="espec-nome-input" maxlength="60" autocomplete="off" placeholder="Ex.: Específica Fogões">
+                                <div class="principal-step-label"><span class="principal-step-number">4</span><span>Selecionar pasta</span></div>
+                                <button type="button" id="especPastaBtn" class="principal-pasta-btn" onclick="especificaAbrirSelecaoPasta()">📁 Selecionar pasta</button>
+                                <div id="especPastaStatus" class="principal-stock-status">Nenhuma pasta selecionada</div>
                             </div>
 
                             <div id="especStatusMsg" class="status-msg principal-main-status"></div>
                         </div>
 
-                        <button class="minimal-start-btn" id="btnIniciarConferenciaEspecifica" disabled onclick="iniciarPreparacaoConferenciaEspecifica()">▷&nbsp; Iniciar Conferência</button>
+                        <button class="minimal-start-btn" id="btnIniciarConferenciaEspecifica" disabled onclick="especificaIniciarDoSetup()">▷&nbsp; Iniciar Conferência</button>
                     </div>
                 </div>
 
@@ -479,7 +485,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                 <div class="repo-lista-wrap espec-produtos-lista" id="especListaWrap"></div>
                 <div class="espec-produtos-modal-footer">
                     <span id="especBarraSelecaoTexto">0 itens marcados</span>
-                    <button type="button" class="minimal-start-btn" id="btnConfirmarProdutosEspecifica" disabled onclick="iniciarConferenciaEspecifica()">▶️ Iniciar Conferência</button>
+                    <button type="button" class="minimal-start-btn" id="btnConfirmarProdutosEspecifica" disabled onclick="confirmarProdutosEspecifica()">▶️ Iniciar Conferência</button>
                 </div>
             </div>
         </div>
