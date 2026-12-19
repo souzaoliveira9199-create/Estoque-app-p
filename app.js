@@ -23792,6 +23792,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       [['ativas','Na loja'],['vendidas','Vendidas'],['todas','Todas']].forEach(function(p){ h+='<button type="button" data-st="'+p[0]+'" class="'+(stFil===p[0]?'on':'')+'">'+p[1]+'</button>'; });
     }
     $('remLojas').innerHTML=h;
+    try{ $('remFiltroBtn').classList.toggle('ativo',!!(ljSel.length||preco||ordem)); }catch(_){}
   }
   function listaBuscar(){
     var L=lojas(), nq=String(q||'').trim();
@@ -23883,7 +23884,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     $('remNMov').textContent=n?'('+n+')':'';
     var bs=document.querySelectorAll('#remOverlay .rm-abas button');
     for(var i=0;i<bs.length;i++) bs[i].classList.toggle('on',bs[i].getAttribute('data-aba')===aba);
-    $('remBusca').placeholder=aba==='buscar'?'Código, nome ou REF':'Filtrar movidas por código ou nome';
+    $('remBusca').placeholder='Remanejar produtos';
     renderBarra();
     var top=$('remLista').scrollTop;
     if(aba==='buscar') renderBuscar(); else renderMovidas();
@@ -24294,9 +24295,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if($('obsOverlay')) return;
     var d=document.createElement('div'); d.innerHTML=
       '<div class="modal-overlay" id="obsOverlay"><div class="modal-content">'+
-        '<div class="obs-cab"><b>📝 Observações de produto</b></div>'+
-        '<div class="obs-chips" id="obsChips"></div>'+
-        '<input type="search" id="obsBusca" class="obs-busca" placeholder="Buscar nas observações da loja" oninput="obsBuscar(this.value)">'+
+        '<div class="bq-barra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="obsBusca" class="bq-in" placeholder="Observações de produtos" autocomplete="off" oninput="obsBuscar(this.value)"><span class="bq-div"></span><button type="button" class="bq-filtro" id="obsFiltroBtn" aria-label="Escolher loja" aria-expanded="false" onclick="bqToggle(\'obsFiltroBtn\',\'obsChips\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg></button></div>'+
+        '<div class="obs-chips bq-painel" id="obsChips"></div>'+
         '<div class="obs-abas" id="obsAbas"></div>'+
         '<div class="obs-lista" id="obsLista"></div>'+
         '<button type="button" class="obs-novo" onclick="obsNova()">＋ Nova observação</button>'+
@@ -24327,7 +24327,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var L=lojas(), h='';
     L.forEach(function(c){ var n=obs.filter(function(o){ return o.loja===c&&o.status==='ativa'; }).length; h+='<button type="button" data-l="'+esc(c)+'" class="'+(c===loja?'on':'')+'">'+esc(nomeLoja(c))+(n?' <i>'+n+'</i>':'')+'</button>'; });
     $('obsChips').innerHTML=h;
-    $('obsChips').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ loja=b.getAttribute('data-l'); render(); }; });
+    $('obsChips').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ loja=b.getAttribute('data-l'); window.bqToggle('obsFiltroBtn','obsChips',false); render(); }; });
+    try{ $('obsFiltroBtn').classList.toggle('ativo',!!loja); }catch(_){}
     $('obsAbas').innerHTML='<button type="button" class="'+(aba==='ativas'?'on':'')+'" data-a="ativas">Ativas</button><button type="button" class="'+(aba==='resolvidas'?'on':'')+'" data-a="resolvidas">Resolvidas</button>';
     $('obsAbas').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ aba=b.getAttribute('data-a'); render(); }; });
     var box=$('obsLista');
@@ -24349,7 +24350,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     function ir(){
       if(!lojas().length){ aviso('Carregue a planilha de estoque primeiro.','📦'); return; }
       if(!loja||lojas().indexOf(loja)<0){ var cs=(typeof lojaSelecionadaConferencia!=='undefined')?String(lojaSelecionadaConferencia||''):''; loja=lojas().indexOf(cs)>=0?cs:''; }
-      aba='ativas'; q=''; $('obsBusca').value=''; recarregar().then(function(){ render(); openModal('obsOverlay'); });
+      aba='ativas'; q=''; $('obsBusca').value=''; recarregar().then(function(){ render(); openModal('obsOverlay'); window.bqToggle('obsFiltroBtn','obsChips',!loja); });
     }
     var s=S(); if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; } ir();
   };
@@ -24640,7 +24641,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
 
   /* ---------- telas ---------- */
-  function titulo(t){ var e=$('edTitulo'); if(e) e.textContent=t; }
+  function titulo(t){ var e=$('edTitulo'); if(!e) return; if(t==='Editor de grupos') e.innerHTML='Editor<br>de grupos'; else e.textContent=t; }
   function topo(){ try{ var sc=document.scrollingElement||document.documentElement; sc.scrollTop=0; document.body.scrollTop=0; var sEl=$('screenEditorGrupos'); if(sEl) sEl.scrollTop=0; var w=$('edConteudo'); if(w) w.scrollTop=0; window.scrollTo(0,0); }catch(_){} }
   var _vAnt=null;
   function render(){
@@ -24655,7 +24656,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function renderLojas(el){
     titulo('Editor de grupos');
     var c=cfg(), nov=lerJ(KNV,{}), R=resumoLojas(c,nov);
-    var h='<div class="ed-dica">Escolha a loja para ver os produtos dela. O que você ajustar vale para todas as lojas, pelo código do produto, e o algoritmo não desfaz.</div>';
+    var h='';
     var lojas=[{cod:'*',nome:'Todas as lojas',ic:'🏬'}].concat(S.cods.map(function(l){ return {cod:l.cod,nome:l.nome,ic:'🏪'}; }));
     lojas.forEach(function(l){
       var r=R[l.cod]||{n:0,fora:0,novos:0}, ts=(l.cod==='*')?c.ultGeral:c.ult[l.cod];
@@ -24791,3 +24792,14 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   };
 })();
 
+
+
+;
+/* ===== barra de busca com filtro: abre/fecha o painel de filtros ===== */
+(function(){
+  window.bqToggle=function(btnId,painelId,forcar){
+    var b=document.getElementById(btnId), p=document.getElementById(painelId); if(!b||!p) return;
+    var abrir=(typeof forcar==='boolean')?forcar:!p.classList.contains('aberto');
+    p.classList.toggle('aberto',abrir); b.setAttribute('aria-expanded',abrir?'true':'false');
+  };
+})();

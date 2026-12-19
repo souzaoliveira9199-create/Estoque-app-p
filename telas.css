@@ -4103,3 +4103,24 @@ html[data-tema="escuro"] #screenEditorGrupos .ed-tag-novo,body.dark-mode #screen
   #edModal .ed-box{width:min(100%,540px)}
   #edModal .ed-grade{grid-template-columns:repeat(8,1fr)}
 }
+
+
+/* ===== barra de busca padrão (Observações e Remanejar) ===== */
+.bq-barra{display:flex;align-items:center;gap:10px;height:52px;box-sizing:border-box;margin:0 0 12px;padding:0 6px 0 16px;border-radius:999px;border:1px solid var(--input-border);background:var(--card-bg);}
+.bq-barra>svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:var(--text-color);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.bq-in{flex:1 1 auto;min-width:0;width:auto;height:100%;margin:0 !important;padding:0 4px !important;border:0 !important;border-radius:0 !important;outline:0;background:transparent !important;box-shadow:none !important;color:var(--text-color);font:inherit;font-size:1rem;-webkit-appearance:none;appearance:none;}
+.bq-in::placeholder{color:var(--text-color);opacity:.9;}
+.bq-div{flex:0 0 1px;width:1px;height:28px;background:var(--input-border);}
+.bq-filtro{position:relative;flex:0 0 48px;width:48px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--text-color);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;}
+.bq-filtro svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.bq-filtro.ativo::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--primary-blue);}
+.bq-filtro:active{transform:scale(.94);}
+.bq-painel{display:none !important;}
+.bq-painel.aberto{display:flex !important;}
+/* abas iguais: mesma largura e altura, pílula como o resto do app */
+.rm-abas button,.obs-abas button{flex:1 1 0;min-height:48px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.obs-abas{flex-wrap:nowrap;gap:8px;margin:0 0 10px;}
+.obs-lista .obs-vazio,.sh-lista .ro-vazio{margin-top:6px;}
+
+/* ===== Editor de grupos: título solto, igual ao Gestão/Conferência ===== */
+#screenEditorGrupos .ed-tit{padding:calc(var(--pn-topo,10px) + 14px) 18px 6px;font-size:2rem;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:var(--text-color);text-align:left;}
