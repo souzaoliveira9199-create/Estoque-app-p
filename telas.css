@@ -4034,7 +4034,7 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 #screenHub .gst-item .gst-cnt{flex:0 0 auto;display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;margin-left:auto;border-radius:13px;background:#2f6bff;color:#fff;font-style:normal;font-size:.82rem;font-weight:700;line-height:1;box-sizing:border-box}
 
 /* ===== Editor de grupos ===== */
-#screenEditorGrupos .ed-wrap{padding:12px 14px 90px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#screenEditorGrupos .ed-wrap{padding:4px 14px 90px}
 #screenEditorGrupos .ed-dica{font-size:.82rem;color:var(--text-muted);margin:2px 0 12px;line-height:1.4}
 #screenEditorGrupos .ed-vazio{padding:28px 12px;text-align:center;color:var(--text-muted);font-size:.9rem}
 #screenEditorGrupos .ed-linha,#screenEditorGrupos .ed-grp{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:12px;margin:0 0 8px;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;background:var(--card-bg);color:inherit;font:inherit;text-align:left}
@@ -4072,3 +4072,10 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 #screenEditorGrupos .ed-esc.atual{border-color:#0C447C}
 #screenEditorGrupos .ed-esc em{font-style:normal;font-size:.72rem;color:#0C447C;font-weight:800}
 #screenEditorGrupos .ed-auto{width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
+
+#screenEditorGrupos .ed-ln{display:flex;align-items:center;gap:10px}
+#screenEditorGrupos .ed-prev{font-size:1.7rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;flex:0 0 44px}
+#screenEditorGrupos .ed-lbl{display:block;margin:12px 0 6px;font-size:.78rem;color:var(--text-muted)}
+#screenEditorGrupos .ed-ic-in{text-align:center;font-size:1.2rem}
+#screenEditorGrupos .ed-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px;max-height:30vh;overflow:auto}
+#screenEditorGrupos .ed-em{padding:8px 0;font-size:1.35rem;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);line-height:1}
