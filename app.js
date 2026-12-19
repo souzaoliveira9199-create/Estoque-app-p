@@ -2315,7 +2315,8 @@ function conferirPrincipalComDadosGerais(itensSelecionados, dadosGeral = []) {
     stockEspecialAtivo = null;
     idConferenciaAtual = 'conf_' + Date.now();
     dataInicioConferencia = new Date().toISOString();
-    tituloConferenciaAtual = 'Conferencia ' + new Date().toLocaleDateString('pt-BR');
+    tituloConferenciaAtual = String(window.__nomeConfPendente || '').trim() || ('Conferencia ' + new Date().toLocaleDateString('pt-BR'));
+    window.__nomeConfPendente = '';
 
     garantirMotosKentonDaConferencia();
     autoSalvar();
@@ -2611,6 +2612,111 @@ function limparFabricantesEspecifica() {
     renderizarFabricantesEspecifica();
 }
 
+/* ===================== [999] JS: grupos-conferencia-especifica | Tela de conferencia especifica | bloco: grupos-conferencia-especifica ===================== */
+// Selecionar grupos (os mesmos do Editor de grupos): marca de uma vez todos os produtos dos grupos escolhidos.
+let especGrpLista = [];
+let especGrpSel = new Set();
+let especGrpAbertos = new Set();
+
+function abrirSelecionarGruposEspecifica() {
+    const mapa = new Map();
+    especItensTodos.forEach(it => {
+        if (especItemRemovido(it)) return;
+        const nome = grupoAppDe(it);
+        if (!mapa.has(nome)) mapa.set(nome, { nome, icone: grupoAppIcone(nome), itens: [] });
+        mapa.get(nome).itens.push(it);
+    });
+    especGrpLista = Array.from(mapa.values()).sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+    especGrpSel = new Set();
+    especGrpAbertos = new Set();
+    const busca = document.getElementById('especGrupoBusca');
+    if (busca) busca.value = '';
+    renderizarGruposEspecifica();
+    const m = document.getElementById('especGrupoModal');
+    if (m) m.classList.remove('hidden');
+}
+
+function fecharSelecionarGruposEspecifica() {
+    const m = document.getElementById('especGrupoModal');
+    if (m) m.classList.add('hidden');
+}
+
+function atualizarBotaoAplicarGrupos() {
+    const ap = document.getElementById('especGrupoAplicar');
+    if (!ap) return;
+    let n = 0;
+    especGrpLista.forEach(g => { if (especGrpSel.has(g.nome)) n += g.itens.filter(it => !especCodsMarcados.has(String(it.cod))).length; });
+    ap.textContent = n ? `Marcar ${n} produto${n === 1 ? '' : 's'}` : 'Aplicar';
+}
+
+function renderizarGruposEspecifica() {
+    const box = document.getElementById('especGrupoLista');
+    if (!box) return;
+    const q = removerAcentos((document.getElementById('especGrupoBusca') || {}).value || '').toLowerCase().trim();
+    const itens = !q ? especGrpLista.slice() : especGrpLista.filter(g => removerAcentos(g.nome).toLowerCase().includes(q));
+    const topo = box.scrollTop;
+    if (!especGrpLista.length) {
+        box.innerHTML = '<div class="no-results">Nenhum produto disponível para agrupar.</div>';
+        atualizarBotaoAplicarGrupos();
+        return;
+    }
+    if (!itens.length) {
+        box.innerHTML = '<div class="no-results">Nenhum grupo encontrado.</div>';
+        atualizarBotaoAplicarGrupos();
+        return;
+    }
+    box.innerHTML = itens.map(g => {
+        const marcado = especGrpSel.has(g.nome);
+        const aberto = especGrpAbertos.has(g.nome);
+        const jaMarcados = g.itens.filter(it => especCodsMarcados.has(String(it.cod))).length;
+        const nk = escaparHtml(g.nome);
+        let prods = '';
+        if (aberto) {
+            prods = '<div class="espec-fab-cats"><div class="espec-fab-prods">' +
+                g.itens.slice(0, 80).map(it => `<div class="espec-fab-prod">${escaparHtml(it.nome || '(sem nome)')} <small>· ${escaparHtml(it.cod)}</small></div>`).join('') +
+                (g.itens.length > 80 ? `<div class="espec-fab-prod espec-fab-mais">+ ${g.itens.length - 80} produtos</div>` : '') +
+                '</div></div>';
+        }
+        return `<div class="espec-fab-item">
+            <div class="espec-fab-opt" data-g="${nk}" onclick="alternarGrupoAbertoEspecifica(this)">
+                <input type="checkbox" ${marcado ? 'checked' : ''} data-g="${nk}" onclick="event.stopPropagation()" onchange="toggleGrupoEspecifica(this)">
+                <span class="espec-fab-nome">${escaparHtml(g.icone)} ${nk}${jaMarcados ? `<small>${jaMarcados} já marcado${jaMarcados === 1 ? '' : 's'}</small>` : ''}</span>
+                <span class="espec-fab-qtd">${g.itens.length}</span>
+                <span class="espec-fab-seta">${aberto ? '▾' : '▸'}</span>
+            </div>${prods}</div>`;
+    }).join('');
+    box.scrollTop = topo;
+    atualizarBotaoAplicarGrupos();
+}
+
+function alternarGrupoAbertoEspecifica(el) {
+    const k = el.getAttribute('data-g');
+    if (especGrpAbertos.has(k)) especGrpAbertos.delete(k); else especGrpAbertos.add(k);
+    renderizarGruposEspecifica();
+}
+
+function toggleGrupoEspecifica(el) {
+    const k = el.getAttribute('data-g');
+    if (el.checked) especGrpSel.add(k); else especGrpSel.delete(k);
+    renderizarGruposEspecifica();
+}
+
+function limparGruposEspecifica() {
+    especGrpSel = new Set();
+    renderizarGruposEspecifica();
+}
+
+function aplicarGruposEspecifica() {
+    // Soma aos já marcados: nada que já estava marcado é desmarcado.
+    especGrpLista.forEach(g => {
+        if (!especGrpSel.has(g.nome)) return;
+        g.itens.forEach(it => especCodsMarcados.add(String(it.cod)));
+    });
+    fecharSelecionarGruposEspecifica();
+    renderListaEspecifica(true);
+    atualizarBarraSelecaoEspecifica();
+}
+
 function aplicarRemoverFabricantesEspecifica() {
     if (especFabModo === 'selecionar') {
         // Soma aos já marcados: nada que já estava marcado é desmarcado.
@@ -2838,7 +2944,7 @@ function iniciarConferenciaEspecifica() {
     idConferenciaAtual = 'conf_especifica_' + Date.now();
     dataInicioConferencia = new Date().toISOString();
     grupoConferenciaAtual = especificaEstadoCarga.pasta || grupoConferenciaAtual || null;
-    tituloConferenciaAtual = 'Conferencia Especifica ' + new Date().toLocaleDateString('pt-BR');
+    tituloConferenciaAtual = String((document.getElementById('especNomeConf') || {}).value || '').trim() || ('Conferencia Especifica ' + new Date().toLocaleDateString('pt-BR'));
 
     const _nomeLojaDest = (LOJAS_MANTIDAS_APP[String(especificaEstadoCarga.estoque || '')] || {}).nome || '';
     itensMarcados.forEach(item => {
@@ -15759,6 +15865,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
         if(pastaStatus){pastaStatus.className='principal-stock-status';pastaStatus.textContent='Nenhuma pasta selecionada';}
         const statusMsg=document.getElementById('especStatusMsg');
         if(statusMsg){statusMsg.textContent='';statusMsg.style.color='';}
+        const nomeEsp=document.getElementById('especNomeConf');if(nomeEsp)nomeEsp.value='';
         const panel=document.getElementById('especLoadPanel');
         const card=document.getElementById('especLoadBtnCard');
         const btn=document.getElementById('especLoadBtn');
@@ -16697,8 +16804,11 @@ document.addEventListener('click', function(e){
     else if(a==='pasta')escolherPasta(c);
   });
 
+  window.pcdLerNome=function(){var i=$('pcdNomeConf');return i?String(i.value||'').replace(/\s+/g,' ').trim():'';};
+  window.pcdNomeAtualizar=function(){};
   window.abrirPopupCarregarDadosConferencia=function(){
     var pop=$('popupCarregarDadosConferencia'); if(!pop)return;
+    var _nm=$('pcdNomeConf'); if(_nm)_nm.value='';
     ajustarOrigem();
     pastaLoja=null; pastaExp={};
     var e=est();

@@ -427,6 +427,11 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                                 <div id="especPastaStatus" class="principal-stock-status">Nenhuma pasta selecionada</div>
                             </div>
 
+                            <div class="principal-load-step">
+                                <div class="principal-step-label"><span class="principal-step-number">3</span><span>Nome da conferência <small style="font-weight:500;opacity:.7">(opcional)</small></span></div>
+                                <input type="text" id="especNomeConf" class="espec-nome-input" maxlength="60" autocomplete="off" placeholder="Ex.: Específica Fogões">
+                            </div>
+
                             <div id="especStatusMsg" class="status-msg principal-main-status"></div>
                         </div>
 
@@ -468,6 +473,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                     <button type="button" id="btnEspecRemoverFab" onclick="abrirRemoverFabricantesEspecifica()">🚫 Remover fabricantes</button>
                     <button type="button" id="btnEspecMarcarTodos" onclick="marcarTodosEspecifica()">☑ Marcar todos</button>
                     <button type="button" id="btnEspecSelecionarFab" onclick="abrirSelecionarFabricantesEspecifica()">🏭 Selecionar fabricantes</button>
+                    <button type="button" id="btnEspecSelecionarGrupos" onclick="abrirSelecionarGruposEspecifica()">📁 Selecionar grupos</button>
                     <span id="especFabResumo"></span>
                 </div>
                 <div class="repo-lista-wrap espec-produtos-lista" id="especListaWrap"></div>
@@ -489,6 +495,21 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
                 <div class="espec-fab-rodape">
                     <button type="button" class="espec-fab-limpar" onclick="limparFabricantesEspecifica()">Limpar</button>
                     <button type="button" id="especFabAplicar" class="espec-fab-aplicar" onclick="aplicarRemoverFabricantesEspecifica()">Aplicar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Selecionar grupos (os mesmos do Editor de grupos) na seleção de produtos. -->
+        <div id="especGrupoModal" class="espec-fab-modal hidden" onclick="if(event.target===this)fecharSelecionarGruposEspecifica()">
+            <div class="espec-fab-card" role="dialog" aria-modal="true">
+                <div class="espec-fab-head">
+                    <div><div class="espec-produtos-modal-title">Selecionar grupos</div><div class="espec-produtos-modal-subtitle">Marque os grupos que quer conferir. Todos os produtos deles entram na conferência; toque no grupo para ver os produtos.</div></div>
+                </div>
+                <input type="text" id="especGrupoBusca" class="espec-fab-busca" placeholder="Buscar grupo..." oninput="renderizarGruposEspecifica()">
+                <div id="especGrupoLista" class="espec-fab-lista"></div>
+                <div class="espec-fab-rodape">
+                    <button type="button" class="espec-fab-limpar" onclick="limparGruposEspecifica()">Limpar</button>
+                    <button type="button" id="especGrupoAplicar" class="espec-fab-aplicar" onclick="aplicarGruposEspecifica()">Aplicar</button>
                 </div>
             </div>
         </div>
@@ -1772,8 +1793,13 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
    <div class="pcd-body"><div class="pcd-inner"><div class="pcd-list" id="pcdListaPasta"></div></div></div>
   </div>
 
+  <div class="pcd-nome pcd-anim" style="--i:4">
+   <label for="pcdNomeConf">Nome da conferência <small>(opcional)</small></label>
+   <input type="text" id="pcdNomeConf" maxlength="60" autocomplete="off" autocapitalize="sentences" placeholder="Ex.: Conferência Fogões" oninput="pcdNomeAtualizar()">
+  </div>
+
   <div class="pcd-status pcd-anim" id="pcdResumoStatus" style="--i:5">Selecione a loja e a pasta para continuar.</div>
-  <button class="pcd-start pcd-anim" id="pcdBtnIniciar" style="--i:6" type="button" disabled onclick="fecharPopupCarregarDadosConferencia();iniciarConferenciaComEstoqueGeral()">▶ Iniciar conferência</button>
+  <button class="pcd-start pcd-anim" id="pcdBtnIniciar" style="--i:6" type="button" disabled onclick="window.__nomeConfPendente=pcdLerNome();fecharPopupCarregarDadosConferencia();iniciarConferenciaComEstoqueGeral()">▶ Iniciar conferência</button>
  </section>
 </div>
 

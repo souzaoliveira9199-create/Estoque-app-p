@@ -4126,3 +4126,15 @@ html[data-tema="escuro"] #screenEditorGrupos .ed-tag-novo,body.dark-mode #screen
 /* ===== Editor de grupos: título solto, igual ao Gestão/Conferência ===== */
 #screenEditorGrupos .ed-tit{box-sizing:border-box;padding:calc(26px + env(safe-area-inset-top,0px)) 26px 8px;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:2rem;font-weight:800;font-style:normal;letter-spacing:-.02em;line-height:1;color:#0d2f6e;text-align:left;}
 body.dark-mode #screenEditorGrupos .ed-tit{color:#e8f0ff;}
+
+
+/* ===================== [999] CSS: nome-conferencia-e-grupos-especifica-2026-12-19 | Tela de conferencia-iniciar / especifica | bloco: nome-conferencia-e-grupos-especifica-2026-12-19 ===================== */
+#popupCarregarDadosConferencia .pcd-nome{margin-top:9px;border:1px solid var(--input-border,#3b3b42);border-radius:15px;background:var(--input-bg,var(--card-bg,#17171a));padding:10px 13px 11px;transition:border-color .3s ease;}
+#popupCarregarDadosConferencia .pcd-nome:focus-within{border-color:rgba(255,45,85,.55);}
+#popupCarregarDadosConferencia .pcd-nome label{display:block;font-size:.9rem;font-weight:850;margin-bottom:6px;}
+#popupCarregarDadosConferencia .pcd-nome label small{font-weight:600;font-size:.72rem;color:var(--text-muted,#9ca3af);}
+#popupCarregarDadosConferencia .pcd-nome input{width:100%;box-sizing:border-box;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:.9rem;padding:4px 0;}
+#popupCarregarDadosConferencia .pcd-nome input::placeholder{color:var(--text-muted,#9ca3af);opacity:.8;}
+#especLoadPanel .espec-nome-input{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--input-border);border-radius:12px;background:var(--input-bg);color:var(--text-color);font:inherit;font-size:.86rem;font-weight:600;padding:0 12px;outline:0;}
+#especLoadPanel .espec-nome-input:focus{border-color:#ff2d55;}
+#especGrupoModal .espec-fab-nome small{margin-left:6px;font-weight:600;opacity:.65;}
