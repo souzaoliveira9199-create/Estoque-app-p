@@ -2711,12 +2711,12 @@ function renderizarGruposEspecifica() {
         const nk = escaparHtml(g.nome);
         let prods = '';
         if (aberto) {
-            prods = '<div class="espec-fab-cats"><div class="espec-fab-prods">' +
+            prods = '<div class="espec-fab-cats"><div class="espec-fab-prods" style="max-height:280px;">' +
                 g.itens.map(it => {
                     const cod = String(it.cod);
                     const c = escaparHtml(cod);
                     const ck = especGrpSelProd.has(cod);
-                    return `<label class="espec-fab-prod" style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" ${ck ? 'checked' : ''} data-c="${c}" onchange="toggleProdutoGrupoEspecifica(this)" style="flex:0 0 auto;"><span style="flex:1;min-width:0;">${escaparHtml(it.nome || '(sem nome)')} <small>· ${c}</small></span></label>`;
+                    return `<div class="espec-fab-prod" onclick="this.querySelector('input').click()" style="display:flex;align-items:center;gap:10px;padding:6px 0;margin:0;cursor:pointer;width:auto;"><input type="checkbox" ${ck ? 'checked' : ''} data-c="${c}" onclick="event.stopPropagation()" onchange="toggleProdutoGrupoEspecifica(this)" style="appearance:auto;-webkit-appearance:checkbox;width:20px;height:20px;min-width:20px;max-width:20px;flex:0 0 20px;margin:0;padding:0;accent-color:#c2410c;"><span style="flex:1 1 auto;min-width:0;font-size:.8rem;line-height:1.3;word-break:break-word;">${escaparHtml(it.nome || '(sem nome)')} <small>· ${c}</small></span></div>`;
                 }).join('') +
                 '</div></div>';
         }
