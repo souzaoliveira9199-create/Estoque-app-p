@@ -24492,8 +24492,47 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function nomeLojaSel(){ if(S.loja==='*') return 'Todas as lojas'; var r=S.cods.filter(function(l){return l.cod===S.loja;})[0]; return r?r.nome:S.loja; }
 
   /* ---------- diálogos ---------- */
-  function modal(html){ var m=$('edModal'); m.innerHTML='<div class="ed-box">'+html+'</div>'; m.style.display='flex'; }
-  function fechar(){ var m=$('edModal'); m.style.display='none'; m.innerHTML=''; }
+  function modal(html){ var m=$('edModal'); if(m.parentNode!==document.body) document.body.appendChild(m); m.innerHTML='<div class="ed-box">'+html+'</div>'; m.style.display='flex'; ajustarTeclado(); setTimeout(ajustarTeclado,60); }
+  function fechar(){ var m=$('edModal'); m.style.display='none'; m.innerHTML=''; m.style.top=''; m.style.bottom=''; m.style.height=''; ajustarTeclado(); }
+  /* ---------- teclado e tela visível (celular e tablet) ----------
+     O modal vive no <body> (fora da tela animada, senão o "fixed" se prende à tela e aparece lá embaixo).
+     Com o teclado aberto, o modal é centralizado só na parte visível, acima do teclado. */
+  var base=window.innerHeight, _kb=[];
+  function campoTexto(){ var a=document.activeElement; return (a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]),textarea'))?a:null; }
+  function visivel(){
+    var vv=window.visualViewport, H=window.innerHeight;
+    if(H<base-80) return {top:0,h:H,kb:false};                              // a janela já encolheu com o teclado
+    if(vv&&vv.height<H-80) return {top:vv.offsetTop,h:vv.height,kb:true};   // teclado medido pelo visualViewport
+    return {top:0,h:Math.round(H*0.55),kb:true,suposto:true};               // sem medida: assume teclado de ~45% da tela
+  }
+  function ajustarTeclado(){
+    var m=$('edModal'), c=campoTexto(), w=$('edConteudo'), H=window.innerHeight;
+    if(!c) base=H;
+    var aberto=!!(m&&m.style.display!=='none'&&m.parentNode);
+    if(aberto){
+      var emModal=!!(c&&m.contains(c)), v=emModal?visivel():{top:0,h:H,kb:false};
+      if(emModal&&v.kb){ m.style.top=v.top+'px'; m.style.bottom='auto'; m.style.height=v.h+'px'; }
+      else { m.style.top=''; m.style.bottom=''; m.style.height=''; }
+      m.style.setProperty('--ed-vh',(emModal&&v.kb?v.h:H)+'px');
+      if(emModal){ try{ c.scrollIntoView({block:'nearest'}); }catch(_){} }
+    }
+    if(w){
+      var busca=!!(c&&c.id==='edBusca'), vb=busca?visivel():null;
+      if(busca&&vb.kb){
+        w.style.paddingBottom=((H-(vb.top+vb.h))+90)+'px';
+        var cab=document.querySelector('#screenEditorGrupos .pn-cab'), topoUtil=(cab?cab.getBoundingClientRect().bottom:0)+8;
+        var r=c.getBoundingClientRect();
+        if(r.bottom+12>vb.top+vb.h||r.top<topoUtil){ try{ c.scrollIntoView({block:'start'}); }catch(_){} }
+      } else { w.style.paddingBottom=''; }
+    }
+  }
+  function agendarTeclado(){ _kb.forEach(clearTimeout); _kb=[0,120,300,550].map(function(ms){ return setTimeout(ajustarTeclado,ms); }); }
+  document.addEventListener('focusin',function(e){ var t=e.target; if(t&&(t.id==='edBusca'||(t.closest&&t.closest('#edModal')))) agendarTeclado(); });
+  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campoTexto()) ajustarTeclado(); },150); });
+  function aoRedimensionar(){ if(campoTexto()) agendarTeclado(); else ajustarTeclado(); }
+  if(window.visualViewport){ window.visualViewport.addEventListener('resize',aoRedimensionar); window.visualViewport.addEventListener('scroll',function(){ if(campoTexto()) ajustarTeclado(); }); }
+  window.addEventListener('resize',aoRedimensionar);
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ base=window.innerHeight; ajustarTeclado(); },400); });
   var EMOJIS=['📁','❄️','🛏️','🛋️','🧊','🧺','📺','📱','💻','🎧','📎','🪑','🍳','🌀','🔌','🪖','🚲','🏍️','🔧','📦','🏠','🛒','👕','👟','👜','⌚','💡','🔋','🎮','📷','🧸','🍽️','☕','🧹','🚿','🪞','🛁','🌱','⚽','🎸','📚','✏️','🧴','💄','🧯','🔒','🚗','🛞','🎁','⭐','🔥','💎','🏷️','🧰','🪴','🖨️','📞','🎒','🧳'];
   function primeiroEmoji(v){ v=String(v||'').trim(); if(!v) return ''; try{ if(window.Intl&&Intl.Segmenter){ var it=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v)[Symbol.iterator]().next(); return it.value?it.value.segment:''; } }catch(_){} return Array.from(v)[0]||''; }
   function dialogoGrupo(titulo,nome,icone,ok){
@@ -24637,7 +24676,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(a==='add1'){ c.atrib[b.c]=S.grupo; if(salvar(c)) renderLista(); return; }
   }
   document.addEventListener('click',function(e){
-    var t=e.target.closest&&e.target.closest('#screenEditorGrupos [data-a]'); if(!t) return;
+    var t=e.target.closest&&e.target.closest('#screenEditorGrupos [data-a], #edModal [data-a]'); if(!t) return;
     acao(t.getAttribute('data-a'),{v:t.getAttribute('data-v'),c:t.getAttribute('data-c')});
   });
   document.addEventListener('input',function(e){

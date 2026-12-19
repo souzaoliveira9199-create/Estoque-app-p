@@ -4056,26 +4056,34 @@ button.obs-ativa{background:#f59e0b !important;border-color:#f59e0b !important;c
 #screenEditorGrupos .ed-mv{border:1px solid var(--border-color,#d8d2c4);border-radius:10px;font-weight:700;font-size:.8rem;padding:8px 12px}
 #screenEditorGrupos .ed-ad{background:#0C447C;color:#fff;border-radius:10px;font-weight:800;padding:8px 14px}
 #screenEditorGrupos .ed-mais{width:100%;padding:12px;border-radius:10px;border:1px dashed var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
-#screenEditorGrupos .ed-modal{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
-#screenEditorGrupos .ed-box{background:var(--card-bg,#fff);color:var(--text-color,inherit);width:min(92vw,420px);max-height:82vh;overflow:auto;border-radius:14px;padding:16px;box-sizing:border-box}
-#screenEditorGrupos .ed-box h3{margin:0 0 8px;font-size:1.02rem}
-#screenEditorGrupos .ed-box p{margin:0 0 10px;font-size:.9rem;line-height:1.4}
-#screenEditorGrupos .ed-sub{color:var(--text-muted);font-size:.8rem !important}
-#screenEditorGrupos .ed-box input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font-size:.95rem}
-#screenEditorGrupos .ed-erro{color:#c0392b;font-size:.8rem;min-height:1em;margin-top:6px}
-#screenEditorGrupos .ed-acts{display:flex;gap:8px;margin-top:12px}
-#screenEditorGrupos .ed-acts button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font:inherit;font-weight:800}
-#screenEditorGrupos .ed-acts button.pri{background:#0C447C;border-color:#0C447C;color:#fff}
-#screenEditorGrupos .ed-escolhas{display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow:auto}
-#screenEditorGrupos .ed-esc{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);color:inherit;font:inherit;text-align:left}
-#screenEditorGrupos .ed-esc b{flex:1}
-#screenEditorGrupos .ed-esc.atual{border-color:#0C447C}
-#screenEditorGrupos .ed-esc em{font-style:normal;font-size:.72rem;color:#0C447C;font-weight:800}
-#screenEditorGrupos .ed-auto{width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
+#edModal{position:fixed;inset:0;z-index:99000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));overflow:hidden;overscroll-behavior:contain}
+#edModal .ed-box{background:var(--card-bg,#fff);color:var(--text-color,inherit);width:min(100%,460px);max-height:min(88vh,calc(var(--ed-vh,100vh) - 24px));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;padding:16px;box-sizing:border-box}
+#edModal .ed-box h3{margin:0 0 8px;font-size:1.02rem}
+#edModal .ed-box p{margin:0 0 10px;font-size:.9rem;line-height:1.4}
+#edModal .ed-sub{color:var(--text-muted);font-size:.8rem !important}
+#edModal .ed-box input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font-size:.95rem}
+#edModal .ed-erro{color:#c0392b;font-size:.8rem;min-height:1em;margin-top:6px}
+#edModal .ed-acts{display:flex;gap:8px;margin-top:12px}
+#edModal .ed-acts button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:var(--card-bg);color:inherit;font:inherit;font-weight:800}
+#edModal .ed-acts button.pri{background:#0C447C;border-color:#0C447C;color:#fff}
+#edModal .ed-escolhas{display:flex;flex-direction:column;gap:6px;max-height:max(120px,calc(var(--ed-vh,100vh) - 210px));overflow:auto;overscroll-behavior:contain}
+#edModal .ed-esc{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);color:inherit;font:inherit;text-align:left}
+#edModal .ed-esc b{flex:1}
+#edModal .ed-esc.atual{border-color:#0C447C}
+#edModal .ed-esc em{font-style:normal;font-size:.72rem;color:#0C447C;font-weight:800}
+#edModal .ed-auto{width:100%;margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700}
 
-#screenEditorGrupos .ed-ln{display:flex;align-items:center;gap:10px}
-#screenEditorGrupos .ed-prev{font-size:1.7rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;flex:0 0 44px}
-#screenEditorGrupos .ed-lbl{display:block;margin:12px 0 6px;font-size:.78rem;color:var(--text-muted)}
-#screenEditorGrupos .ed-ic-in{text-align:center;font-size:1.2rem}
-#screenEditorGrupos .ed-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px;max-height:30vh;overflow:auto}
-#screenEditorGrupos .ed-em{padding:8px 0;font-size:1.35rem;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);line-height:1}
+#edModal .ed-ln{display:flex;align-items:center;gap:10px}
+#edModal .ed-prev{font-size:1.7rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-color,#d8d2c4);border-radius:12px;flex:0 0 44px}
+#edModal .ed-lbl{display:block;margin:12px 0 6px;font-size:.78rem;color:var(--text-muted)}
+#edModal .ed-ic-in{text-align:center;font-size:1.2rem}
+#edModal .ed-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px;max-height:max(96px,calc(var(--ed-vh,100vh) * .3));overflow:auto;overscroll-behavior:contain}
+#edModal .ed-em{padding:8px 0;font-size:1.35rem;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:var(--card-bg);line-height:1}
+
+/* busca: ao abrir o teclado a rolagem deixa o campo abaixo do cabeçalho fixo */
+#screenEditorGrupos .ed-busca{scroll-margin-top:calc(var(--pn-topo,0px) + 70px)}
+/* tablet: caixa um pouco mais larga e grade de emojis maior */
+@media (min-width:700px){
+  #edModal .ed-box{width:min(100%,540px)}
+  #edModal .ed-grade{grid-template-columns:repeat(8,1fr)}
+}
