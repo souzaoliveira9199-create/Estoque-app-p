@@ -2615,7 +2615,7 @@ function limparFabricantesEspecifica() {
 /* ===================== [999] JS: grupos-conferencia-especifica | Tela de conferencia especifica | bloco: grupos-conferencia-especifica ===================== */
 // Selecionar grupos (os mesmos do Editor de grupos): marca de uma vez todos os produtos dos grupos escolhidos.
 let especGrpLista = [];
-let especGrpSel = new Set();
+let especGrpSelProd = new Set();   // cods (texto) dos produtos marcados no modal de grupos
 let especGrpAbertos = new Set();
 
 function abrirSelecionarGruposEspecifica() {
@@ -2630,7 +2630,7 @@ function abrirSelecionarGruposEspecifica() {
         mapa.get(nome).itens.push(it);
     });
     especGrpLista = Array.from(mapa.values()).sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
-    especGrpSel = new Set();
+    especGrpSelProd = new Set();
     especGrpAbertos = new Set();
     const busca = document.getElementById('especGrupoBusca');
     if (busca) busca.value = '';
@@ -2648,7 +2648,7 @@ function atualizarBotaoAplicarGrupos() {
     const ap = document.getElementById('especGrupoAplicar');
     if (!ap) return;
     let n = 0;
-    especGrpLista.forEach(g => { if (especGrpSel.has(g.nome)) n += g.itens.filter(it => !especCodsMarcados.has(String(it.cod))).length; });
+    especGrpSelProd.forEach(c => { if (!especCodsMarcados.has(c)) n++; });
     ap.textContent = n ? `Marcar ${n} produto${n === 1 ? '' : 's'}` : 'Aplicar';
 }
 
@@ -2669,25 +2669,32 @@ function renderizarGruposEspecifica() {
         return;
     }
     box.innerHTML = itens.map(g => {
-        const marcado = especGrpSel.has(g.nome);
         const aberto = especGrpAbertos.has(g.nome);
+        const qSel = g.itens.filter(it => especGrpSelProd.has(String(it.cod))).length;
+        const todos = qSel === g.itens.length;
+        const parcial = qSel > 0 && !todos;
         const jaMarcados = g.itens.filter(it => especCodsMarcados.has(String(it.cod))).length;
         const nk = escaparHtml(g.nome);
         let prods = '';
         if (aberto) {
             prods = '<div class="espec-fab-cats"><div class="espec-fab-prods">' +
-                g.itens.slice(0, 80).map(it => `<div class="espec-fab-prod">${escaparHtml(it.nome || '(sem nome)')} <small>· ${escaparHtml(it.cod)}</small></div>`).join('') +
-                (g.itens.length > 80 ? `<div class="espec-fab-prod espec-fab-mais">+ ${g.itens.length - 80} produtos</div>` : '') +
+                g.itens.map(it => {
+                    const cod = String(it.cod);
+                    const c = escaparHtml(cod);
+                    const ck = especGrpSelProd.has(cod);
+                    return `<label class="espec-fab-prod" style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" ${ck ? 'checked' : ''} data-c="${c}" onchange="toggleProdutoGrupoEspecifica(this)" style="flex:0 0 auto;"><span style="flex:1;min-width:0;">${escaparHtml(it.nome || '(sem nome)')} <small>· ${c}</small></span></label>`;
+                }).join('') +
                 '</div></div>';
         }
         return `<div class="espec-fab-item">
             <div class="espec-fab-opt" data-g="${nk}" onclick="alternarGrupoAbertoEspecifica(this)">
-                <input type="checkbox" ${marcado ? 'checked' : ''} data-g="${nk}" onclick="event.stopPropagation()" onchange="toggleGrupoEspecifica(this)">
+                <input type="checkbox" ${todos ? 'checked' : ''} ${parcial ? 'data-ind="1"' : ''} data-g="${nk}" onclick="event.stopPropagation()" onchange="toggleGrupoEspecifica(this)">
                 <span class="espec-fab-nome">${escaparHtml(g.icone)} ${nk}${jaMarcados ? `<small>${jaMarcados} já marcado${jaMarcados === 1 ? '' : 's'}</small>` : ''}</span>
-                <span class="espec-fab-qtd">${g.itens.length}</span>
+                <span class="espec-fab-qtd">${qSel ? qSel + '/' : ''}${g.itens.length}</span>
                 <span class="espec-fab-seta">${aberto ? '▾' : '▸'}</span>
             </div>${prods}</div>`;
     }).join('');
+    box.querySelectorAll('input[data-ind="1"]').forEach(i => { i.indeterminate = true; });
     box.scrollTop = topo;
     atualizarBotaoAplicarGrupos();
 }
@@ -2698,23 +2705,32 @@ function alternarGrupoAbertoEspecifica(el) {
     renderizarGruposEspecifica();
 }
 
+// Marca/desmarca o grupo inteiro (todos os produtos dele de uma vez).
 function toggleGrupoEspecifica(el) {
-    const k = el.getAttribute('data-g');
-    if (el.checked) especGrpSel.add(k); else especGrpSel.delete(k);
+    const g = especGrpLista.find(x => x.nome === el.getAttribute('data-g'));
+    if (!g) return;
+    g.itens.forEach(it => {
+        const c = String(it.cod);
+        if (el.checked) especGrpSelProd.add(c); else especGrpSelProd.delete(c);
+    });
+    renderizarGruposEspecifica();
+}
+
+// Marca/desmarca só um produto dentro do grupo.
+function toggleProdutoGrupoEspecifica(el) {
+    const c = el.getAttribute('data-c');
+    if (el.checked) especGrpSelProd.add(c); else especGrpSelProd.delete(c);
     renderizarGruposEspecifica();
 }
 
 function limparGruposEspecifica() {
-    especGrpSel = new Set();
+    especGrpSelProd = new Set();
     renderizarGruposEspecifica();
 }
 
 function aplicarGruposEspecifica() {
     // Soma aos já marcados: nada que já estava marcado é desmarcado.
-    especGrpLista.forEach(g => {
-        if (!especGrpSel.has(g.nome)) return;
-        g.itens.forEach(it => especCodsMarcados.add(String(it.cod)));
-    });
+    especGrpSelProd.forEach(c => especCodsMarcados.add(c));
     fecharSelecionarGruposEspecifica();
     renderListaEspecifica(true);
     atualizarBarraSelecaoEspecifica();
