@@ -2622,8 +2622,11 @@ function abrirSelecionarGruposEspecifica() {
     const mapa = new Map();
     especItensTodos.forEach(it => {
         if (especItemRemovido(it)) return;
-        const nome = grupoAppDe(it);
-        if (!mapa.has(nome)) mapa.set(nome, { nome, icone: grupoAppIcone(nome), itens: [] });
+        const nome = window.__gedApi.de(it);
+        if (!mapa.has(nome)) {
+            const gdef = (window.__gedApi.grupos || []).find(x => x[0] === nome);
+            mapa.set(nome, { nome, icone: gdef ? gdef[1] : '📦', itens: [] });
+        }
         mapa.get(nome).itens.push(it);
     });
     especGrpLista = Array.from(mapa.values()).sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
