@@ -6803,7 +6803,7 @@ function renderHistorico() {
                 const ehProv = reg.tipoConferencia === 'provedor' || String(reg.id || '').startsWith('conf_provedor_');
                 const lista = coletarDiferencasConferencia({ id: reg.id, titulo: reg.titulo, itens: reg.itens || [], moveis: reg.moveis || [], motos: reg.motos || [], aires: reg.aires || [], sofas: reg.sofas || [], provedor: ehProv });
                 r = { falta: 0, sobra: 0 };
-                lista.forEach(d => { const st = String(d.status).toUpperCase(); if (st.includes('FALTA')) r.falta++; else if (st.includes('SOBRA')) r.sobra++; });
+                lista.forEach(d => { const st = String(d.status).toUpperCase(); if (st.includes('FALTA')) r.falta++; else if (st.includes('SOBRA') || st.includes('ADICIONADO')) r.sobra++; });
                 histResumoCache.set(chave, r);
             }
             const alvo = f.card.querySelector('.hx-tags');
@@ -6923,7 +6923,7 @@ function resumoFaltaSobraHistorico(reg) {
         const ehProv = reg.tipoConferencia === 'provedor' || String(reg.id || '').startsWith('conf_provedor_');
         const lista = coletarDiferencasConferencia({ id: reg.id, titulo: reg.titulo, itens: reg.itens || [], moveis: reg.moveis || [], motos: reg.motos || [], aires: reg.aires || [], sofas: reg.sofas || [], provedor: ehProv });
         r = { falta: 0, sobra: 0 };
-        lista.forEach(d => { const st = String(d.status).toUpperCase(); if (st.includes('FALTA')) r.falta++; else if (st.includes('SOBRA')) r.sobra++; });
+        lista.forEach(d => { const st = String(d.status).toUpperCase(); if (st.includes('FALTA')) r.falta++; else if (st.includes('SOBRA') || st.includes('ADICIONADO')) r.sobra++; /* manual = sobra, +1 por produto */ });
         histResumoCache.set(chave, r);
     }
     return r;
