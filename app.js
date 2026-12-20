@@ -20263,7 +20263,9 @@ function rcSalvarFinal() {
  function makeId(){return deviceId()+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
  function makeUuid(){if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});}
  function snapshot(){return {itens:estoque||[],moveis:moveisData||[],motos:motosData||[],aires:airesData||[],sofas:sofasData||[],titulo:tituloConferenciaAtual||'',dataInicio:dataInicioConferencia||'',loja:lojaSelecionadaConferencia||'',lojaNome:lojaSelecionadaConferenciaNome||'',modoEspecifica:!!modoConferenciaEspecificaAtivo,modoProvedor:!!modoConferenciaProvedorAtivo};}
- async function ready(){if(!window.supabase||!window.supabase.createClient)throw new Error('Não foi possível carregar a biblioteca de conexão. Verifique a internet.');if(!client)client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});var a=await client.auth.getSession();if(!a.data.session){var b=await client.auth.signInAnonymously();if(b.error)throw b.error;}return client;}
+ function mk(){if(!window.supabase||!window.supabase.createClient)throw new Error('Não foi possível carregar a biblioteca de conexão. Verifique a internet.');if(!client)client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});return client;}
+ window.ccOnlineCliente=mk;
+ async function ready(){mk();if(typeof window.estoqAuthExigir==='function'){await window.estoqAuthExigir(client);return client;}var a=await client.auth.getSession();if(!a.data.session){var b=await client.auth.signInAnonymously();if(b.error)throw b.error;}return client;}
  function applySnapshot(d){if(!d||!Array.isArray(d.itens))return;estoque=d.itens;moveisData=d.moveis||[];motosData=d.motos||[];airesData=d.aires||[];sofasData=d.sofas||[];if(d.titulo)tituloConferenciaAtual=d.titulo;if(d.dataInicio)dataInicioConferencia=d.dataInicio;if(typeof d.loja==='string')lojaSelecionadaConferencia=d.loja;if(typeof d.lojaNome==='string')lojaSelecionadaConferenciaNome=d.lojaNome;if(typeof d.modoEspecifica==='boolean')modoConferenciaEspecificaAtivo=d.modoEspecifica;if(typeof d.modoProvedor==='boolean')modoConferenciaProvedorAtivo=d.modoProvedor;try{autoSalvar();renderItems();construirMapaMoveis();}catch(e){console.warn(e);}}
  async function joinRpc(code){var r=await client.rpc('estoq_join_room',{p_code:code,p_display_name:displayName(),p_device_id:deviceId()});if(r.error&&(r.error.code==='PGRST202'||/schema cache|could not find/i.test(String(r.error.message||'')))){r=await client.rpc('estoq_join_room',{p_code:code,p_display_name:displayName()});}return r;}
  function roomKey(){return 'estoq_room_'+(idConferenciaAtual||'');}
@@ -25061,4 +25063,344 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var abrir=(typeof forcar==='boolean')?forcar:!p.classList.contains('aberto');
     p.classList.toggle('aberto',abrir); b.setAttribute('aria-expanded',abrir?'true':'false');
   };
+})();
+
+;
+/* ===================== [257] JS: login-aprovacao-supabase | Geral-login online com aprovacao do administrador | MARCADOR: login-aprovacao-supabase ===================== */
+(function(){
+  'use strict';
+  if(window.__estoqLoginAprovacaoV1) return; window.__estoqLoginAprovacaoV1=true;
+
+  var CACHE_MS=300000;
+  var cli=null, perfil=null, perfilT=0, espera=null, resolver=null, rejeitar=null, view='entrar', aviso='', erro='', ocupado=false;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function cliente(){
+    if(cli) return cli;
+    if(typeof window.ccOnlineCliente==='function') cli=window.ccOnlineCliente();
+    return cli;
+  }
+  function traduzir(e){
+    var m=String((e&&e.message)||e||'erro'), c=String((e&&e.code)||'');
+    if(/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+    if(/already registered|already been registered|user_already_exists/i.test(m+c)) return 'Este e-mail já tem conta. Use "Entrar".';
+    if(/at least \d+ char|weak_password|password should/i.test(m+c)) return 'Senha muito fraca. Use pelo menos 8 caracteres.';
+    if(/email not confirmed/i.test(m)) return 'Confirme seu e-mail antes de entrar.';
+    if(/rate limit|over_email_send_rate_limit|too many/i.test(m+c)) return 'Muitos pedidos seguidos. Espere alguns minutos e tente de novo.';
+    if(/same_password|different from the old/i.test(m+c)) return 'Use uma senha diferente da anterior.';
+    if(/failed to fetch|networkerror|load failed/i.test(m)) return 'Sem internet. Conecte-se e tente de novo.';
+    if(/invalid email|email_address_invalid|unable to validate email/i.test(m+c)) return 'E-mail inválido.';
+    return m;
+  }
+
+  /* ---------- perfil (status de aprovação) ---------- */
+  async function carregarPerfil(c){
+    var s=await c.auth.getSession();
+    var u=s&&s.data&&s.data.session&&s.data.session.user;
+    if(!u||u.is_anonymous){ perfil=null; perfilT=0; return null; }
+    var r=await c.from('estoq_perfis').select('id,email,status,admin').eq('id',u.id).maybeSingle();
+    if(r.error) throw r.error;
+    perfil=r.data||{id:u.id,email:u.email,status:'pendente',admin:false};
+    perfilT=Date.now();
+    return perfil;
+  }
+  function aprovado(){ return !!(perfil&&perfil.status==='aprovado'); }
+  function admin(){ return !!(perfil&&perfil.admin&&perfil.status==='aprovado'); }
+
+  /* ---------- porta de entrada: usada por ready() do bloco [192] ---------- */
+  window.estoqAuthExigir=function(c){
+    cli=c||cli;
+    if(espera) return espera;
+    espera=(async function(){
+      try{
+        if(aprovado()&&Date.now()-perfilT<CACHE_MS){
+          var s0=await cli.auth.getSession();
+          if(s0&&s0.data&&s0.data.session) return true;
+        }
+        var p=await carregarPerfil(cli);
+        if(p&&p.status==='aprovado'){ atualizarMenu(); return true; }
+        var s=await cli.auth.getSession();
+        if(s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.is_anonymous){
+          try{ await cli.auth.signOut({scope:'local'}); }catch(e){}
+        }
+        aviso=''; erro='';
+        abrir(p?(p.status==='bloqueado'?'bloqueado':'pendente'):'entrar');
+        await new Promise(function(res,rej){ resolver=res; rejeitar=rej; });
+        return true;
+      } finally { espera=null; }
+    })();
+    return espera;
+  };
+
+  /* ---------- janela de login ---------- */
+  function overlay(){
+    var o=$('estoqAuthOverlay');
+    if(o) return o;
+    o=document.createElement('div');
+    o.id='estoqAuthOverlay';
+    o.innerHTML='<div class="ea-box" id="estoqAuthBox"></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click',function(e){
+      if(e.target===o){ if(view!=='novasenha') fechar(); return; }
+      var t=e.target.closest&&e.target.closest('[data-a]');
+      if(t) acao(t.getAttribute('data-a'));
+    });
+    o.addEventListener('keydown',function(e){
+      if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT'){ e.preventDefault(); var p=o.querySelector('[data-principal]'); if(p) acao(p.getAttribute('data-a')); }
+    });
+    return o;
+  }
+  function valor(id){ var n=$(id); return n?String(n.value||'').trim():''; }
+  function render(){
+    var b=$('estoqAuthBox'); if(!b) return;
+    var h='';
+    var msg=(erro?'<div class="ea-msg erro">'+esc(erro)+'</div>':'')+(aviso?'<div class="ea-msg ok">'+esc(aviso)+'</div>':'');
+    var emailAtual=esc(valor('eaEmail')||(perfil&&perfil.email)||'');
+    var campoEmail='<input id="eaEmail" type="email" inputmode="email" autocomplete="username" placeholder="E-mail" value="'+emailAtual+'">';
+    var campoSenha=function(id,ph,ac){ return '<input id="'+id+'" type="password" autocomplete="'+ac+'" placeholder="'+ph+'">'; };
+    var mostrar='<label class="ea-mostrar"><input type="checkbox" id="eaMostrar" data-a="mostrar"> Mostrar senha</label>';
+    var dis=ocupado?' disabled':'';
+    if(view==='entrar'){
+      h='<div class="ea-tit">Entrar</div><p class="ea-sub">Entre com seu e-mail e senha para usar as funções online (conferência compartilhada e estoque online).</p>'+campoEmail+campoSenha('eaSenha','Senha','current-password')+mostrar+msg+
+        '<button type="button" class="ea-btn prim" data-a="entrar" data-principal'+dis+'>Entrar</button>'+
+        '<div class="ea-links"><button type="button" class="ea-link" data-a="ir-criar">Criar conta</button><button type="button" class="ea-link" data-a="ir-esqueci">Esqueci minha senha</button></div>';
+    }else if(view==='criar'){
+      h='<div class="ea-tit">Criar conta</div><p class="ea-sub">Depois de criar, o administrador precisa aprovar seu acesso.</p>'+campoEmail+campoSenha('eaSenha','Senha (mínimo 8 caracteres)','new-password')+campoSenha('eaSenha2','Repita a senha','new-password')+mostrar+msg+
+        '<button type="button" class="ea-btn prim" data-a="criar" data-principal'+dis+'>Criar conta</button>'+
+        '<div class="ea-links"><button type="button" class="ea-link" data-a="ir-entrar">Já tenho conta</button></div>';
+    }else if(view==='esqueci'){
+      h='<div class="ea-tit">Esqueci minha senha</div><p class="ea-sub">Digite seu e-mail. Enviaremos um link para criar uma nova senha.</p>'+campoEmail+msg+
+        '<button type="button" class="ea-btn prim" data-a="esqueci" data-principal'+dis+'>Enviar link</button>'+
+        '<div class="ea-links"><button type="button" class="ea-link" data-a="ir-entrar">Voltar para Entrar</button></div>';
+    }else if(view==='novasenha'){
+      h='<div class="ea-tit">Nova senha</div><p class="ea-sub">Escolha uma nova senha para sua conta.</p>'+campoSenha('eaSenha','Nova senha (mínimo 8 caracteres)','new-password')+campoSenha('eaSenha2','Repita a nova senha','new-password')+mostrar+msg+
+        '<button type="button" class="ea-btn prim" data-a="novasenha" data-principal'+dis+'>Salvar senha</button>';
+    }else if(view==='pendente'){
+      h='<div class="ea-tit">Aguardando aprovação</div><p class="ea-sub">Sua conta <b>'+esc((perfil&&perfil.email)||'')+'</b> foi criada, mas o administrador ainda precisa aprovar o acesso. Avise-o e toque em "Verificar de novo".</p>'+msg+
+        '<button type="button" class="ea-btn prim" data-a="verificar" data-principal'+dis+'>Verificar de novo</button>'+
+        '<div class="ea-links"><button type="button" class="ea-link" data-a="sair">Sair desta conta</button></div>';
+    }else if(view==='bloqueado'){
+      h='<div class="ea-tit">Acesso bloqueado</div><p class="ea-sub">O administrador não liberou o acesso online para <b>'+esc((perfil&&perfil.email)||'')+'</b>.</p>'+msg+
+        '<div class="ea-links"><button type="button" class="ea-link" data-a="sair">Sair desta conta</button></div>';
+    }else if(view==='conta'){
+      var st=perfil?(perfil.admin&&perfil.status==='aprovado'?'Administrador':(perfil.status==='aprovado'?'Aprovado':(perfil.status==='bloqueado'?'Bloqueado':'Aguardando aprovação'))):'';
+      h='<div class="ea-tit">Login online</div><p class="ea-sub">Conectado como <b>'+esc((perfil&&perfil.email)||'')+'</b><br>Situação: <b>'+esc(st)+'</b></p>'+msg+
+        '<button type="button" class="ea-btn" data-a="sair"'+dis+'>Sair do login online</button>';
+    }
+    b.innerHTML=h;
+  }
+  function abrir(v,opc){
+    view=v; erro=(opc&&opc.erro)||''; aviso=(opc&&opc.aviso)||''; ocupado=false;
+    var o=overlay(); render(); o.classList.add('aberto');
+    setTimeout(function(){ var f=o.querySelector('input:not([type=checkbox])'); if(f&&!f.value) try{f.focus();}catch(e){} },80);
+  }
+  function fechar(){
+    var o=$('estoqAuthOverlay'); if(o) o.classList.remove('aberto');
+    if(rejeitar){ var r=rejeitar; resolver=null; rejeitar=null; r(new Error('Login online cancelado.')); }
+  }
+  function concluir(){
+    var o=$('estoqAuthOverlay'); if(o) o.classList.remove('aberto');
+    if(resolver){ var r=resolver; resolver=null; rejeitar=null; r(true); }
+    atualizarMenu();
+  }
+  function depoisDeAutenticar(p){
+    if(p&&p.status==='aprovado'){ concluir(); return; }
+    erro=''; aviso='';
+    view=(p&&p.status==='bloqueado')?'bloqueado':'pendente';
+    render();
+  }
+
+  async function acao(a){
+    if(ocupado) return;
+    var c;
+    try{ c=cliente(); }catch(e){ erro=traduzir(e); render(); return; }
+    if(a==='mostrar'){ var t=$('eaMostrar')&&$('eaMostrar').checked?'text':'password'; ['eaSenha','eaSenha2'].forEach(function(i){ var n=$(i); if(n) n.type=t; }); return; }
+    if(a==='ir-criar'){ view='criar'; erro=''; aviso=''; render(); return; }
+    if(a==='ir-entrar'){ view='entrar'; erro=''; aviso=''; render(); return; }
+    if(a==='ir-esqueci'){ view='esqueci'; erro=''; aviso=''; render(); return; }
+    var email=valor('eaEmail').toLowerCase(), senha=($('eaSenha')&&$('eaSenha').value)||'', senha2=($('eaSenha2')&&$('eaSenha2').value)||'';
+    erro=''; aviso='';
+    try{
+      if(a==='entrar'){
+        if(!email||!senha) throw new Error('Digite e-mail e senha.');
+        ocupado=true; render();
+        var r=await c.auth.signInWithPassword({email:email,password:senha});
+        if(r.error) throw r.error;
+        ocupado=false; depoisDeAutenticar(await carregarPerfil(c));
+      }else if(a==='criar'){
+        if(!email) throw new Error('Digite seu e-mail.');
+        if(senha.length<8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        if(senha!==senha2) throw new Error('As senhas não são iguais.');
+        ocupado=true; render();
+        var r2=await c.auth.signUp({email:email,password:senha});
+        if(r2.error) throw r2.error;
+        if(!r2.data||!r2.data.session){ ocupado=false; view='entrar'; aviso='Conta criada. Confirme pelo e-mail que enviamos e depois entre.'; render(); return; }
+        ocupado=false; depoisDeAutenticar(await carregarPerfil(c));
+      }else if(a==='esqueci'){
+        if(!email) throw new Error('Digite seu e-mail.');
+        ocupado=true; render();
+        var r3=await c.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+        if(r3.error) throw r3.error;
+        ocupado=false; view='entrar'; aviso='Se o e-mail tiver conta, o link foi enviado. Abra o e-mail, crie a nova senha e volte aqui para entrar.'; render();
+      }else if(a==='novasenha'){
+        if(senha.length<8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        if(senha!==senha2) throw new Error('As senhas não são iguais.');
+        ocupado=true; render();
+        var r4=await c.auth.updateUser({password:senha});
+        if(r4.error) throw r4.error;
+        ocupado=false;
+        var p4=await carregarPerfil(c);
+        if(p4&&p4.status==='aprovado'){ view='conta'; aviso='Senha alterada. Você já pode voltar ao app.'; render(); atualizarMenu(); }
+        else depoisDeAutenticar(p4);
+      }else if(a==='verificar'){
+        ocupado=true; render();
+        var p5=await carregarPerfil(c);
+        ocupado=false;
+        if(p5&&p5.status==='aprovado'){ concluir(); }
+        else { aviso=(p5&&p5.status==='bloqueado')?'':'Ainda não foi aprovado.'; view=(p5&&p5.status==='bloqueado')?'bloqueado':'pendente'; render(); }
+      }else if(a==='sair'){
+        ocupado=true; render();
+        try{ await c.auth.signOut({scope:'local'}); }catch(e){}
+        perfil=null; perfilT=0; ocupado=false;
+        atualizarMenu();
+        view='entrar'; aviso='Você saiu do login online.'; render();
+      }
+    }catch(e){
+      ocupado=false; erro=traduzir(e); render();
+    }
+  }
+
+  /* ---------- entrada pelas Configurações ---------- */
+  window.estoqAuthAbrirConta=async function(){
+    var c; try{ c=cliente(); }catch(e){ abrir('entrar',{erro:traduzir(e)}); return; }
+    try{
+      var p=await carregarPerfil(c);
+      if(p) abrir('conta'); else abrir('entrar');
+    }catch(e){ abrir('entrar',{erro:traduzir(e)}); }
+  };
+
+  async function atualizarMenu(){
+    var bAdm=$('cfgBtnAdminPainel'), bLog=$('cfgBtnLoginOnline');
+    try{
+      var c=cliente();
+      if(c&&(!perfil||Date.now()-perfilT>CACHE_MS)){ try{ await carregarPerfil(c); }catch(e){} }
+    }catch(e){}
+    if(bLog) bLog.textContent=perfil?'Login online (conectado)':'Login online';
+    if(bAdm){
+      bAdm.style.display=admin()?'':'none';
+      if(admin()){
+        try{
+          var q=await cliente().from('estoq_perfis').select('id',{count:'exact',head:true}).eq('status','pendente');
+          var n=(q&&typeof q.count==='number')?q.count:0;
+          bAdm.textContent='Painel de administrador'+(n>0?' ('+n+' pendente'+(n>1?'s':'')+')':'');
+        }catch(e){}
+      }
+    }
+  }
+  var oCfg=window.abrirConfiguracoesApp;
+  if(typeof oCfg==='function'){
+    window.abrirConfiguracoesApp=function(){ var r=oCfg.apply(this,arguments); try{ atualizarMenu(); }catch(e){} return r; };
+  }
+
+  /* ---------- painel de administrador ---------- */
+  var lista=[], admMsg='', admOcupado=false;
+  function admBox(){
+    var o=$('estoqAdminPanel');
+    if(o) return o;
+    o=document.createElement('div');
+    o.id='estoqAdminPanel';
+    o.innerHTML='<div class="ea-box ea-largo" id="estoqAdminBox"></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click',function(e){
+      if(e.target===o){ o.classList.remove('aberto'); return; }
+      var t=e.target.closest&&e.target.closest('[data-st]');
+      if(t) mudarStatus(t.getAttribute('data-id'),t.getAttribute('data-st'));
+      var r=e.target.closest&&e.target.closest('[data-a="adm-atualizar"]');
+      if(r) carregarLista();
+    });
+    return o;
+  }
+  var ROT={pendente:'Aguardando',aprovado:'Aprovado',bloqueado:'Bloqueado'};
+  function fmtData(s){ try{ var d=new Date(s); return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  function renderAdm(){
+    var b=$('estoqAdminBox'); if(!b) return;
+    var ordem={pendente:0,bloqueado:1,aprovado:2};
+    var l=lista.slice().sort(function(a,c){ return (ordem[a.status]-ordem[c.status])||String(a.email).localeCompare(String(c.email)); });
+    var h='<div class="ea-tit">Painel de administrador</div><p class="ea-sub">Aprove quem pode usar as funções online. Quem não está aprovado não acessa os dados.</p>';
+    if(admMsg) h+='<div class="ea-msg '+(/^Erro/.test(admMsg)?'erro':'ok')+'">'+esc(admMsg)+'</div>';
+    if(!l.length) h+='<div class="ea-vazio">Nenhuma conta com e-mail ainda.</div>';
+    l.forEach(function(p){
+      var eu=perfil&&p.id===perfil.id;
+      var bt='';
+      if(eu||p.admin) bt='<span class="ea-tag">'+(eu?'Você · admin':'Admin')+'</span>';
+      else if(p.status==='pendente') bt='<button type="button" class="ea-mini ok" data-id="'+esc(p.id)+'" data-st="aprovado">Aprovar</button><button type="button" class="ea-mini no" data-id="'+esc(p.id)+'" data-st="bloqueado">Recusar</button>';
+      else if(p.status==='aprovado') bt='<button type="button" class="ea-mini no" data-id="'+esc(p.id)+'" data-st="bloqueado">Bloquear</button>';
+      else bt='<button type="button" class="ea-mini ok" data-id="'+esc(p.id)+'" data-st="aprovado">Aprovar</button>';
+      h+='<div class="ea-lin st-'+esc(p.status)+'"><div class="ea-em"><b>'+esc(p.email||'(sem e-mail)')+'</b><small>'+esc(ROT[p.status]||p.status)+' · criada '+esc(fmtData(p.criado_em))+'</small></div><div class="ea-bt">'+bt+'</div></div>';
+    });
+    h+='<button type="button" class="ea-btn" data-a="adm-atualizar"'+(admOcupado?' disabled':'')+'>Atualizar lista</button>';
+    b.innerHTML=h;
+  }
+  async function carregarLista(){
+    admOcupado=true; renderAdm();
+    try{
+      var c=cliente();
+      var r=await c.from('estoq_perfis').select('id,email,status,admin,criado_em,decidido_em').order('criado_em',{ascending:false});
+      if(r.error) throw r.error;
+      lista=r.data||[]; admMsg='';
+    }catch(e){ admMsg='Erro: '+traduzir(e); }
+    admOcupado=false; renderAdm(); atualizarMenu();
+  }
+  async function mudarStatus(id,st){
+    if(admOcupado||!id||!st) return;
+    admOcupado=true; renderAdm();
+    try{
+      var r=await cliente().from('estoq_perfis').update({status:st,decidido_em:new Date().toISOString()}).eq('id',id).select('id');
+      if(r.error) throw r.error;
+      if(!r.data||!r.data.length) throw new Error('Sem permissão para alterar.');
+      admMsg=(st==='aprovado'?'Acesso aprovado.':'Acesso bloqueado.');
+      var q=await cliente().from('estoq_perfis').select('id,email,status,admin,criado_em,decidido_em').order('criado_em',{ascending:false});
+      if(!q.error) lista=q.data||lista;
+    }catch(e){ admMsg='Erro: '+traduzir(e); }
+    admOcupado=false; renderAdm(); atualizarMenu();
+  }
+  window.estoqAdminAbrir=async function(){
+    var o=admBox(); admMsg=''; lista=[]; o.classList.add('aberto'); renderAdm();
+    try{ await window.estoqAuthExigir(cliente()); }catch(e){ admMsg='Erro: '+traduzir(e); renderAdm(); return; }
+    if(!admin()){ admMsg='Erro: esta conta não é de administrador.'; renderAdm(); return; }
+    carregarLista();
+  };
+
+  /* ---------- voltar do Android fecha estas janelas ---------- */
+  var oBack=window.onAndroidBack;
+  if(typeof oBack==='function'){
+    window.onAndroidBack=function(){
+      var a=$('estoqAdminPanel');
+      if(a&&a.classList.contains('aberto')){ a.classList.remove('aberto'); return true; }
+      var l=$('estoqAuthOverlay');
+      if(l&&l.classList.contains('aberto')){ if(view!=='novasenha') fechar(); return true; }
+      return oBack.apply(this,arguments);
+    };
+  }
+
+  /* ---------- link de "esqueci minha senha" (abre no navegador com #...type=recovery) ---------- */
+  function checarRecuperacao(){
+    var h=String(location.hash||'');
+    if(h.indexOf('type=recovery')<0&&h.indexOf('error_code=')<0) return;
+    var q=new URLSearchParams(h.replace(/^#/,''));
+    var at=q.get('access_token'), rt=q.get('refresh_token'), ec=q.get('error_code');
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    if(ec){ abrir('esqueci',{erro:'O link venceu ou já foi usado. Peça um novo.'}); return; }
+    if(!at||!rt) return;
+    (function tentar(n){
+      var c=null; try{ c=cliente(); }catch(e){}
+      if(!c){ if(n<40) setTimeout(function(){ tentar(n+1); },250); return; }
+      c.auth.setSession({access_token:at,refresh_token:rt}).then(function(r){
+        if(r.error){ abrir('esqueci',{erro:'Link inválido ou vencido. Peça um novo.'}); return; }
+        abrir('novasenha');
+      });
+    })(0);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',checarRecuperacao); else checarRecuperacao();
 })();

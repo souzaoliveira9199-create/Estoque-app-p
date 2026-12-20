@@ -1120,6 +1120,8 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
             <button type="button" class="cfg2-btn" onclick="abrirModalBackupApp()">Exportar dados</button>
             <button type="button" class="cfg2-btn" onclick="abrirModalCarregarDados()">Carregar dados</button>
             <div class="cfg2-label">Conta</div>
+            <button type="button" class="cfg2-btn" id="cfgBtnLoginOnline" onclick="fecharConfiguracoesApp();estoqAuthAbrirConta()">Login online</button>
+            <button type="button" class="cfg2-btn" id="cfgBtnAdminPainel" style="display:none" onclick="fecharConfiguracoesApp();estoqAdminAbrir()">Painel de administrador</button>
             <button type="button" class="cfg2-btn cfg2-sair" onclick="fecharConfiguracoesApp();trocarUsuario();">Sair da conta</button>
             <div class="cfg2-grab" aria-hidden="true"></div>
         </div>
