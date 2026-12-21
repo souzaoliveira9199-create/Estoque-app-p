@@ -25194,6 +25194,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     return false;
   };
   window.abrirEditorGrupos=function(){
+    if(window.__estoqSouAdmin!==true) return; /* só o administrador edita grupos */
     try{ closeDropdown(); }catch(_){}
     S.view='lojas'; S.loja=null; S.grupo=null; S.sub=null; S.busca=''; S.limite=PASSO;
     ON.msg=''; carregarDados(); render(); fechar(); mostrarTela('screenEditorGrupos'); if(window.estoqOnlineConta) window.estoqOnlineConta();
@@ -25576,6 +25577,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function $(i){ return document.getElementById(i); }
   function botoes(adm){
     window.__estoqSouAdmin=adm;
+    try{ document.documentElement.classList.toggle('estoq-nao-admin',!adm); }catch(e){}
     var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
     if(env) env.style.display=adm?'':'none';
     if(car) car.style.display='none';

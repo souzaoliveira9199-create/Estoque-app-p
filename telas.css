@@ -4181,3 +4181,7 @@ body.dark-mode .ea-mini.no{color:#ff7b7b}
 #screenEditorGrupos .ed-bq{margin:0 0 12px}
 #screenEditorGrupos .ed-bq .bq-in{font-size:.95rem}
 #screenEditorGrupos #edBuscaRes .ed-topo{margin-top:2px}
+
+
+/* ===== [900] CSS: editor-grupos-so-admin | MARCADOR: editor-grupos-so-admin ===== */
+.estoq-nao-admin [data-hub="editorgrupos"]{display:none !important;}
