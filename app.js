@@ -24934,15 +24934,36 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var out=g.filter(function(x){ return x[3]==='Outros'; })[0];
     var resto=g.filter(function(x){ return x[3]!=='Outros'; });
     var h='<div class="ed-topo"><span>'+itens.length+' produtos em estoque</span><button type="button" class="ed-novo" data-a="novo">＋ Novo grupo</button></div>';
+    h+='<div class="bq-barra ed-bq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="edBusca" type="search" class="bq-in" placeholder="Buscar produto em '+esc(nomeLojaSel())+'" value="'+esc(S.busca)+'" autocomplete="off"></div>';
     if(totN) h+='<button type="button" class="ed-aviso" data-a="novos">🆕 '+totN+(totN===1?' produto novo':' produtos novos')+' nesta loja — ver onde ficaram ›</button>';
     var linha=function(x,fora){
       var n=cont[x[3]]||0, custom=String(x[3]).indexOf('c_')===0;
       return '<div class="ed-grp'+(fora?' fora':'')+'"><button type="button" class="ed-grp-main" data-a="grupo" data-v="'+esc(x[3])+'"><span class="ed-ic">'+x[1]+'</span><b>'+esc(x[0])+'</b><small>'+(fora?n+' fora dos grupos':n)+(contN[x[3]]?' · 🆕 '+contN[x[3]]:'')+'</small></button><button type="button" class="ed-mini" data-a="ren" data-v="'+esc(x[3])+'" aria-label="Renomear">✏️</button>'+(custom?'<button type="button" class="ed-mini" data-a="del" data-v="'+esc(x[3])+'" aria-label="Apagar">🗑️</button>':'')+'</div>';
     };
+    h+='<div id="edGrpLista">';
     if(out&&(cont['Outros']||0)>0) h+=linha(out,true);
     resto.forEach(function(x){ h+=linha(x,false); });
     if(out&&!(cont['Outros']||0)) h+=linha(out,false);
-    el.innerHTML=h;
+    h+='</div><div id="edBuscaRes" style="display:none"></div>';
+    el.innerHTML=h; renderBuscaGrupos();
+  }
+  /* busca de produtos na tela de grupos: procura em todos os grupos da loja aberta */
+  function renderBuscaGrupos(){
+    var g=$('edGrpLista'), r=$('edBuscaRes'); if(!g||!r) return;
+    var q=norm(S.busca).trim();
+    if(!q){ r.style.display='none'; r.innerHTML=''; g.style.display=''; return; }
+    var c=cfg(), nov=lerJ(KNV,{});
+    var itens=itensLoja().filter(function(it){ return norm((it.nome||'')+' '+it.cod+' '+(it.ref||'')).indexOf(q)>=0; });
+    itens.sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||'')); });
+    var vis=itens.slice(0,S.limite);
+    var h='<div class="ed-topo"><span>'+itens.length+(itens.length===1?' produto encontrado':' produtos encontrados')+'</span></div>';
+    vis.forEach(function(it){
+      var cod=String(it.cod).trim(), id=idDe(it,c), man=ehManual(it,c);
+      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+'</small><small class="ed-hoje">Está em: <strong>'+iconeDe(id)+' '+esc(nomeDe(id))+'</strong>'+(man?' · 📌 manual':'')+'</small></div><button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
+    });
+    if(!itens.length) h+='<div class="ed-vazio">Nenhum produto encontrado.</div>';
+    if(itens.length>vis.length) h+='<button type="button" class="ed-mais" data-a="mais">Mostrar mais ('+(itens.length-vis.length)+')</button>';
+    g.style.display='none'; r.style.display=''; r.innerHTML=h;
   }
   function renderNovos(el){
     titulo('Novos · '+nomeLojaSel());
@@ -24988,10 +25009,10 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var c=cfg();
     if(a==='fechar') return fechar();
     if(a==='emoji'){ var ii=$('edInputIcone'); if(ii){ ii.value=b.v; $('edPrev').textContent=b.v; } return; }
-    if(a==='loja'){ S.loja=b.v; S.view='grupos'; return render(); }
+    if(a==='loja'){ S.loja=b.v; S.view='grupos'; S.busca=''; S.limite=PASSO; return render(); }
     if(a==='grupo'){ S.grupo=b.v; S.view='grupo'; S.busca=''; S.limite=PASSO; return render(); }
     if(a==='addver'){ S.view='add'; S.busca=''; S.limite=PASSO; return render(); }
-    if(a==='mais'){ S.limite+=PASSO; return renderLista(); }
+    if(a==='mais'){ S.limite+=PASSO; return S.view==='grupos'?renderBuscaGrupos():renderLista(); }
     if(a==='novo'){
       return dialogoGrupo('Novo grupo','','📁',function(nome,ic){
         if(nomeEmUso(nome,null)) return 'Já existe um grupo com esse nome.';
@@ -25027,7 +25048,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(a==='auto'){ delete c.atrib[b.c]; carimbo(c); fechar(); if(salvar(c)) render(); return; }
     if(a==='add1'){ c.atrib[b.c]=S.grupo; carimbo(c); limparNovo(b.c); if(salvar(c)) renderLista(); return; }
     if(a==='novos'){ S.view='novos'; return render(); }
-    if(a==='visto'){ limparNovo(b.c); if(S.view==='novos') render(); else renderLista(); return; }
+    if(a==='visto'){ limparNovo(b.c); if(S.view==='novos') render(); else if(S.view==='grupos') renderBuscaGrupos(); else renderLista(); return; }
     if(a==='visto-todos'){ var nv=lerJ(KNV,{}); itensLoja().forEach(function(it){ delete nv[String(it.cod).trim()]; }); gravaJ(KNV,nv); setTimeout(atualizarHub,50); return render(); }
   }
   document.addEventListener('click',function(e){
@@ -25035,7 +25056,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     acao(t.getAttribute('data-a'),{v:t.getAttribute('data-v'),c:t.getAttribute('data-c')});
   });
   document.addEventListener('input',function(e){
-    if(e.target&&e.target.id==='edBusca'){ S.busca=e.target.value; S.limite=PASSO; renderLista(); }
+    if(e.target&&e.target.id==='edBusca'){ S.busca=e.target.value; S.limite=PASSO; if(S.view==='grupos') renderBuscaGrupos(); else renderLista(); }
   });
 
   window.__edVoltar=function(){
@@ -25043,7 +25064,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(S.view==='novos'){ S.view='grupos'; render(); return true; }
     if(S.view==='add'){ S.view='grupo'; S.busca=''; S.limite=PASSO; render(); return true; }
     if(S.view==='grupo'){ S.view='grupos'; render(); return true; }
-    if(S.view==='grupos'){ S.view='lojas'; S.loja=null; render(); return true; }
+    if(S.view==='grupos'){ S.view='lojas'; S.loja=null; S.busca=''; render(); return true; }
     return false;
   };
   window.abrirEditorGrupos=function(){

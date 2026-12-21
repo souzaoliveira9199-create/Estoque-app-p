@@ -4176,3 +4176,8 @@ body.dark-mode .ea-mini.no{color:#ff7b7b}
 .ea-vazio{font-size:.85rem;color:var(--text-muted);padding:14px 0;text-align:center}
 .ea-box .ea-btn[data-a="adm-atualizar"]{margin-top:12px}
 @media (min-width:700px){.ea-box{padding:22px}}
+
+/* ===== [258] CSS: editor-grupos-busca | Editor de grupos-busca de produtos na tela de grupos da loja | MARCADOR: editor-grupos-busca ===== */
+#screenEditorGrupos .ed-bq{margin:0 0 12px}
+#screenEditorGrupos .ed-bq .bq-in{font-size:.95rem}
+#screenEditorGrupos #edBuscaRes .ed-topo{margin-top:2px}
