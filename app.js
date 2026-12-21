@@ -24969,7 +24969,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   async function baixar(cli,souAdmin){
     var q=await cli.from(TG).select('publicado_em').eq('id','principal').maybeSingle();
     if(q.error||!q.data) return false;
-    var ver=Date.parse(q.data.publicado_em); if(lerJ(VER,0)===ver) return false;
+    var ver=Date.parse(q.data.publicado_em), visto=0; try{ visto=Number(localStorage.getItem(VER))||0; }catch(e){} if(visto===ver) return false;
     var r=await cli.from(TG).select('dados').eq('id','principal').maybeSingle();
     if(r.error||!r.data||!r.data.dados) return false;
     var c=cfg(), d=r.data.dados;
@@ -25578,7 +25578,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     window.__estoqSouAdmin=adm;
     var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
     if(env) env.style.display=adm?'':'none';
-    if(car) car.style.gridColumn=adm?'':'1/-1';
+    if(car) car.style.display='none';
     if(window.__gruposOnline) window.__gruposOnline.admin(adm);
   }
   /* lê a conta sem abrir a janela de login */
@@ -25611,7 +25611,11 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
         try{ g=await window.__gruposOnline.baixar(k.cli,k.admin); }catch(x){}
         if(ocupado()) pendente=true;
         else try{ e=await window.__estoqueOnlineBaixar(k.cli,k.admin); }catch(x){}
-        if(g||e) aviso(g&&e?'Estoque e grupos atualizados':(g?'Grupos atualizados':'Estoque atualizado'));
+        if(g||e){
+          var sig=''; try{ sig=(localStorage.getItem('estoq_grupos_online_ver')||'')+'|'+(localStorage.getItem('estoq_estoque_online_ver')||''); }catch(x){}
+          var visto=''; try{ visto=localStorage.getItem('estoq_aviso_online_visto')||''; }catch(x){}
+          if(sig!==visto){ try{ localStorage.setItem('estoq_aviso_online_visto',sig); }catch(x){} aviso(g&&e?'Estoque e grupos atualizados':(g?'Grupos atualizados':'Estoque atualizado')); }
+        }
       }
     } finally { rodando=false; }
   }
