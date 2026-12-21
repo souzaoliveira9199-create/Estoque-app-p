@@ -23479,7 +23479,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 /* ===================== [201] JS: estoque-online | Tela de inicio-configuracoes-carregar planilhas | bloco: estoque-online ===================== */
 (function(){
   'use strict';
-  var TAB='estoq_estoque_online', ID='principal', busy=false;
+  var TAB='estoq_estoque_online', ID='principal', VER='estoq_estoque_online_ver', busy=false;
   function el(i){return document.getElementById(i);}
   function status(t,erro){var n=el('estoqueOnlineStatus');if(!n)return;n.textContent=t;n.className='settings-gear-status'+(erro?' erro':'');}
   function travar(v){['estoqueOnlineEnviarBtn','estoqueOnlineCarregarBtn'].forEach(function(i){var b=el(i);if(b)b.disabled=!!v;});}
@@ -23534,10 +23534,11 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(!navigator.onLine){status('Sem internet. Conecte-se e tente de novo.',true);return;}
     busy=true;travar(true);status('Enviando estoque…');
     try{
-      var c=await comprimir(dados),cli=await cliente();
-      var r=await cli.from(TAB).upsert({id:ID,dados:c.s,comprimido:c.z,cabecalho:cab,hora:hora,itens:n,enviado_por:quem(),enviado_em:new Date().toISOString()},{onConflict:'id'});
+      var c=await comprimir(dados),cli=await cliente(),enviadoEm=new Date().toISOString();
+      var r=await cli.from(TAB).upsert({id:ID,dados:c.s,comprimido:c.z,cabecalho:cab,hora:hora,itens:n,enviado_por:quem(),enviado_em:enviadoEm},{onConflict:'id'});
       if(r.error)throw r.error;
-      status('Estoque enviado: '+n+' itens'+(cab?' · '+cab:'')+'.\nO outro aparelho já pode tocar em Carregar estoque.');
+      try{localStorage.setItem(VER,String(Date.parse(enviadoEm)));}catch(_){}
+      status('Estoque enviado: '+n+' itens'+(cab?' · '+cab:'')+'.\nOs outros recebem ao abrir o app.');
     }catch(e){status('Falha ao enviar: '+msgErro(e),true);}
     busy=false;travar(false);
   };
@@ -23552,11 +23553,31 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       if(!r.data){status('Não há estoque online. Peça para enviarem primeiro.');busy=false;travar(false);return;}
       var json=r.data.comprimido?await descomprimir(r.data.dados):r.data.dados;
       var n=aplicar(json,r.data.cabecalho,r.data.hora,Date.parse(r.data.enviado_em));
+      try{localStorage.setItem(VER,String(Date.parse(r.data.enviado_em)));}catch(_){}
       status('Estoque carregado: '+n+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'.\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
     }catch(e){status('Falha ao carregar: '+msgErro(e),true);}
     busy=false;travar(false);
   };
+  window.__estoqueOnlineBaixar=async function(cli,souAdmin){
+    if(busy) return false;
+    var q=await cli.from(TAB).select('enviado_em').eq('id',ID).maybeSingle();
+    if(q.error||!q.data) return false;
+    var ver=Date.parse(q.data.enviado_em), tem=0, local=0;
+    try{ if(localStorage.getItem(VER)===String(ver)) return false;
+      tem=!!localStorage.getItem('estoqueGeral_v6_data'); local=Date.parse(localStorage.getItem('estoqueGeral_v6_carregadoEm'))||0; }catch(e){}
+    if(souAdmin&&tem&&local>ver) return false;
+    busy=true;travar(true);
+    try{
+      var r=await cli.from(TAB).select('dados,comprimido,cabecalho,hora,enviado_em').eq('id',ID).maybeSingle();
+      if(r.error||!r.data) return false;
+      var json=r.data.comprimido?await descomprimir(r.data.dados):r.data.dados;
+      aplicar(json,r.data.cabecalho,r.data.hora,Date.parse(r.data.enviado_em));
+      try{localStorage.setItem(VER,String(Date.parse(r.data.enviado_em)));}catch(_){}
+      return true;
+    } finally { busy=false;travar(false); }
+  };
   window.estoqueOnlineExcluir=async function(){
+    if(!window.__estoqSouAdmin){ status('Estoque excluído só deste aparelho.'); return; }
     try{
       if(!navigator.onLine){status('Excluído neste aparelho. Sem internet: o estoque online não foi apagado.',true);return;}
       var cli=await cliente();
@@ -23571,7 +23592,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var cli=await cliente();
       var r=await cli.from(TAB).select('cabecalho,itens,enviado_por,enviado_em').eq('id',ID).maybeSingle();
       if(r.error||busy)return;
-      if(!r.data)status('Nenhum estoque online. Envie o estoque para o outro aparelho baixar. O botão Excluir acima também apaga o online.');
+      if(!r.data)status(window.__estoqSouAdmin?'Nenhum estoque online. O botão Excluir acima também apaga o online.':'Nenhum estoque online no momento.');
       else status('Online: '+(r.data.itens||0)+' itens'+(r.data.cabecalho?' · '+r.data.cabecalho:'')+'\nEnviado por '+(r.data.enviado_por||'—')+' em '+quando(r.data.enviado_em)+'.');
     }catch(_){}
   }
@@ -24915,26 +24936,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
 
   /* ---------- grupos online: o administrador publica, as contas aprovadas atualizam ---------- */
-  var TG='estoq_grupos_online', ON={admin:false, msg:'', ocupado:false};
+  var TG='estoq_grupos_online', VER='estoq_grupos_online_ver', ON={admin:false, msg:'', ocupado:false};
   var CAMPOS=['criados','renomes','icones','atrib','subs','subAtrib','ult','ultGeral'];
   function barraOnline(){
-    var b=function(a,t){ return '<button type="button" class="ed-novo" data-a="'+a+'"'+(ON.ocupado?' disabled':'')+'>'+t+'</button>'; };
-    return '<div class="ed-topo" style="flex-wrap:wrap;gap:8px">'+b('g-atualizar','⟳ Atualizar grupos')+(ON.admin?b('g-publicar','⬆ Publicar para todos'):'')+'</div>'+
-      (ON.msg?'<p class="ed-sub" style="margin:4px 0 10px">'+esc(ON.msg)+'</p>':'');
+    var h=ON.admin?'<div class="ed-topo"><span></span><button type="button" class="ed-novo" data-a="g-publicar"'+(ON.ocupado?' disabled':'')+'>⬆ Publicar para todos</button></div>':'';
+    return h+(ON.msg?'<p class="ed-sub" style="margin:4px 0 10px">'+esc(ON.msg)+'</p>':'');
   }
-  function redesenhar(){ if(S.view==='lojas') render(); }
-  function avisar(t){ ON.msg=t; redesenhar(); }
-  async function verAdmin(){
-    var eh=false;
-    try{
-      var c=window.ccOnlineCliente(), s=await c.auth.getSession(), u=s.data&&s.data.session&&s.data.session.user;
-      if(u&&!u.is_anonymous){
-        var r=await c.from('estoq_perfis').select('status,admin').eq('id',u.id).maybeSingle();
-        eh=!!(r.data&&r.data.admin&&r.data.status==='aprovado');
-      }
-    }catch(e){}
-    if(eh!==ON.admin){ ON.admin=eh; redesenhar(); }
-  }
+  function redesenhar(){ if(S.view==='lojas'&&$('edConteudo')) render(); }
   function erroOnline(e){
     var m=String((e&&e.message)||e||'erro'), k=String((e&&e.code)||'');
     if(k==='PGRST205'||/does not exist|schema cache/i.test(m)) return 'a tabela dos grupos ainda não foi criada no Supabase.';
@@ -24942,38 +24950,36 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(/failed to fetch|networkerror|load failed/i.test(m)) return 'sem internet.';
     return m;
   }
-  async function online(texto,tarefa){
-    if(ON.ocupado) return;
-    if(!navigator.onLine){ avisar('Sem internet. Conecte-se e tente de novo.'); return; }
-    ON.ocupado=true; avisar(texto);
-    try{ var cli=await window.ccOnlineReady(); ON.msg=await tarefa(cli); }
-    catch(e){ ON.msg='Falhou: '+erroOnline(e); }
-    ON.ocupado=false; redesenhar(); verAdmin();
+  async function publicar(){
+    if(ON.ocupado) return 'Já existe um envio em andamento.';
+    ON.ocupado=true; ON.msg='Publicando…'; redesenhar();
+    try{
+      if(!navigator.onLine) throw new Error('sem internet.');
+      var cli=await window.ccOnlineReady(), c=cfg(), d={};
+      CAMPOS.forEach(function(k){ if(c[k]!==undefined) d[k]=c[k]; });
+      var quando=new Date().toISOString();
+      var r=await cli.from(TG).upsert({id:'principal',dados:d,publicado_em:quando},{onConflict:'id'});
+      if(r.error) throw r.error;
+      gravaJ(VER,Date.parse(quando));
+      ON.msg='Grupos publicados. Os outros recebem ao abrir o app.';
+    }catch(e){ ON.msg='Erro: '+erroOnline(e); }
+    ON.ocupado=false; redesenhar(); return ON.msg;
   }
-  function publicarGrupos(){
-    var c=cfg(), n=Object.keys(c.atrib).length;
-    dialogoConfirma('Publicar os seus grupos para todos? ('+c.criados.length+' grupos criados, '+n+' produtos movidos)',function(){
-      online('Publicando…',async function(cli){
-        var d={}; CAMPOS.forEach(function(k){ if(c[k]!==undefined) d[k]=c[k]; });
-        var r=await cli.from(TG).upsert({id:'principal',dados:d,publicado_em:new Date().toISOString()},{onConflict:'id'});
-        if(r.error) throw r.error;
-        return 'Publicado. Os outros já podem tocar em Atualizar grupos.';
-      });
-    });
+  /* chamado sozinho: aplica a versão publicada se ela for nova; devolve true quando aplicou */
+  async function baixar(cli,souAdmin){
+    var q=await cli.from(TG).select('publicado_em').eq('id','principal').maybeSingle();
+    if(q.error||!q.data) return false;
+    var ver=Date.parse(q.data.publicado_em); if(lerJ(VER,0)===ver) return false;
+    var r=await cli.from(TG).select('dados').eq('id','principal').maybeSingle();
+    if(r.error||!r.data||!r.data.dados) return false;
+    var c=cfg(), d=r.data.dados;
+    // o administrador não perde o que mudou e ainda não publicou
+    if(souAdmin&&(c.ultGeral||0)>(d.ultGeral||0)) return false;
+    CAMPOS.forEach(function(k){ if(d[k]===undefined) delete c[k]; else c[k]=d[k]; });
+    if(!salvar(c)) return false;
+    gravaJ(VER,ver); redesenhar(); return true;
   }
-  function atualizarGrupos(){
-    dialogoConfirma('Atualizar os grupos? O que foi mudado nos grupos neste aparelho será substituído.',function(){
-      online('Atualizando…',async function(cli){
-        var r=await cli.from(TG).select('dados,publicado_em').eq('id','principal').maybeSingle();
-        if(r.error) throw r.error;
-        if(!r.data||!r.data.dados) return 'Ainda não há grupos publicados.';
-        var c=cfg(), d=r.data.dados;
-        CAMPOS.forEach(function(k){ if(d[k]===undefined) delete c[k]; else c[k]=d[k]; });
-        if(!salvar(c)) throw new Error('não foi possível salvar no aparelho.');
-        return 'Grupos atualizados (versão de '+fmtData(Date.parse(r.data.publicado_em))+').';
-      });
-    });
-  }
+  window.__gruposOnline={ publicar:publicar, baixar:baixar, admin:function(v){ if(v!==ON.admin){ ON.admin=v; redesenhar(); } } };
 
   /* ---------- telas ---------- */
   function titulo(t){ var e=$('edTitulo'); if(!e) return; if(t==='Editor de grupos') e.innerHTML='Editor<br>de grupos'; else e.textContent=t; }
@@ -25102,8 +25108,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function acao(a,b){
     var c=cfg();
     if(a==='fechar') return fechar();
-    if(a==='g-publicar') return publicarGrupos();
-    if(a==='g-atualizar') return atualizarGrupos();
+    if(a==='g-publicar') return dialogoConfirma('Publicar os seus grupos para todos?',publicar);
     if(a==='emoji'){ var ii=$('edInputIcone'); if(ii){ ii.value=b.v; $('edPrev').textContent=b.v; } return; }
     if(a==='loja'){ S.loja=b.v; S.sub=null; S.view='grupos'; S.busca=''; S.limite=PASSO; return render(); }
     if(a==='grupo'){ S.grupo=b.v; S.sub=null; S.view='grupo'; S.busca=''; S.limite=PASSO; return render(); }
@@ -25191,7 +25196,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.abrirEditorGrupos=function(){
     try{ closeDropdown(); }catch(_){}
     S.view='lojas'; S.loja=null; S.grupo=null; S.sub=null; S.busca=''; S.limite=PASSO;
-    ON.msg=''; carregarDados(); render(); fechar(); mostrarTela('screenEditorGrupos'); verAdmin();
+    ON.msg=''; carregarDados(); render(); fechar(); mostrarTela('screenEditorGrupos'); if(window.estoqOnlineConta) window.estoqOnlineConta();
   };
 })();
 
@@ -25429,6 +25434,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       if(c&&(!perfil||Date.now()-perfilT>CACHE_MS)){ try{ await carregarPerfil(c); }catch(e){} }
     }catch(e){}
     if(bLog) bLog.textContent=perfil?'Login online (conectado)':'Login online';
+    if(window.estoqOnlineConta) setTimeout(window.estoqOnlineConta,0);
     if(bAdm){
       bAdm.style.display=admin()?'':'none';
       if(admin()){
@@ -25481,6 +25487,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       else bt='<button type="button" class="ea-mini ok" data-id="'+esc(p.id)+'" data-st="aprovado">Aprovar</button>';
       h+='<div class="ea-lin st-'+esc(p.status)+'"><div class="ea-em"><b>'+esc(p.email||'(sem e-mail)')+'</b><small>'+esc(ROT[p.status]||p.status)+' · criada '+esc(fmtData(p.criado_em))+'</small></div><div class="ea-bt">'+bt+'</div></div>';
     });
+    h+='<button type="button" class="ea-btn" data-envio="grupos">Publicar grupos para todos</button>';
+    h+='<button type="button" class="ea-btn" data-envio="estoque">Enviar estoque para todos</button>';
     h+='<button type="button" class="ea-btn" data-a="adm-atualizar"'+(admOcupado?' disabled':'')+'>Atualizar lista</button>';
     b.innerHTML=h;
   }
@@ -25507,6 +25515,18 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     }catch(e){ admMsg='Erro: '+traduzir(e); }
     admOcupado=false; renderAdm(); atualizarMenu();
   }
+  /* envio pelo painel: o 1º toque pede confirmação, o 2º envia */
+  document.addEventListener('click',async function(e){
+    var t=e.target.closest&&e.target.closest('#estoqAdminBox [data-envio]'); if(!t||!admin()) return;
+    if(!t.dataset.armado){ t.dataset.armado='1'; t.textContent='Toque de novo para confirmar'; return; }
+    var qual=t.getAttribute('data-envio'); t.disabled=true; t.textContent='Enviando…';
+    if(qual==='grupos'){ admMsg=await window.__gruposOnline.publicar(); }
+    else {
+      await window.estoqueOnlineEnviar();
+      var n=$('estoqueOnlineStatus'); admMsg=n?((/erro/.test(n.className)?'Erro: ':'')+n.textContent):'';
+    }
+    renderAdm();
+  });
   window.estoqAdminAbrir=async function(){
     var o=admBox(); admMsg=''; lista=[]; o.classList.add('aberto'); renderAdm();
     try{ await window.estoqAuthExigir(cliente()); }catch(e){ admMsg='Erro: '+traduzir(e); renderAdm(); return; }
@@ -25545,4 +25565,60 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     })(0);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',checarRecuperacao); else checarRecuperacao();
+})();
+
+;
+/* ##### MARCADOR: Online automatico (botões só do administrador e recebimento sozinho) ##### */
+(function(){
+  'use strict';
+  var K='estoq_sou_admin', ultima=0, rodando=false, pendente=false;
+  var OCUPADAS=['screenCheck','screenEspecifica','screenContadorMoveis','screenStockMoveis','screenStockAires','screenStockSofas','screenStockMotos','screenTodosItens','screenDiferencas','screenEditorGrupos','screenStockGeral'];
+  function $(i){ return document.getElementById(i); }
+  function botoes(adm){
+    window.__estoqSouAdmin=adm;
+    var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
+    if(env) env.style.display=adm?'':'none';
+    if(car) car.style.gridColumn=adm?'':'1/-1';
+    if(window.__gruposOnline) window.__gruposOnline.admin(adm);
+  }
+  /* lê a conta sem abrir a janela de login */
+  async function conta(){
+    try{
+      var c=window.ccOnlineCliente(), s=await c.auth.getSession(), u=s.data&&s.data.session&&s.data.session.user;
+      if(!u||u.is_anonymous){ localStorage.removeItem(K); botoes(false); return null; }
+      var r=await c.from('estoq_perfis').select('status,admin').eq('id',u.id).maybeSingle();
+      if(r.error) return null;
+      var ok=!!(r.data&&r.data.status==='aprovado'), adm=ok&&!!r.data.admin;
+      if(adm) localStorage.setItem(K,'1'); else localStorage.removeItem(K);
+      botoes(adm);
+      return ok?{cli:c,admin:adm}:null;
+    }catch(e){ return null; }
+  }
+  function ocupado(){ return OCUPADAS.some(function(id){ var e=$(id); return e&&!e.classList.contains('hidden'); }); }
+  function aviso(t){
+    var d=document.createElement('div'); d.textContent=t; d.setAttribute('role','status');
+    d.style.cssText='position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;background:#061426;color:#fff;border:1px solid #00D8F5;border-radius:999px;padding:10px 18px;font-size:14px;white-space:nowrap;pointer-events:none';
+    document.body.appendChild(d); setTimeout(function(){ d.remove(); },3500);
+  }
+  async function receber(){
+    if(rodando||!navigator.onLine) return;
+    if(ocupado()){ pendente=true; return; }
+    rodando=true; pendente=false; ultima=Date.now();
+    try{
+      var k=await conta();
+      if(k){
+        var g=false, e=false;
+        try{ g=await window.__gruposOnline.baixar(k.cli,k.admin); }catch(x){}
+        if(ocupado()) pendente=true;
+        else try{ e=await window.__estoqueOnlineBaixar(k.cli,k.admin); }catch(x){}
+        if(g||e) aviso(g&&e?'Estoque e grupos atualizados':(g?'Grupos atualizados':'Estoque atualizado'));
+      }
+    } finally { rodando=false; }
+  }
+  window.estoqOnlineConta=async function(){ await conta(); if(Date.now()-ultima>30000) receber(); };
+  botoes(localStorage.getItem(K)==='1');
+  setTimeout(receber,4000);
+  window.addEventListener('online',receber);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Date.now()-ultima>30000) receber(); });
+  setInterval(function(){ if(document.hidden) return; if(pendente||Date.now()-ultima>300000) receber(); },20000);
 })();
