@@ -25578,6 +25578,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function botoes(adm){
     window.__estoqSouAdmin=adm;
     try{ document.documentElement.classList.toggle('estoq-nao-admin',!adm); }catch(e){}
+    try{ document.querySelectorAll('[data-hub="editorgrupos"]').forEach(function(x){ if(adm) x.style.removeProperty('display'); else x.style.setProperty('display','none','important'); }); }catch(e){}
     var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
     if(env) env.style.display=adm?'':'none';
     if(car) car.style.display='none';

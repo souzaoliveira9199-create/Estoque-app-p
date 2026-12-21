@@ -4184,4 +4184,4 @@ body.dark-mode .ea-mini.no{color:#ff7b7b}
 
 
 /* ===== [900] CSS: editor-grupos-so-admin | MARCADOR: editor-grupos-so-admin ===== */
-.estoq-nao-admin [data-hub="editorgrupos"]{display:none !important;}
+html.estoq-nao-admin #screenHub.gst .gst-itens .gst-item[data-hub="editorgrupos"],html.estoq-nao-admin #screenHub .gst-item[data-hub="editorgrupos"],html.estoq-nao-admin [data-hub="editorgrupos"]{display:none !important;}
