@@ -24914,6 +24914,67 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     modal(h);
   }
 
+  /* ---------- grupos online: o administrador publica, as contas aprovadas atualizam ---------- */
+  var TG='estoq_grupos_online', ON={admin:false, msg:'', ocupado:false};
+  var CAMPOS=['criados','renomes','icones','atrib','subs','subAtrib','ult','ultGeral'];
+  function barraOnline(){
+    var b=function(a,t){ return '<button type="button" class="ed-novo" data-a="'+a+'"'+(ON.ocupado?' disabled':'')+'>'+t+'</button>'; };
+    return '<div class="ed-topo" style="flex-wrap:wrap;gap:8px">'+b('g-atualizar','⟳ Atualizar grupos')+(ON.admin?b('g-publicar','⬆ Publicar para todos'):'')+'</div>'+
+      (ON.msg?'<p class="ed-sub" style="margin:4px 0 10px">'+esc(ON.msg)+'</p>':'');
+  }
+  function redesenhar(){ if(S.view==='lojas') render(); }
+  function avisar(t){ ON.msg=t; redesenhar(); }
+  async function verAdmin(){
+    var eh=false;
+    try{
+      var c=window.ccOnlineCliente(), s=await c.auth.getSession(), u=s.data&&s.data.session&&s.data.session.user;
+      if(u&&!u.is_anonymous){
+        var r=await c.from('estoq_perfis').select('status,admin').eq('id',u.id).maybeSingle();
+        eh=!!(r.data&&r.data.admin&&r.data.status==='aprovado');
+      }
+    }catch(e){}
+    if(eh!==ON.admin){ ON.admin=eh; redesenhar(); }
+  }
+  function erroOnline(e){
+    var m=String((e&&e.message)||e||'erro'), k=String((e&&e.code)||'');
+    if(k==='PGRST205'||/does not exist|schema cache/i.test(m)) return 'a tabela dos grupos ainda não foi criada no Supabase.';
+    if(k==='42501'||/row-level security|permission denied/i.test(m)) return 'esta conta não tem permissão.';
+    if(/failed to fetch|networkerror|load failed/i.test(m)) return 'sem internet.';
+    return m;
+  }
+  async function online(texto,tarefa){
+    if(ON.ocupado) return;
+    if(!navigator.onLine){ avisar('Sem internet. Conecte-se e tente de novo.'); return; }
+    ON.ocupado=true; avisar(texto);
+    try{ var cli=await window.ccOnlineReady(); ON.msg=await tarefa(cli); }
+    catch(e){ ON.msg='Falhou: '+erroOnline(e); }
+    ON.ocupado=false; redesenhar(); verAdmin();
+  }
+  function publicarGrupos(){
+    var c=cfg(), n=Object.keys(c.atrib).length;
+    dialogoConfirma('Publicar os seus grupos para todos? ('+c.criados.length+' grupos criados, '+n+' produtos movidos)',function(){
+      online('Publicando…',async function(cli){
+        var d={}; CAMPOS.forEach(function(k){ if(c[k]!==undefined) d[k]=c[k]; });
+        var r=await cli.from(TG).upsert({id:'principal',dados:d,publicado_em:new Date().toISOString()},{onConflict:'id'});
+        if(r.error) throw r.error;
+        return 'Publicado. Os outros já podem tocar em Atualizar grupos.';
+      });
+    });
+  }
+  function atualizarGrupos(){
+    dialogoConfirma('Atualizar os grupos? O que foi mudado nos grupos neste aparelho será substituído.',function(){
+      online('Atualizando…',async function(cli){
+        var r=await cli.from(TG).select('dados,publicado_em').eq('id','principal').maybeSingle();
+        if(r.error) throw r.error;
+        if(!r.data||!r.data.dados) return 'Ainda não há grupos publicados.';
+        var c=cfg(), d=r.data.dados;
+        CAMPOS.forEach(function(k){ if(d[k]===undefined) delete c[k]; else c[k]=d[k]; });
+        if(!salvar(c)) throw new Error('não foi possível salvar no aparelho.');
+        return 'Grupos atualizados (versão de '+fmtData(Date.parse(r.data.publicado_em))+').';
+      });
+    });
+  }
+
   /* ---------- telas ---------- */
   function titulo(t){ var e=$('edTitulo'); if(!e) return; if(t==='Editor de grupos') e.innerHTML='Editor<br>de grupos'; else e.textContent=t; }
   function topo(){ try{ var sc=document.scrollingElement||document.documentElement; sc.scrollTop=0; document.body.scrollTop=0; var sEl=$('screenEditorGrupos'); if(sEl) sEl.scrollTop=0; var w=$('edConteudo'); if(w) w.scrollTop=0; window.scrollTo(0,0); }catch(_){} }
@@ -24921,7 +24982,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function render(){
     var el=$('edConteudo'); if(!el) return;
     var chave=S.view+'|'+S.loja+'|'+S.grupo+'|'+S.sub; if(chave!==_vAnt){ _vAnt=chave; topo(); setTimeout(topo,0); }
-    if(!S.dados.length){ titulo('Editor de grupos'); el.innerHTML='<div class="ed-vazio">Carregue a planilha do estoque primeiro (tela inicial) para editar os grupos.</div>'; return; }
+    if(!S.dados.length){ titulo('Editor de grupos'); el.innerHTML=barraOnline()+'<div class="ed-vazio">Carregue a planilha do estoque primeiro (tela inicial) para editar os grupos.</div>'; return; }
     if(S.view==='lojas') return renderLojas(el);
     if(S.view==='grupos') return renderGrupos(el);
     if(S.view==='novos') return renderNovos(el);
@@ -24930,7 +24991,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function renderLojas(el){
     titulo('Editor de grupos');
     var c=cfg(), nov=lerJ(KNV,{}), R=resumoLojas(c,nov);
-    var h='';
+    var h=barraOnline();
     var lojas=[{cod:'*',nome:'Todas as lojas',ic:'🏬'}].concat(S.cods.map(function(l){ return {cod:l.cod,nome:l.nome,ic:'🏪'}; }));
     lojas.forEach(function(l){
       var r=R[l.cod]||{n:0,fora:0,novos:0}, ts=(l.cod==='*')?c.ultGeral:c.ult[l.cod];
@@ -25041,6 +25102,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function acao(a,b){
     var c=cfg();
     if(a==='fechar') return fechar();
+    if(a==='g-publicar') return publicarGrupos();
+    if(a==='g-atualizar') return atualizarGrupos();
     if(a==='emoji'){ var ii=$('edInputIcone'); if(ii){ ii.value=b.v; $('edPrev').textContent=b.v; } return; }
     if(a==='loja'){ S.loja=b.v; S.sub=null; S.view='grupos'; S.busca=''; S.limite=PASSO; return render(); }
     if(a==='grupo'){ S.grupo=b.v; S.sub=null; S.view='grupo'; S.busca=''; S.limite=PASSO; return render(); }
@@ -25128,7 +25191,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   window.abrirEditorGrupos=function(){
     try{ closeDropdown(); }catch(_){}
     S.view='lojas'; S.loja=null; S.grupo=null; S.sub=null; S.busca=''; S.limite=PASSO;
-    carregarDados(); render(); fechar(); mostrarTela('screenEditorGrupos');
+    ON.msg=''; carregarDados(); render(); fechar(); mostrarTela('screenEditorGrupos'); verAdmin();
   };
 })();
 
