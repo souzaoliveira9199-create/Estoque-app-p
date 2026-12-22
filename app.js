@@ -14155,7 +14155,7 @@ function repoBaixarPdf(doc, nomeArquivo){
   var LS_ENV='repo_envios_v3', PASSO=30;
   var EXCLUIDAS=['1 - 87','1 - 163','1 - 85','1 - 36','20 - 101'];
   var provSel={}, provTmp={}, provAbertos={}, provLista=[];
-  var grpSel={}, grpTmp={};
+  var grpSel={}, grpTmp={}, subSel={}, subTmp={}, grpAbertos={};
 
 var GRUPOS_APP=[
 ['Aires','❄️',/acond|ar condicionado|\bsplit\b|btu|climatizador|\baire\b.*(inverter|split)|soporte.*\baire/],
@@ -14340,7 +14340,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     window.__repoPronto=false;
     document.body.classList.remove('repo-nav-oculta');
     mostrarTela('repoScreenEstoque'); window.scrollTo(0,0);
-    provSel={}; grpSel={}; selLj={}; selOrd=[]; $('repoEsInfo').textContent='Carregando estoque...';
+    provSel={}; grpSel={}; subSel={}; selLj={}; selOrd=[]; $('repoEsInfo').textContent='Carregando estoque...';
     var feito=false;
     function aplicar(geral){
       if(feito) return; feito=true;
@@ -14374,7 +14374,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var chipProv='<button type="button" class="ro-sug-btn'+(np?' on':'')+'" onclick="repoEsProvAbrir()">🏭 Provedores'+(np?' ('+np+') <i class="x" onclick="event.stopPropagation();repoEsProvLimpar()">✕</i>':'')+'</button>';
     var ns=Object.keys(selLj).length;
     if(!ns) analisar=false;
-    var ng=Object.keys(grpSel).length;
+    var ng=Object.keys(grpSel).length+Object.keys(subSel).length;
     var chipGrp='<button type="button" class="ro-sug-btn'+(ng?' on':'')+'" onclick="repoEsGrpAbrir()">🗂️ Grupo'+(ng?' ('+ng+') <i class="x" onclick="event.stopPropagation();repoEsGrpLimpar()">✕</i>':'')+'</button>';
     var pb=$('repoEsProvBox'); if(pb) pb.innerHTML=chipGrp+chipProv;
     var fb=$('repoFiltrosBtn'); if(fb){ var nf=ns; fb.className='ro-filt-ico'+(nf?' on':''); if(nf) fb.setAttribute('data-n',nf); else fb.removeAttribute('data-n'); }
@@ -14546,7 +14546,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var t=norm(busca.trim());
     var src=base;
     if(Object.keys(provSel).length) src=base.filter(function(r){ return provSel[r.provK]; });
-    if(Object.keys(grpSel).length) src=src.filter(function(r){ return grpSel[r.grp]; });
+    if(Object.keys(grpSel).length||Object.keys(subSel).length) src=src.filter(grpOk);
     var sel=Object.keys(selLj);
     if(sel.length) src=src.filter(function(r){ return sel.some(function(k){ return r.qs[+k]>0; }); });
     if(soFalta&&selOrd.length>1) src=src.filter(function(r){ var pl=planoCmp(r); return r.qs[pl.o]>0&&pl.ds.length>0; });
@@ -14621,7 +14621,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function atualizarInfo(){
     if(!carregado) return;
     var np=Object.keys(provSel).length;
-    $('repoEsInfo').textContent=lista.length+(lista.length===1?' produto':' produtos')+(np?' · filtrado por provedor':'')+(Object.keys(grpSel).length?' · filtrado por grupo':'')+(soFalta?' · só o que tem na origem e falta no destino':'')+(Object.keys(selLj).length?' · comparando '+Object.keys(selLj).map(function(k){ return nomeLoja(lojas[+k]); }).join(' + '):'');
+    $('repoEsInfo').textContent=lista.length+(lista.length===1?' produto':' produtos')+(np?' · filtrado por provedor':'')+((Object.keys(grpSel).length||Object.keys(subSel).length)?' · filtrado por grupo':'')+(soFalta?' · só o que tem na origem e falta no destino':'')+(Object.keys(selLj).length?' · comparando '+Object.keys(selLj).map(function(k){ return nomeLoja(lojas[+k]); }).join(' + '):'');
   }
   function atualizarTudo(){ montarLista(); atualizarInfo(); renderLista(); barra(); }
   function recarregarCard(i){
@@ -14686,36 +14686,67 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   };
   window.repoEsProvLimpar=function(){ provSel={}; provRefaz(); };
 
+  function grpOk(r){
+    if(grpSel[r.grp]) return true;
+    if(!Object.keys(subSel).length) return false;
+    var sb=subgruposDeItem(r.it); return !!subSel[sb?sb.id:'sem|'+r.grp];
+  }
   function grpValores(){
     var src=base;
     if(Object.keys(provSel).length) src=src.filter(function(r){ return provSel[r.provK]; });
     var sel=Object.keys(selLj);
     if(sel.length) src=src.filter(function(r){ return sel.some(function(k){ return r.qs[+k]>0; }); });
-    var m={}; src.forEach(function(r){ m[r.grp]=(m[r.grp]||0)+1; });
-    return GRUPOS_APP.map(function(g){ return {v:g[0],i:g[1],n:m[g[0]]||0}; }).filter(function(x){ return x.n>0||grpSel[x.v]; });
+    var m={}, subsG={}, semG={};
+    src.forEach(function(r){
+      m[r.grp]=(m[r.grp]||0)+1;
+      var sb=subgruposDeItem(r.it);
+      if(!sb) semG[r.grp]=(semG[r.grp]||0)+1;
+      if(sb){ var o=subsG[r.grp]=subsG[r.grp]||{}; if(!o[sb.id]) o[sb.id]={id:sb.id,nome:sb.nome,icone:sb.icone||'📂',n:0}; o[sb.id].n++; }
+    });
+    return GRUPOS_APP.map(function(g){
+      var o=subsG[g[0]]||{}, lst=Object.keys(o).map(function(k){ return o[k]; }).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}); });
+      if(lst.length&&semG[g[0]]) lst.push({id:'sem|'+g[0],nome:'Sem subgrupo',icone:'📄',n:semG[g[0]]});
+      return {v:g[0],i:g[1],n:m[g[0]]||0,subs:lst};
+    }).filter(function(x){ return x.n>0||grpSel[x.v]; });
   }
   window.repoEsGrpAbrir=function(){
     grpTmp={}; Object.keys(grpSel).forEach(function(k){ grpTmp[k]=true; });
+    subTmp={}; Object.keys(subSel).forEach(function(k){ subTmp[k]=true; });
     repoEsGrpRender();
     $('repoEsGrp').classList.add('active'); try{ atualizarBloqueioModais(); }catch(_){}
   };
   window.repoEsGrpFechar=function(){ $('repoEsGrp').classList.remove('active'); try{ atualizarBloqueioModais(); }catch(_){} };
   window.repoEsGrpRender=function(){
     var box=$('repoEsGrpLista'); if(!box) return;
-    var vals=grpValores(), n=0; vals.forEach(function(x){ if(grpTmp[x.v]) n+=x.n; });
-    var ap=$('repoEsGrpAplicar'); if(ap) ap.textContent=Object.keys(grpTmp).length?('Ver '+n+' produto'+(n===1?'':'s')):'Aplicar';
+    var vals=grpValores(), n=0, topo=box.scrollTop;
+    vals.forEach(function(x){ if(grpTmp[x.v]) n+=x.n; else x.subs.forEach(function(sb){ if(subTmp[sb.id]) n+=sb.n; }); });
+    var ap=$('repoEsGrpAplicar'); if(ap) ap.textContent=(Object.keys(grpTmp).length||Object.keys(subTmp).length)?('Ver '+n+' produto'+(n===1?'':'s')):'Aplicar';
     if(!vals.length){ box.innerHTML='<div class="ro-vazio">Nenhum grupo disponível.</div>'; return; }
     box.innerHTML=vals.map(function(x){
-      return '<div class="rp-item"><label class="rp-opt"><input type="checkbox" '+(grpTmp[x.v]?'checked':'')+' data-k="'+esc(x.v)+'" onchange="repoEsGrpMarcar(this.getAttribute(\'data-k\'),this.checked)"><span class="gi">'+x.i+'</span><span class="rp-nome">'+esc(x.v)+'</span><span class="rp-qtd">'+x.n+'</span></label></div>';
+      var marc=!!grpTmp[x.v], tem=x.subs.length>0, ab=!!grpAbertos[x.v];
+      var h='<div class="rp-item'+(tem?' tem-sub':'')+'"><label class="rp-opt"><input type="checkbox" '+(marc?'checked':'')+' data-k="'+esc(x.v)+'" onchange="repoEsGrpMarcar(this.getAttribute(\'data-k\'),this.checked)"><span class="gi">'+x.i+'</span><span class="rp-nome">'+esc(x.v)+'</span><span class="rp-qtd">'+x.n+'</span></label>';
+      if(tem) h+='<button type="button" class="rp-seta" data-k="'+esc(x.v)+'" onclick="repoEsGrpAbrirSub(this.getAttribute(\'data-k\'))" aria-label="Ver subgrupos">'+(ab?'▾':'▸')+'</button>';
+      if(tem&&ab) h+='<div class="rp-subs">'+x.subs.map(function(sb){
+        return '<label class="rp-opt rp-sub"><input type="checkbox" '+((marc||subTmp[sb.id])?'checked':'')+(marc?' disabled':'')+' data-s="'+esc(sb.id)+'" onchange="repoEsGrpSubMarcar(this.getAttribute(\'data-s\'),this.checked)"><span class="gi">'+esc(sb.icone)+'</span><span class="rp-nome">'+esc(sb.nome)+'</span><span class="rp-qtd">'+sb.n+'</span></label>';
+      }).join('')+'</div>';
+      return h+'</div>';
     }).join('');
+    box.scrollTop=topo;
   };
-  window.repoEsGrpMarcar=function(k,on){ if(on) grpTmp[k]=true; else delete grpTmp[k]; repoEsGrpRender(); };
-  window.repoEsGrpLimparSel=function(){ grpTmp={}; repoEsGrpRender(); };
+  window.repoEsGrpMarcar=function(k,on){
+    if(on){ grpTmp[k]=true; grpValores().forEach(function(x){ if(x.v===k) x.subs.forEach(function(sb){ delete subTmp[sb.id]; }); }); }
+    else delete grpTmp[k];
+    repoEsGrpRender();
+  };
+  window.repoEsGrpSubMarcar=function(id,on){ if(on) subTmp[id]=true; else delete subTmp[id]; repoEsGrpRender(); };
+  window.repoEsGrpAbrirSub=function(k){ grpAbertos[k]=!grpAbertos[k]; repoEsGrpRender(); };
+  window.repoEsGrpLimparSel=function(){ grpTmp={}; subTmp={}; repoEsGrpRender(); };
   window.repoEsGrpAplicar=function(){
     grpSel={}; Object.keys(grpTmp).forEach(function(k){ grpSel[k]=true; });
+    subSel={}; Object.keys(subTmp).forEach(function(k){ subSel[k]=true; });
     repoEsGrpFechar(); provRefaz();
   };
-  window.repoEsGrpLimpar=function(){ grpSel={}; provRefaz(); };
+  window.repoEsGrpLimpar=function(){ grpSel={}; subSel={}; provRefaz(); };
 
   var tBusca=null;
   window.repoEsBuscar=function(v){
@@ -25702,7 +25733,8 @@ window.renderizarGruposEspecifica = function () {
             const dv = subgruposDividir(g);
             let corpo = '';
             if (dv.pastas.length) {
-                dv.pastas.forEach(p => {
+                const todasPastas = dv.soltos.length ? dv.pastas.concat([{ id: 'sem', nome: 'Sem subgrupo', icone: '📄', itens: dv.soltos }]) : dv.pastas;
+                todasPastas.forEach(p => {
                     const k = g.nome + '||' + p.id;
                     const kk = escaparHtml(k);
                     const ab = especSubAbertos.has(k);
@@ -25717,9 +25749,6 @@ window.renderizarGruposEspecifica = function () {
                     </div>`;
                     if (ab) corpo += '<div class="espec-fab-cats">' + p.itens.map(linhaProd).join('') + '</div>';
                 });
-                if (dv.soltos.length) {
-                    corpo += '<div style="font-size:.72rem;color:var(--text-muted);padding:10px 0 2px;">Sem subgrupo</div>' + dv.soltos.map(linhaProd).join('');
-                }
                 prods = '<div class="espec-fab-cats"><div class="espec-fab-prods" style="max-height:340px;">' + corpo + '</div></div>';
             } else {
                 prods = '<div class="espec-fab-cats"><div class="espec-fab-prods" style="max-height:280px;">' + g.itens.map(linhaProd).join('') + '</div></div>';
@@ -25750,7 +25779,8 @@ window.toggleSubgrupoEspecifica = function (el) {
     const pos = k.indexOf('||');
     const g = especGrpLista.find(x => x.nome === k.slice(0, pos));
     if (!g) return;
-    const p = subgruposDividir(g).pastas.find(x => x.id === k.slice(pos + 2));
+    const dv2 = subgruposDividir(g), idp = k.slice(pos + 2);
+    const p = idp === 'sem' ? { itens: dv2.soltos } : dv2.pastas.find(x => x.id === idp);
     if (!p) return;
     p.itens.forEach(it => {
         const c = String(it.cod);
@@ -25793,7 +25823,7 @@ function egSubgruposNoIframe() {
         if (egGrupoSelecionados.indexOf(grupoAppDe(it)) >= 0) return true;
         if (!ns) return false;
         var s = subDe(it);
-        return !!(s && egSubSel[s.id]);
+        return !!(egSubSel[s ? s.id : 'sem|' + grupoAppDe(it)]);
     };
     window.egGrupoRotulo = function () {
         var b = document.getElementById('btnFiltroGrupo'), l = document.getElementById('egGrupoLabel');
@@ -25807,7 +25837,8 @@ function egSubgruposNoIframe() {
             if (!egProvOk(it)) return;
             var fl = aplicarFiltroLojasNoItem(it), ok = Object.keys(fl.lojas || {}).some(function (c) { return (Number(fl.lojas[c].qtd) || 0) > 0; });
             if (!ok || it.isMoto) return;
-            var s = subDe(it); if (s) m[s.id] = (m[s.id] || 0) + 1;
+            var s = subDe(it), k = s ? s.id : 'sem|' + grupoAppDe(it);
+            m[k] = (m[k] || 0) + 1;
         });
         return m;
     }
@@ -25818,6 +25849,7 @@ function egSubgruposNoIframe() {
         box.innerHTML = egGrupoValores().map(function (x) {
             var gid = cache.gidDe[x.v];
             var subs = cache.subs.filter(function (s) { return s.g === gid && cont[s.id] > 0; });
+            if (subs.length && cont['sem|' + x.v] > 0) subs.push({ id: 'sem|' + x.v, nome: 'Sem subgrupo', icone: '📄' });
             var marc = egGrupoTemp.indexOf(x.v) >= 0, ab = !!abertos[x.v];
             var h = '<div class="egs-g"><div class="opt egs-h" data-v="' + esc(x.v) + '"><input type="checkbox" data-v="' + esc(x.v) + '"' + (marc ? ' checked' : '') + '><span class="gi">' + x.i + '</span><span>' + esc(x.v) + '</span><small>' + x.n + '</small>' + (subs.length ? '<span class="egs-seta">' + (ab ? '▾' : '▸') + '</span>' : '') + '</div>';
             if (subs.length && ab) {
@@ -25843,6 +25875,7 @@ function egSubgruposNoIframe() {
             if (!cache) carregarCfg();
             var gid = cache.gidDe[v];
             cache.subs.forEach(function (s) { if (s.g === gid) delete egSubSel[s.id]; });
+            delete egSubSel['sem|' + v];
         } else if (!i.checked && k >= 0) egGrupoTemp.splice(k, 1);
         aplicar();
     };
@@ -25877,3 +25910,26 @@ function egSubgruposNoIframe() {
         return i >= 0 ? html.slice(0, i) + add + html.slice(i) : html + add;
     };
 })();
+
+
+/* ===== [902] JS: subgrupos-reposicao | MARCADOR: subgrupos-reposicao ===== */
+// Subgrupo de um produto (ou null), lido do Editor de grupos. Usado no filtro Grupo da Reposição.
+let _sgT = 0, _sgC = null;
+function subgruposDeItem(it) {
+    if (!it) return null;
+    const agora = Date.now();
+    if (!_sgC || agora - _sgT > 1500) {
+        let c = {};
+        try { c = JSON.parse(localStorage.getItem('estoq_grupos_editor_v1') || '{}') || {}; } catch (e) { c = {}; }
+        const porId = {};
+        (Array.isArray(c.subs) ? c.subs : []).forEach(x => { porId[x.id] = x; });
+        const gidDe = {};
+        const ids = (window.__gedApi && window.__gedApi.ged && window.__gedApi.ged.ids) || {};
+        Object.keys(ids).forEach(k => { gidDe[ids[k]] = k; });
+        _sgC = { porId, atrib: c.subAtrib || {}, gidDe };
+        _sgT = agora;
+    }
+    const sb = _sgC.porId[_sgC.atrib[String(it.cod == null ? '' : it.cod).trim()]];
+    if (!sb) return null;
+    return sb.g === _sgC.gidDe[window.__gedApi.de(it)] ? sb : null;
+}
