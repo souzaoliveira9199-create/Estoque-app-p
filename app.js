@@ -25628,7 +25628,14 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     try{ document.querySelectorAll('[data-hub="editorgrupos"]').forEach(function(x){ if(adm) x.style.removeProperty('display'); else x.style.setProperty('display','none','important'); }); }catch(e){}
     var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
     if(env) env.style.display=adm?'':'none';
-    var lst=$('abrirListaBtn'); if(lst) lst.style.display=adm?'':'none';
+    var lst=$('abrirListaBtn');
+    if(!lst&&env){ /* cria o botao mesmo que o index.html seja o antigo */
+      lst=document.createElement('button'); lst.type='button'; lst.id='abrirListaBtn';
+      lst.className='settings-gear-option'; lst.textContent='Abrir lista';
+      lst.onclick=function(){ window.abrirPesquisaLista(); };
+      env.parentNode.insertBefore(lst,env.nextSibling);
+    }
+    if(lst) lst.style.display=adm?'':'none';
     if(car) car.style.display='none';
     if(window.__gruposOnline) window.__gruposOnline.admin(adm);
   }
@@ -26102,7 +26109,12 @@ function subgruposDeItem(it) {
   function pintar(){
     var p=partes(ler(H));
     $('avEstData').textContent=p?p.data:'Data não identificada';
-    $('avEstHora').textContent=p&&p.hora?'às '+p.hora:'horário não informado na planilha';
+    /* horario em que o administrador carregou/enviou o estoque */
+    var q=deData(new Date(Number(ler('estoq_planilha_enviada_em'))||NaN));
+    var hora='';
+    if(q) hora=(p&&p.data===q.data?'às ':'carregado em '+q.data.slice(0,5)+' às ')+q.hora;
+    else if(p&&p.hora) hora='às '+p.hora;
+    $('avEstHora').textContent=hora;
   }
   function fechar(){
     var o=$('avisoEstoqueModal'); if(o) o.classList.remove('active');
