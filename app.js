@@ -24067,8 +24067,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       if(g.ok){
         var v=Math.max(0,(g.pico||0)-sd);
         if(v>(g.qtd||0)) v=g.qtd;
-        if(v!==(g.vend||0)){ g.vend=v; mud=true; }
-        if(sd===0){ r.vendEm=Math.max(de,g.ts); g.vend=g.qtd; mud=true; }
+        // venda agora é confirmada no aviso [909]
+        
       }
     });
     if(mud) salvar();
@@ -24088,6 +24088,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; }
     ir();
   };
+  window.__remRecarregar=function(){ carregar(); render(); };
   window.remFechar=function(){ closeModal('remOverlay'); bloq(); };
 
   // ---------- desenho ----------
@@ -24668,6 +24669,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     }
     var s=S(); if(s&&s.preparar&&!lojas().length){ s.preparar(function(){ ir(); }); return; } ir();
   };
+  window.__obsRecarregar=function(){ return recarregar().then(function(){ if($('obsChips')) render(); }); };
   window.obsFechar=function(){ closeModal('obsOverlay'); try{ atualizarBloqueioModais(); }catch(_){} };
   window.obsBuscar=function(v){ q=String(v||'').trim(); render(); };
   window.obsFoto=function(id,i){ var o=obs.find(function(x){ return x.id===id; }); if(!o) return; $('obsFotoImg').src=o.fotos[i]; openModal('obsFotoOverlay'); };
@@ -26436,4 +26438,159 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
       });
     }).catch(function(e){ console.error(e); aviso('Não consegui gerar a imagem.'); });
   };
+})();
+
+;
+/* ===== [909] JS: avisos-movimento-estoque | MARCADOR: avisos-movimento-estoque ===== */
+/* Compara o Estoque Geral com o que é acompanhado (Observações e Remanejar parados) e avisa. Nada muda sem confirmar. */
+(function(){
+  var BK='estoq_avisos_mov_v1', RK='estoq_remanejo_v1', avisos=[], assin='', rodando=false;
+  function ler(k,d){ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(_){ return d; } }
+  function gravar(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(_){} }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return '&#'+c.charCodeAt(0)+';'; }); }
+  function nc(c){ return String(c==null?'':c).trim().replace(/^0+/,'').toLowerCase(); }
+  function nome(c){ try{ return window.__repoSug.nome(c); }catch(_){ return String(c); } }
+  function estoqueG(){
+    try{ if(estoqueGeralCacheDados&&estoqueGeralCacheDados.length) return estoqueGeralCacheDados; }catch(_){}
+    try{ return obterEstoqueGeralSalvo()||[]; }catch(_){ return []; }
+  }
+  function db(modo){
+    return new Promise(function(ok,err){
+      var r=indexedDB.open('estoq_obsprod_db_v1',1);
+      r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains('obs')) r.result.createObjectStore('obs',{keyPath:'id'}); };
+      r.onerror=function(){ err(r.error); };
+      r.onsuccess=function(){ ok(r.result.transaction('obs',modo).objectStore('obs')); };
+    });
+  }
+  function pedir(q){ return new Promise(function(ok,err){ q.onsuccess=function(){ ok(q.result); }; q.onerror=function(){ err(q.error); }; }); }
+  function chs(it,l){
+    var x=it&&it.lojas&&it.lojas[l];
+    return ((x&&x.listaMotos)||[]).map(function(m){ return String((m&&m.chassi)||'').trim().toUpperCase(); }).filter(Boolean);
+  }
+  function qts(it){ var o={}; Object.keys((it&&it.lojas)||{}).forEach(function(l){ o[l]=Number(it.lojas[l].qtd)||0; }); return o; }
+  function ondeEsta(it,ch,menos){ return Object.keys((it&&it.lojas)||{}).filter(function(l){ return l!==menos&&chs(it,l).indexOf(ch)>=0; })[0]||''; }
+
+  function examinar(t,it,base,lojasOk){
+    var k=t.k, loja=t.loja; if(!lojasOk[loja]) return;
+    var q=qts(it), agora=q[loja]||0, lista=chs(it,loja), b=base[k];
+    if(!b||b.l!==loja) b=base[k]={l:loja,q:Math.max(agora,t.min||0),todas:q,ch:lista,visto:{}};
+    function av(tipo,ch,dest,txt){ if(!b.visto[ch+'|'+dest]) avisos.push({t:t,tipo:tipo,ch:ch,dest:dest,txt:txt,agora:agora,d:b.q-agora}); }
+    var motos=t.chassi?[String(t.chassi).trim().toUpperCase()]:b.ch;
+    var temChassi=!it||Object.keys(it.lojas||{}).some(function(l){ return chs(it,l).length; });
+    if(motos.length&&temChassi){
+      motos.forEach(function(ch){
+        if(lista.indexOf(ch)>=0) return;
+        var dest=ondeEsta(it,ch,loja);
+        if(dest) av('moto',ch,dest,'Chassi '+ch+' saiu de '+nome(loja)+' e agora está em '+nome(dest)+'.');
+        else av('moto',ch,'','Chassi '+ch+' sumiu do estoque de '+nome(loja)+' (pode ter sido vendida).');
+      });
+      if(!t.chassi) lista.forEach(function(c){ if(b.ch.indexOf(c)<0) b.ch.push(c); });
+    }else if(agora<b.q){
+      var subiu=Object.keys(q).filter(function(l){ return l!==loja&&q[l]>((b.todas||{})[l]||0); }).map(function(l){ return nome(l)+' +'+(q[l]-((b.todas||{})[l]||0)); });
+      avisos.push({t:t,tipo:'qtd',agora:agora,d:b.q-agora,txt:'Estoque em '+nome(loja)+' diminuiu de '+b.q+' para '+agora+'.'+(subiu.length?' Aumentou em: '+subiu.join(', ')+'.':'')});
+    }else{ b.q=agora; b.todas=q; }
+  }
+
+  function verificar(){
+    if(rodando) return Promise.resolve(); var g=estoqueG(); if(!g.length) return Promise.resolve();
+    rodando=true;
+    var mapa={}, lojasOk={};
+    g.forEach(function(it){ if(!it) return; mapa[nc(it.cod)]=it; Object.keys(it.lojas||{}).forEach(function(l){ lojasOk[l]=1; }); });
+    return db('readonly').then(function(s){ return pedir(s.getAll()); }).then(function(obs){
+      var base=ler(BK,{}), usados={};
+      avisos=[];
+      var alvos=obs.filter(function(o){ return o.status==='ativa'; }).map(function(o){ return {k:'o:'+o.id,mod:'obs',id:o.id,loja:o.loja,cod:o.cod,nome:o.nome,chassi:o.chassi||''}; });
+      (ler(RK,{}).recs||[]).forEach(function(r){
+        var h=r.hist&&r.hist[r.hist.length-1]; if(r.vendEm||!h) return;
+        alvos.push({k:'r:'+r.id,mod:'rem',id:r.id,loja:h.loja,cod:r.cod,nome:r.nome,min:h.ok?Math.max(0,(h.qtd||0)-(h.vend||0)):0});
+      });
+      alvos.forEach(function(t){ usados[t.k]=1; examinar(t,mapa[nc(t.cod)],base,lojasOk); });
+      Object.keys(base).forEach(function(k){ if(!usados[k]) delete base[k]; });
+      gravar(BK,base); pintar();
+    }).catch(function(e){ console.error(e); }).then(function(){ rodando=false; });
+  }
+
+  function visto(a){
+    var base=ler(BK,{}), b=base[a.t.k]; if(!b) return;
+    if(a.tipo==='qtd') b.q=a.agora;
+    else if(a.t.chassi) b.visto[a.ch+'|'+a.dest]=1;
+    else b.ch=b.ch.filter(function(c){ return c!==a.ch; });
+    gravar(BK,base);
+  }
+  function mudarRem(a,vendeu){
+    var o=ler(RK,{v:1,recs:[]}), r=o.recs.filter(function(x){ return x.id===a.t.id; })[0]; if(!r) return;
+    var h=r.hist[r.hist.length-1], resta=Math.max(0,(h.qtd||0)-(h.vend||0));
+    if(vendeu){
+      h.vend=(h.vend||0)+Math.min(resta,a.tipo==='moto'?1:a.d);
+      if(h.vend>=h.qtd) r.vendEm=Date.now();
+    }else{
+      var alvo=r;
+      if(resta>1){ alvo=JSON.parse(JSON.stringify(r)); alvo.id=r.id+'_'+Date.now(); h.qtd-=1; o.recs.push(alvo); }
+      alvo.hist.push({loja:a.dest,ts:Date.now(),qtd:1,ok:true,pico:1,vend:0});
+    }
+    gravar(RK,o);
+  }
+  function aplicar(a,acao){
+    var fim=Promise.resolve();
+    if(acao==='visto') visto(a);
+    else if(a.t.mod==='rem'){ mudarRem(a,acao==='vendeu'); visto(a); }
+    else fim=db('readwrite').then(function(s){
+      return pedir(s.get(a.t.id)).then(function(o){
+        if(!o) return;
+        if(acao==='vendeu'){ o.status='resolvida'; o.resolvidoEm=Date.now(); o.resolvidoNota='Vendido (salió del stock de '+nome(o.loja)+')'; }
+        else { o.lojas=o.lojas||[{loja:o.loja,ts:o.criadoEm}]; o.loja=a.dest; o.lojas.push({loja:a.dest,ts:Date.now()}); }
+        return pedir(s.put(o));
+      });
+    });
+    fim.then(verificar).then(function(){
+      if(window.__obsRecarregar) window.__obsRecarregar();
+      var ov=document.getElementById('remOverlay');
+      if(ov&&ov.classList.contains('active')&&window.__remRecarregar) window.__remRecarregar();
+    });
+  }
+
+  function pintarModulo(mod,lista,hub){
+    var meus=avisos.map(function(a,i){ return {a:a,i:i}; }).filter(function(x){ return x.a.t.mod===mod; });
+    var bt=document.querySelector('[data-hub="'+hub+'"]');
+    if(bt){
+      var n=bt.querySelector('.av-n');
+      if(!meus.length){ if(n) n.remove(); }
+      else { if(!n){ n=document.createElement('em'); n.className='av-n'; bt.appendChild(n); } var tx='⚠️ '+meus.length; if(n.textContent!==tx) n.textContent=tx; }
+    }
+    var box=document.getElementById(lista); if(!box) return;
+    var html=meus.map(function(x){
+      var a=x.a, b='';
+      if(a.dest) b+='<button type="button" data-av="'+x.i+'" data-ac="mover">Mover para '+esc(nome(a.dest))+'</button>';
+      else b+='<button type="button" data-av="'+x.i+'" data-ac="vendeu">Foi vendido</button>';
+      b+='<button type="button" data-av="'+x.i+'" data-ac="visto">Só marcar como visto</button>';
+      return '<div class="av-mov"><b>⚠️ '+esc(a.t.nome||a.t.cod)+'</b><div>'+esc(a.txt)+'</div><p>'+b+'</p></div>';
+    }).join('');
+    var p=box.querySelector(':scope > .av-painel');
+    if(!html){ if(p) p.remove(); }
+    else {
+      if(!p){ p=document.createElement('div'); p.className='av-painel'; box.insertBefore(p,box.firstChild); }
+      if(p.dataset.h!==html){ p.dataset.h=html; p.innerHTML=html; }
+    }
+    box.querySelectorAll('.obs-card,.rm-row').forEach(function(card){
+      var ref=card.innerHTML, tem=meus.some(function(x){ var id=x.a.t.id; return ref.indexOf("'"+id+"'")>=0||ref.indexOf('"'+id+'"')>=0; });
+      var selo=card.querySelector('.av-selo');
+      if(tem&&!selo){ selo=document.createElement('span'); selo.className='av-selo'; selo.textContent='⚠️ Estoque mudou'; card.insertBefore(selo,card.firstChild); }
+      else if(!tem&&selo) selo.remove();
+    });
+  }
+  function pintar(){ pintarModulo('obs','obsLista','obsprod'); pintarModulo('rem','remLista','remanejar'); }
+
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-av]');
+    if(b){ e.stopPropagation(); var a=avisos[+b.getAttribute('data-av')]; if(a) aplicar(a,b.getAttribute('data-ac')); return; }
+    if(e.target.closest&&e.target.closest('[data-hub="obsprod"],[data-hub="remanejar"]')) setTimeout(verificar,600);
+  },true);
+  var tm=null;
+  new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(pintar,150); }).observe(document.body,{childList:true,subtree:true});
+  // roda de novo sempre que chega um Estoque Geral diferente
+  function vigiar(){
+    var a=''; ['estoqueGeral_v6_carregadoEm','estoqueGeral_v6_dataHeader','estoq_planilha_enviada_em'].forEach(function(k){ try{ a+=localStorage.getItem(k)+'|'; }catch(_){} });
+    if(a!==assin&&estoqueG().length){ assin=a; setTimeout(verificar,1500); }
+  }
+  setTimeout(vigiar,3000); setInterval(vigiar,6000);
 })();

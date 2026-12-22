@@ -4262,3 +4262,11 @@ html.estoq-status-fora body.is-tablet #screenCheck .topo-tela-check{top:0 !impor
 .hc-item span{flex:1;min-width:0;}
 .hc-item i{font-style:normal;}
 .hc-lista p{color:var(--text-muted);text-align:center;margin:6px 0;}
+
+/* ===== [909] CSS: avisos-movimento-estoque | MARCADOR: avisos-movimento-estoque ===== */
+.av-painel{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;flex:0 0 auto;}
+.av-mov{border:2px solid #d97706;border-radius:16px;padding:12px 14px;background:rgba(217,119,6,.12);color:inherit;}
+.av-mov p{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;}
+.av-mov button{border:1px solid #d97706;background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;}
+.av-selo{display:inline-block;align-self:flex-start;justify-self:start;background:#d97706;color:#fff;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;margin-bottom:6px;}
+.av-n{margin-left:8px;background:#d97706;color:#fff;border-radius:999px;padding:2px 8px;font-style:normal;font-size:.75rem;font-weight:700;white-space:nowrap;}
