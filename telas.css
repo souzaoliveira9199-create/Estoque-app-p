@@ -4185,3 +4185,24 @@ body.dark-mode .ea-mini.no{color:#ff7b7b}
 
 /* ===== [900] CSS: editor-grupos-so-admin | MARCADOR: editor-grupos-so-admin ===== */
 html.estoq-nao-admin #screenHub.gst .gst-itens .gst-item[data-hub="editorgrupos"],html.estoq-nao-admin #screenHub .gst-item[data-hub="editorgrupos"],html.estoq-nao-admin [data-hub="editorgrupos"]{display:none !important;}
+
+
+/* ===== [901] CSS: subgrupos-reposicao | MARCADOR: subgrupos-reposicao ===== */
+.rp-item.tem-sub{display:flex;flex-wrap:wrap;align-items:center}
+.rp-item.tem-sub>.rp-opt{flex:1;min-width:0}
+.rp-seta{flex:0 0 auto;width:42px;height:42px;border:0;background:none;color:var(--text-muted);font-size:1rem;cursor:pointer}
+.rp-subs{flex:0 0 100%;margin:0 0 8px 14px;padding-left:10px;border-left:2px solid var(--input-border)}
+.rp-sub{padding:8px 4px}
+
+
+/* ===== [902] CSS: editor-grupos-mover-compacto | MARCADOR: editor-grupos-mover-compacto ===== */
+#edModal .ed-box.ed-mover{display:flex;flex-direction:column;overflow:hidden;max-height:min(88vh,calc(var(--ed-vh,100vh) - 24px));padding:12px}
+#edModal .ed-box.ed-mover>*{flex:0 0 auto}
+#edModal .ed-box.ed-mover .ed-escolhas{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;gap:4px}
+#edModal .ed-box.ed-mover h3{font-size:.95rem;margin:0 0 4px}
+#edModal .ed-box.ed-mover p{margin:0 0 5px;font-size:.78rem}
+#edModal .ed-box.ed-mover .ed-esc{padding:7px 10px;gap:8px;font-size:.86rem;min-height:0}
+#edModal .ed-box.ed-mover .ed-mv-subs{gap:4px !important}
+#edModal .ed-box.ed-mover .ed-acts{margin-top:8px}
+#edModal .ed-box.ed-mover .ed-acts button{padding:9px}
+#edModal .ed-box.ed-mover .ed-auto{margin-top:6px;padding:8px}

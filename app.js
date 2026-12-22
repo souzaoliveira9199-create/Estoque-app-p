@@ -24971,6 +24971,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(ehManual(it,c)) h+='<button type="button" class="ed-auto" data-a="auto" data-c="'+esc(cod)+'">↺ Voltar ao automático</button>';
     h+='<div class="ed-acts"><button type="button" data-a="fechar">Fechar</button></div>';
     modal(h);
+    try{ var bxm=document.querySelector('#edModal .ed-box'); if(bxm) bxm.classList.add('ed-mover'); }catch(_){}
   }
 
   /* ---------- grupos online: o administrador publica, as contas aprovadas atualizam ---------- */
