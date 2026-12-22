@@ -24949,17 +24949,24 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   function dialogoMover(cod){
     var c=cfg(), it=S.dados.filter(function(x){ return String(x.cod).trim()===cod; })[0]; if(!it) return;
-    var atual=idDe(it,c), g=api().grupos;
-    var subsG=(S.view==='grupo'||S.view==='add')&&atual===S.grupo?subsDoGrupo(c,S.grupo):[], sAtual=subDe(it,c);
-    var h='<h3>Mover para qual grupo?</h3><p class="ed-sub">'+esc(it.nome||'')+'</p>';
-    if(subsG.length){
-      h+='<p class="ed-sub"><b>Subgrupos de '+esc(nomeDe(S.grupo))+'</b></p><div class="ed-escolhas">';
-      subsG.forEach(function(x){ var at=sAtual&&sAtual.id===x.id; h+='<button type="button" class="ed-esc'+(at?' atual':'')+'" data-a="sub-p" data-c="'+esc(cod)+'" data-v="'+esc(x.id)+'"><span>'+esc(x.icone||'📂')+'</span><b>'+esc(x.nome)+'</b>'+(at?'<em>atual</em>':'')+'</button>'; });
-      if(sAtual) h+='<button type="button" class="ed-esc" data-a="sub-p" data-c="'+esc(cod)+'" data-v=""><span>↩</span><b>Sem subgrupo (fica só no grupo)</b></button>';
-      h+='</div><p class="ed-sub"><b>Outros grupos</b></p>';
-    }
-    h+='<div class="ed-escolhas">';
-    g.forEach(function(x){ h+='<button type="button" class="ed-esc'+(x[3]===atual?' atual':'')+'" data-a="mover-p" data-c="'+esc(cod)+'" data-v="'+esc(x[3])+'"><span>'+x[1]+'</span><b>'+esc(x[0])+'</b>'+(x[3]===atual?'<em>atual</em>':'')+'</button>'; });
+    var atual=idDe(it,c), g=api().grupos, sAtual=subDe(it,c);
+    var h='<h3>Mover para qual grupo?</h3><p class="ed-sub">'+esc(it.nome||'')+'</p><p class="ed-sub" style="margin-top:-4px">Toque num grupo com ▸ para ver os subgrupos.</p><div class="ed-escolhas">';
+    g.forEach(function(x){
+      var gid=x[3], eh=gid===atual, subs=subsDoGrupo(c,gid), tag=eh?'<em>atual</em>':'';
+      if(!subs.length){
+        h+='<button type="button" class="ed-esc'+(eh?' atual':'')+'" data-a="mover-p" data-c="'+esc(cod)+'" data-v="'+esc(gid)+'"><span>'+x[1]+'</span><b>'+esc(x[0])+'</b>'+tag+'</button>';
+        return;
+      }
+      h+='<button type="button" class="ed-esc'+(eh?' atual':'')+'" data-a="mv-abre"><span>'+x[1]+'</span><b>'+esc(x[0])+'</b>'+tag+'<i class="ed-seta" style="font-style:normal;opacity:.6">▸</i></button>';
+      h+='<div class="ed-mv-subs" style="display:none;flex-direction:column;gap:6px;margin:0 0 4px 14px;padding-left:10px;border-left:2px solid var(--border-color,#d8d2c4)">';
+      var semAt=eh&&!sAtual;
+      h+='<button type="button" class="ed-esc'+(semAt?' atual':'')+'" data-a="mover-p" data-c="'+esc(cod)+'" data-v="'+esc(gid)+'"><span>↩</span><b>Só no grupo (sem subgrupo)</b>'+(semAt?'<em>atual</em>':'')+'</button>';
+      subs.forEach(function(sb){
+        var at=eh&&sAtual&&sAtual.id===sb.id;
+        h+='<button type="button" class="ed-esc'+(at?' atual':'')+'" data-a="mover-sub" data-c="'+esc(cod)+'" data-g="'+esc(gid)+'" data-v="'+esc(sb.id)+'"><span>'+esc(sb.icone||'📂')+'</span><b>'+esc(sb.nome)+'</b>'+(at?'<em>atual</em>':'')+'</button>';
+      });
+      h+='</div>';
+    });
     h+='</div>';
     if(ehManual(it,c)) h+='<button type="button" class="ed-auto" data-a="auto" data-c="'+esc(cod)+'">↺ Voltar ao automático</button>';
     h+='<div class="ed-acts"><button type="button" data-a="fechar">Fechar</button></div>';
@@ -25200,7 +25207,14 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       });
     }
     if(a==='mover') return dialogoMover(b.c);
-    if(a==='mover-p'){ c.atrib[b.c]=b.v; carimbo(c); limparNovo(b.c); fechar(); if(salvar(c)) render(); return; }
+    if(a==='mv-abre'){
+      var bx=b.el&&b.el.nextElementSibling; if(!bx) return;
+      var ab=bx.style.display==='none'; bx.style.display=ab?'flex':'none';
+      var sa=b.el.querySelector('.ed-seta'); if(sa) sa.textContent=ab?'▾':'▸';
+      return;
+    }
+    if(a==='mover-sub'){ c.atrib[b.c]=b.g; c.subAtrib[b.c]=b.v; carimbo(c); limparNovo(b.c); fechar(); if(salvar(c)) render(); return; }
+    if(a==='mover-p'){ c.atrib[b.c]=b.v; delete c.subAtrib[b.c]; carimbo(c); limparNovo(b.c); fechar(); if(salvar(c)) render(); return; }
     if(a==='auto'){ delete c.atrib[b.c]; carimbo(c); fechar(); if(salvar(c)) render(); return; }
     if(a==='add1'){ if(S.sub){ c.subAtrib[b.c]=S.sub; } else { c.atrib[b.c]=S.grupo; delete c.subAtrib[b.c]; } carimbo(c); limparNovo(b.c); if(salvar(c)) renderLista(); return; }
     if(a==='novos'){ S.view='novos'; return render(); }
@@ -25209,7 +25223,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   document.addEventListener('click',function(e){
     var t=e.target.closest&&e.target.closest('#screenEditorGrupos [data-a], #edModal [data-a]'); if(!t) return;
-    acao(t.getAttribute('data-a'),{v:t.getAttribute('data-v'),c:t.getAttribute('data-c')});
+    acao(t.getAttribute('data-a'),{v:t.getAttribute('data-v'),c:t.getAttribute('data-c'),g:t.getAttribute('data-g'),el:t});
   });
   document.addEventListener('input',function(e){
     if(e.target&&e.target.id==='edBusca'){ S.busca=e.target.value; S.limite=PASSO; if(S.view==='grupos') renderBuscaGrupos(); else renderLista(); }
