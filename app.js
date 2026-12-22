@@ -21732,6 +21732,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     ['plus','Não encontrado',function(){ chamar('abrirModalNaoEncontrado'); },false,true],
     ['users','Conferir diferenças',function(){ chamar('conferirDiferencasDireto','check'); }],
     ['chart','Pesquisa no estoque Geral',function(){ chamar('abrirPesquisaEstoque'); }],
+    ['search','Pesquisa no estoque da Lista',function(){ chamar('abrirPesquisaLista'); }],
     ['truck','Produtos distribuídos do estoque',function(){ chamar('abrirMercadoriasDistribuidas'); }],
     ['calculator','Calculadora',function(){ chamar('abrirCalculadoraConferencia'); }],
     ['handshake','Conferir em dois celulares',function(){ chamar('ccAbrir'); },false,true],
@@ -26178,4 +26179,63 @@ function subgruposDeItem(it) {
   window.addEventListener('load',medir);
   window.addEventListener('orientationchange',function(){ setTimeout(medir,400); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(medir,300); });
+})();
+
+;
+/* ===== [906] JS: pesquisa-lista-teste | MARCADOR: pesquisa-lista-teste =====
+   TESTE: janela flutuante com o site da lista de precos.
+   Para remover: apagar este bloco, o item 'abrirPesquisaLista' do menu [216] e o CSS [906]. */
+(function(){
+  'use strict';
+  var URL_LISTA='https://lista.show.com.py/Show.php';
+  var janela=null;
+
+  function fechar(){ if(janela){ janela.remove(); janela=null; } }
+
+  function abrir(){
+    if(janela) return;
+    janela=document.createElement('div');
+    janela.className='plista-floating-window';
+    janela.innerHTML=
+      '<div class="plista-head"><b>Lista de preços</b>'+
+        '<a href="'+URL_LISTA+'" target="_blank" rel="noopener">Navegador</a>'+
+        '<button type="button" data-a="recarregar" aria-label="Recarregar">↻</button>'+
+        '<button type="button" data-a="fechar" aria-label="Fechar">✕</button></div>'+
+      '<iframe title="Lista de preços" src="'+URL_LISTA+'"></iframe>';
+    document.body.appendChild(janela);
+
+    janela.addEventListener('click',function(e){
+      var b=e.target.closest('button[data-a]'); if(!b) return;
+      if(b.dataset.a==='fechar') fechar();
+      else janela.querySelector('iframe').src=URL_LISTA;
+    });
+
+    /* arrastar pelo topo */
+    var topo=janela.querySelector('.plista-head'), ini=null;
+    topo.addEventListener('pointerdown',function(e){
+      if(e.target.closest('a,button')) return;
+      var r=janela.getBoundingClientRect();
+      ini={x:e.clientX,y:e.clientY,l:janela.offsetLeft,t:janela.offsetTop,
+           z:r.width/janela.offsetWidth||1};
+      topo.setPointerCapture(e.pointerId);
+    });
+    topo.addEventListener('pointermove',function(e){
+      if(!ini) return;
+      var l=ini.l+(e.clientX-ini.x)/ini.z, t=ini.t+(e.clientY-ini.y)/ini.z;
+      janela.style.left=Math.max(0,Math.min(l,window.innerWidth/ini.z-80))+'px';
+      janela.style.top=Math.max(0,Math.min(t,window.innerHeight/ini.z-48))+'px';
+      janela.style.right='auto';
+    });
+    topo.addEventListener('pointerup',function(){ ini=null; });
+    topo.addEventListener('pointercancel',function(){ ini=null; });
+  }
+
+  window.abrirPesquisaLista=abrir;
+
+  /* voltar do Android fecha a janela primeiro */
+  var orig=window.__prontoVoltar;
+  window.__prontoVoltar=function(){
+    if(janela){ fechar(); return; }
+    if(typeof orig==='function') return orig.apply(this,arguments);
+  };
 })();
