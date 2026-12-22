@@ -4213,3 +4213,19 @@ html.estoq-nao-admin #screenHub.gst .gst-itens .gst-item[data-hub="editorgrupos"
 #relPickManual .rmb-caixa{margin-top:8px;}
 #relPickManual .rmb-lista{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;}
 #relPickManual .rmb-item .rel-nome{margin-bottom:0;}
+
+/* ===== [904] CSS: aviso-estoque-atualizado | MARCADOR: aviso-estoque-atualizado ===== */
+#avisoEstoqueModal .av-est{max-width:340px;width:calc(100% - 40px);height:auto;text-align:center;padding:22px 20px 18px;color:var(--text-color);}
+#avisoEstoqueModal .av-ico{font-size:2.2rem;line-height:1;}
+#avisoEstoqueModal h3{margin:8px 0 10px;font-size:1.05rem;}
+#avisoEstoqueModal .av-data{font-size:1.7rem;font-weight:800;}
+#avisoEstoqueModal .av-hora{font-size:1.15rem;font-weight:700;color:var(--text-muted);margin-top:2px;}
+#avisoEstoqueModal .av-ok{width:100%;margin-top:18px;min-height:48px;border:0;border-radius:13px;background:var(--primary-blue,#2f6fe0);color:#fff;font:inherit;font-weight:800;cursor:pointer;}
+
+/* ===== [905] CSS: conferencia-topo-tablet | MARCADOR: conferencia-topo-tablet ===== */
+/* Busca da conferencia encostada no topo (somente tablet) */
+body.is-tablet .container:has(> #screenCheck:not(.hidden)){padding-top:calc(var(--estoq-sat) + 6px) !important;}
+html.estoq-status-fora body.is-tablet .container:has(> #screenCheck:not(.hidden)){padding-top:6px !important;}
+body.is-tablet #screenCheck{margin-top:0 !important;padding-top:0 !important;}
+body.is-tablet #screenCheck .topo-tela-check{margin-top:0 !important;padding-top:0 !important;}
+html.estoq-status-fora body.is-tablet #screenCheck .topo-tela-check{top:0 !important;}

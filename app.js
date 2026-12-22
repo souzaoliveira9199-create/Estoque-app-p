@@ -26021,3 +26021,161 @@ function subgruposDeItem(it) {
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
+
+;
+/* ===== [904] JS: aviso-estoque-atualizado | MARCADOR: aviso-estoque-atualizado ===== */
+/* 1) Ao carregar a planilha, grava a data E HORA DA PLANILHA (nunca a hora em que foi carregada).
+   2) Para quem nao e administrador, mostra um aviso com essa data/hora toda vez que entra no app. */
+(function(){
+  'use strict';
+  var H='estoqueGeral_v6_dataHeader', pendente=null;
+  function $(i){ return document.getElementById(i); }
+  function ler(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+  function d2(n){ return (n<10?'0':'')+n; }
+  function partes(txt){
+    var m=/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\D{1,4}(\d{1,2}):(\d{2}))?/.exec(String(txt||''));
+    if(!m) return null;
+    return {data:d2(+m[1])+'/'+d2(+m[2])+'/'+m[3], hora:m[4]!=null?d2(+m[4])+':'+m[5]:''};
+  }
+  function deData(d){
+    if(!(d instanceof Date)||isNaN(d)||d.getFullYear()<2020) return null;
+    return {data:d2(d.getDate())+'/'+d2(d.getMonth()+1)+'/'+d.getFullYear(), hora:d2(d.getHours())+':'+d2(d.getMinutes())};
+  }
+  /* Ordem: celulas do topo, nome do arquivo, criacao interna do Excel, data do arquivo */
+  async function candidatos(file){
+    var lista=[], nome=String(file.name||'');
+    var wb=null;
+    try{ wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',sheetRows:12}); }catch(e){}
+    if(wb){
+      try{
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var c=partes(extrairDataHoraCabecalhoPlanilha(XLSX.utils.sheet_to_json(ws,{header:1,defval:''}),ws));
+        if(c&&c.hora) lista.push(c);
+      }catch(e){}
+    }
+    var n=/(\d{4})-(\d{2})-(\d{2})[ _T\-]+(\d{2})[h.\-_:]?(\d{2})/.exec(nome);
+    if(n&&+n[4]<24&&+n[5]<60) lista.push({data:n[3]+'/'+n[2]+'/'+n[1], hora:n[4]+':'+n[5]});
+    var cr=wb&&wb.Props&&wb.Props.CreatedDate?deData(new Date(wb.Props.CreatedDate)):null;
+    if(cr) lista.push(cr);
+    var lm=file.lastModified?deData(new Date(file.lastModified)):null;
+    if(lm) lista.push(lm);
+    var dn=/(\d{4})-(\d{2})-(\d{2})/.exec(nome);
+    return {lista:lista, dataNome:dn?dn[3]+'/'+dn[2]+'/'+dn[1]:''};
+  }
+  function preparar(file){
+    if(!file) return;
+    pendente={t0:Date.now(), info:candidatos(file)};
+  }
+  async function gravarHora(){
+    var p=pendente; if(!p) return;
+    if((Date.parse(ler('estoqueGeral_v6_carregadoEm'))||0)<p.t0) return;
+    pendente=null;
+    var info=await p.info, atual=partes(ler(H));
+    if(atual&&atual.hora) return;
+    var dia=atual?atual.data:info.dataNome;
+    var achou=info.lista.filter(function(c){ return !dia||c.data===dia; })[0];
+    if(!achou) return;
+    var texto=achou.data+' '+achou.hora;
+    try{ localStorage.setItem(H,texto); localStorage.setItem('estoque_data_hora_planilha',texto); }catch(e){ return; }
+    try{ dataHoraPlanilhaImportada=texto; estoqueGeralCacheHeader=texto; }catch(e){}
+    try{ atualizarStatusPlanilhaConfig(); }catch(e){}
+    try{ atualizarDataHoraMenuProdutos(); }catch(e){}
+  }
+  window.addEventListener('message',function(e){
+    if(e.data&&e.data.type==='estoque-geral-carregada') gravarHora();
+  });
+  var enviarAntes=window.enviarArquivoAoEstoqueGeral;
+  if(typeof enviarAntes==='function') window.enviarArquivoAoEstoqueGeral=function(file){ preparar(file); return enviarAntes.apply(this,arguments); };
+  function vigiarFrame(){
+    var f=$('estoqueGeralFrame'); if(!f) return;
+    f.addEventListener('load',function(){
+      try{ f.contentDocument.addEventListener('change',function(ev){
+        var t=ev.target; if(t&&t.id==='excelInput'&&t.files&&t.files[0]) preparar(t.files[0]);
+      },true); }catch(e){}
+    });
+  }
+
+  /* ---------- aviso para quem nao e administrador ---------- */
+  var relogio=null, saiuEm=0, mostrando=false;
+  function pintar(){
+    var p=partes(ler(H));
+    $('avEstData').textContent=p?p.data:'Data não identificada';
+    $('avEstHora').textContent=p&&p.hora?'às '+p.hora:'horário não informado na planilha';
+  }
+  function fechar(){
+    var o=$('avisoEstoqueModal'); if(o) o.classList.remove('active');
+    clearInterval(relogio);
+    try{ atualizarBloqueioModais(); }catch(e){}
+  }
+  function abrir(){
+    var o=$('avisoEstoqueModal');
+    if(!o){
+      o=document.createElement('div'); o.id='avisoEstoqueModal'; o.className='modal-overlay';
+      o.innerHTML='<div class="modal-content av-est"><div class="av-ico">📦</div><h3>Estoque atualizado</h3>'+
+        '<div class="av-data" id="avEstData"></div><div class="av-hora" id="avEstHora"></div>'+
+        '<button type="button" class="av-ok">OK</button></div>';
+      document.body.appendChild(o);
+      o.addEventListener('click',function(ev){ if(ev.target===o||ev.target.closest('.av-ok')) fechar(); });
+    }
+    pintar(); o.classList.add('active');
+    try{ atualizarBloqueioModais(); }catch(e){}
+    clearInterval(relogio);
+    /* se o estoque novo terminar de chegar com o aviso aberto, atualiza o texto */
+    relogio=setInterval(function(){ if(o.classList.contains('active')) pintar(); else clearInterval(relogio); },1500);
+  }
+  async function entrar(){
+    if(mostrando) return;
+    mostrando=true;
+    try{
+      var c=window.ccOnlineCliente(), s=await c.auth.getSession(), u=s.data&&s.data.session&&s.data.session.user;
+      if(!u||u.is_anonymous) return false;
+      var adm=ler('estoq_sou_admin')==='1';
+      if(navigator.onLine){
+        var r=await c.from('estoq_perfis').select('status,admin').eq('id',u.id).maybeSingle();
+        if(!r.error){
+          if(!r.data||r.data.status!=='aprovado') return false;
+          adm=!!r.data.admin;
+          if(!adm){ try{ await window.__estoqueOnlineBaixar(c,false); }catch(e){} }
+        }
+      }
+      if(adm) return true;
+      if(!ler('estoqueGeral_v6_data')) return false;
+      abrir(); return true;
+    }catch(e){ return false; }
+    finally{ mostrando=false; }
+  }
+  /* na abertura, espera o login e o primeiro estoque (ate 2 minutos) */
+  function tentar(vezes){
+    entrar().then(function(ok){ if(ok===false&&vezes>0) setTimeout(function(){ tentar(vezes-1); },4000); });
+  }
+  function init(){
+    vigiarFrame();
+    setTimeout(function(){ tentar(30); },1500);
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden){ saiuEm=Date.now(); return; }
+      /* saidas curtas (escolher arquivo, compartilhar) nao contam como nova entrada */
+      if(saiuEm&&Date.now()-saiuEm>60000) entrar();
+      saiuEm=0;
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+;
+/* ===== [905] JS: conferencia-topo-tablet | MARCADOR: conferencia-topo-tablet ===== */
+/* Tablet: se o Android ja reserva a barra de status fora do app, a conferencia nao soma esse espaco de novo. */
+(function(){
+  'use strict';
+  var raiz=document.documentElement;
+  function medir(){
+    var a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) return; /* teclado aberto muda a altura */
+    var sobra=(screen.height||0)-(window.innerHeight||0);
+    raiz.classList.toggle('estoq-status-fora',sobra>=20);
+  }
+  medir();
+  window.addEventListener('resize',medir);
+  window.addEventListener('load',medir);
+  window.addEventListener('orientationchange',function(){ setTimeout(medir,400); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(medir,300); });
+})();
