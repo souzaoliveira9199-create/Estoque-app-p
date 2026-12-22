@@ -25629,3 +25629,251 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&Date.now()-ultima>30000) receber(); });
   setInterval(function(){ if(document.hidden) return; if(pendente||Date.now()-ultima>300000) receber(); },20000);
 })();
+
+
+/* ===== [901] JS: subgrupos-especifica-e-estoque-geral | MARCADOR: subgrupos-especifica-e-estoque-geral ===== */
+// Subgrupos (criados no Editor de grupos) aparecem dentro do grupo: na Conferência Específica (Selecionar grupos) e no filtro Grupos do Estoque Geral.
+let especSubAbertos = new Set();
+
+function subgruposCfgLer() {
+    try {
+        const c = JSON.parse(localStorage.getItem('estoq_grupos_editor_v1') || '{}') || {};
+        return { subs: Array.isArray(c.subs) ? c.subs : [], subAtrib: c.subAtrib || {} };
+    } catch (e) { return { subs: [], subAtrib: {} }; }
+}
+
+function subgruposIdDoGrupo(nome) {
+    const ids = (window.__gedApi && window.__gedApi.ged && window.__gedApi.ged.ids) || {};
+    return Object.keys(ids).find(k => ids[k] === nome) || null;
+}
+
+// Separa os itens de um grupo em pastas (subgrupos) e itens soltos (sem subgrupo).
+function subgruposDividir(g) {
+    const cfg = subgruposCfgLer();
+    const gid = subgruposIdDoGrupo(g.nome);
+    const subsDoGrupo = cfg.subs.filter(s => s.g === gid);
+    const pastas = new Map();
+    const soltos = [];
+    g.itens.forEach(it => {
+        const sid = cfg.subAtrib[String(it.cod).trim()];
+        const s = subsDoGrupo.find(x => x.id === sid);
+        if (s) {
+            if (!pastas.has(s.id)) pastas.set(s.id, { id: s.id, nome: s.nome, icone: s.icone || '📂', itens: [] });
+            pastas.get(s.id).itens.push(it);
+        } else {
+            soltos.push(it);
+        }
+    });
+    const lista = Array.from(pastas.values()).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+    return { pastas: lista, soltos };
+}
+
+window.renderizarGruposEspecifica = function () {
+    const box = document.getElementById('especGrupoLista');
+    if (!box) return;
+    const q = removerAcentos((document.getElementById('especGrupoBusca') || {}).value || '').toLowerCase().trim();
+    const itens = !q ? especGrpLista.slice() : especGrpLista.filter(g => removerAcentos(g.nome).toLowerCase().includes(q));
+    const topo = box.scrollTop;
+    if (!especGrpLista.length) {
+        box.innerHTML = '<div class="no-results">Nenhum produto disponível para agrupar.</div>';
+        atualizarBotaoAplicarGrupos();
+        return;
+    }
+    if (!itens.length) {
+        box.innerHTML = '<div class="no-results">Nenhum grupo encontrado.</div>';
+        atualizarBotaoAplicarGrupos();
+        return;
+    }
+    const linhaProd = it => {
+        const cod = String(it.cod);
+        const c = escaparHtml(cod);
+        const ck = especGrpSelProd.has(cod);
+        return `<div class="espec-fab-prod" onclick="this.querySelector('input').click()" style="display:flex;align-items:center;gap:10px;padding:6px 0;margin:0;cursor:pointer;width:auto;"><input type="checkbox" ${ck ? 'checked' : ''} data-c="${c}" onclick="event.stopPropagation()" onchange="toggleProdutoGrupoEspecifica(this)" style="appearance:auto;-webkit-appearance:checkbox;width:20px;height:20px;min-width:20px;max-width:20px;flex:0 0 20px;margin:0;padding:0;accent-color:#c2410c;"><span style="flex:1 1 auto;min-width:0;font-size:.8rem;line-height:1.3;word-break:break-word;">${escaparHtml(it.nome || '(sem nome)')} <small>· ${c}</small></span></div>`;
+    };
+    box.innerHTML = itens.map(g => {
+        const aberto = especGrpAbertos.has(g.nome);
+        const qSel = g.itens.filter(it => especGrpSelProd.has(String(it.cod))).length;
+        const todos = qSel === g.itens.length;
+        const parcial = qSel > 0 && !todos;
+        const jaMarcados = g.itens.filter(it => especCodsMarcados.has(String(it.cod))).length;
+        const nk = escaparHtml(g.nome);
+        let prods = '';
+        if (aberto) {
+            const dv = subgruposDividir(g);
+            let corpo = '';
+            if (dv.pastas.length) {
+                dv.pastas.forEach(p => {
+                    const k = g.nome + '||' + p.id;
+                    const kk = escaparHtml(k);
+                    const ab = especSubAbertos.has(k);
+                    const sSel = p.itens.filter(it => especGrpSelProd.has(String(it.cod))).length;
+                    const sTodos = sSel === p.itens.length;
+                    const sParc = sSel > 0 && !sTodos;
+                    corpo += `<div class="espec-fab-opt" data-k="${kk}" onclick="alternarSubgrupoAbertoEspecifica(this)" style="padding:8px 0;">
+                        <input type="checkbox" ${sTodos ? 'checked' : ''} ${sParc ? 'data-ind="1"' : ''} data-k="${kk}" onclick="event.stopPropagation()" onchange="toggleSubgrupoEspecifica(this)">
+                        <span class="espec-fab-nome">${escaparHtml(p.icone)} ${escaparHtml(p.nome)}</span>
+                        <span class="espec-fab-qtd">${sSel ? sSel + '/' : ''}${p.itens.length}</span>
+                        <span class="espec-fab-seta">${ab ? '▾' : '▸'}</span>
+                    </div>`;
+                    if (ab) corpo += '<div class="espec-fab-cats">' + p.itens.map(linhaProd).join('') + '</div>';
+                });
+                if (dv.soltos.length) {
+                    corpo += '<div style="font-size:.72rem;color:var(--text-muted);padding:10px 0 2px;">Sem subgrupo</div>' + dv.soltos.map(linhaProd).join('');
+                }
+                prods = '<div class="espec-fab-cats"><div class="espec-fab-prods" style="max-height:340px;">' + corpo + '</div></div>';
+            } else {
+                prods = '<div class="espec-fab-cats"><div class="espec-fab-prods" style="max-height:280px;">' + g.itens.map(linhaProd).join('') + '</div></div>';
+            }
+        }
+        return `<div class="espec-fab-item">
+            <div class="espec-fab-opt" data-g="${nk}" onclick="alternarGrupoAbertoEspecifica(this)">
+                <input type="checkbox" ${todos ? 'checked' : ''} ${parcial ? 'data-ind="1"' : ''} data-g="${nk}" onclick="event.stopPropagation()" onchange="toggleGrupoEspecifica(this)">
+                <span class="espec-fab-nome">${escaparHtml(g.icone)} ${nk}${jaMarcados ? `<small>${jaMarcados} já marcado${jaMarcados === 1 ? '' : 's'}</small>` : ''}</span>
+                <span class="espec-fab-qtd">${qSel ? qSel + '/' : ''}${g.itens.length}</span>
+                <span class="espec-fab-seta">${aberto ? '▾' : '▸'}</span>
+            </div>${prods}</div>`;
+    }).join('');
+    box.querySelectorAll('input[data-ind="1"]').forEach(i => { i.indeterminate = true; });
+    box.scrollTop = topo;
+    atualizarBotaoAplicarGrupos();
+};
+
+window.alternarSubgrupoAbertoEspecifica = function (el) {
+    const k = el.getAttribute('data-k');
+    if (especSubAbertos.has(k)) especSubAbertos.delete(k); else especSubAbertos.add(k);
+    renderizarGruposEspecifica();
+};
+
+// Marca/desmarca todos os produtos de um subgrupo.
+window.toggleSubgrupoEspecifica = function (el) {
+    const k = el.getAttribute('data-k') || '';
+    const pos = k.indexOf('||');
+    const g = especGrpLista.find(x => x.nome === k.slice(0, pos));
+    if (!g) return;
+    const p = subgruposDividir(g).pastas.find(x => x.id === k.slice(pos + 2));
+    if (!p) return;
+    p.itens.forEach(it => {
+        const c = String(it.cod);
+        if (el.checked) especGrpSelProd.add(c); else especGrpSelProd.delete(c);
+    });
+    renderizarGruposEspecifica();
+};
+
+(function () {
+    const orig = window.abrirSelecionarGruposEspecifica;
+    window.abrirSelecionarGruposEspecifica = function () {
+        especSubAbertos = new Set();
+        return orig.apply(this, arguments);
+    };
+})();
+
+// Estoque Geral: o filtro Grupos mostra os subgrupos dentro de cada grupo (código injetado no Estoque Geral).
+function egSubgruposNoIframe() {
+    if (window.__egSubInit) return;
+    window.__egSubInit = true;
+    var K = 'estoq_grupos_editor_v1', egSubSel = {}, abertos = {}, cache = null;
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function carregarCfg() {
+        var c = {}; try { c = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { c = {}; }
+        var subs = Array.isArray(c.subs) ? c.subs : [], porId = {}, gidDe = {};
+        subs.forEach(function (s) { porId[s.id] = s; });
+        Object.keys(GED.ids).forEach(function (k) { gidDe[GED.ids[k]] = k; });
+        cache = { subs: subs, porId: porId, atrib: c.subAtrib || {}, gidDe: gidDe };
+    }
+    function subDe(it) {
+        if (!cache) carregarCfg();
+        var s = cache.porId[cache.atrib[String(it.cod == null ? '' : it.cod).trim()]];
+        if (!s) return null;
+        return s.g === cache.gidDe[grupoAppDe(it)] ? s : null;
+    }
+    function nSubs() { return Object.keys(egSubSel).length; }
+    window.egGrupoOk = function (it) {
+        var ns = nSubs();
+        if (!egGrupoSelecionados.length && !ns) return true;
+        if (egGrupoSelecionados.indexOf(grupoAppDe(it)) >= 0) return true;
+        if (!ns) return false;
+        var s = subDe(it);
+        return !!(s && egSubSel[s.id]);
+    };
+    window.egGrupoRotulo = function () {
+        var b = document.getElementById('btnFiltroGrupo'), l = document.getElementById('egGrupoLabel');
+        var n = egGrupoSelecionados.length + nSubs();
+        if (b) b.className = 'filtro-lojas-btn' + (n ? ' on' : '');
+        if (l) l.textContent = n ? 'Grupos (' + n + ')' : 'Grupos';
+    };
+    function contagens() {
+        var m = {};
+        (datasetEstoque || []).forEach(function (it) {
+            if (!egProvOk(it)) return;
+            var fl = aplicarFiltroLojasNoItem(it), ok = Object.keys(fl.lojas || {}).some(function (c) { return (Number(fl.lojas[c].qtd) || 0) > 0; });
+            if (!ok || it.isMoto) return;
+            var s = subDe(it); if (s) m[s.id] = (m[s.id] || 0) + 1;
+        });
+        return m;
+    }
+    window.egGrupoLista = function () {
+        var box = document.getElementById('egGrupoOpts'); if (!box) return;
+        carregarCfg();
+        var cont = contagens(), topo = box.scrollTop;
+        box.innerHTML = egGrupoValores().map(function (x) {
+            var gid = cache.gidDe[x.v];
+            var subs = cache.subs.filter(function (s) { return s.g === gid && cont[s.id] > 0; });
+            var marc = egGrupoTemp.indexOf(x.v) >= 0, ab = !!abertos[x.v];
+            var h = '<div class="egs-g"><div class="opt egs-h" data-v="' + esc(x.v) + '"><input type="checkbox" data-v="' + esc(x.v) + '"' + (marc ? ' checked' : '') + '><span class="gi">' + x.i + '</span><span>' + esc(x.v) + '</span><small>' + x.n + '</small>' + (subs.length ? '<span class="egs-seta">' + (ab ? '▾' : '▸') + '</span>' : '') + '</div>';
+            if (subs.length && ab) {
+                h += '<div class="egs-subs">' + subs.map(function (s) {
+                    var sm = marc || egSubSel[s.id];
+                    return '<label class="opt egs-s"><input type="checkbox" data-s="' + esc(s.id) + '"' + (sm ? ' checked' : '') + (marc ? ' disabled' : '') + '><span class="gi">' + esc(s.icone || '📂') + '</span><span>' + esc(s.nome) + '</span><small>' + cont[s.id] + '</small></label>';
+                }).join('') + '</div>';
+            }
+            return h + '</div>';
+        }).join('') || '<div style="padding:18px;text-align:center;color:var(--text-muted)">Nenhum grupo disponível.</div>';
+        box.scrollTop = topo;
+    };
+    function aplicar() {
+        egGrupoSelecionados = egGrupoTemp.slice();
+        try { egGrupoRotulo(); } catch (_) {}
+        try { renderizarLista(ultimaListaRender || datasetEstoque); } catch (e) { console.error(e); }
+        egGrupoLista();
+    }
+    window.egGrupoMarca = function (i) {
+        var v = i.getAttribute('data-v'), k = egGrupoTemp.indexOf(v);
+        if (i.checked && k < 0) {
+            egGrupoTemp.push(v);
+            if (!cache) carregarCfg();
+            var gid = cache.gidDe[v];
+            cache.subs.forEach(function (s) { if (s.g === gid) delete egSubSel[s.id]; });
+        } else if (!i.checked && k >= 0) egGrupoTemp.splice(k, 1);
+        aplicar();
+    };
+    window.egGrupoLimparTemp = function () { egGrupoTemp = []; egSubSel = {}; aplicar(); };
+    var box = document.getElementById('egGrupoOpts');
+    if (box) {
+        box.addEventListener('click', function (e) {
+            var h = e.target.closest && e.target.closest('.egs-h');
+            if (!h || (e.target.closest && e.target.closest('input'))) return;
+            if (h.querySelector('.egs-seta')) { var v = h.getAttribute('data-v'); abertos[v] = !abertos[v]; egGrupoLista(); }
+            else { var i = h.querySelector('input'); if (i) i.click(); }
+        });
+        box.addEventListener('change', function (e) {
+            var i = e.target, sid = i.getAttribute('data-s');
+            if (sid) { if (i.checked) egSubSel[sid] = true; else delete egSubSel[sid]; aplicar(); }
+            else if (i.closest('.egs-h')) egGrupoMarca(i);
+        });
+    }
+    // "Limpar tudo" dos filtros também limpa os subgrupos marcados
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#egpLimparTodos')) egSubSel = {}; }, true);
+    var st = document.createElement('style');
+    st.textContent = '.egs-h{cursor:pointer}.egs-h input,.egs-s input{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#0C447C}.egs-seta{margin-left:6px;color:var(--text-muted)}.egs-subs{margin:-2px 0 6px 16px;padding-left:10px;border-left:2px solid var(--input-border,#ccd)}#egFiltrosSheet .egs-s{margin:5px 0;padding:9px;font-weight:500}';
+    document.head.appendChild(st);
+}
+
+(function () {
+    const orig = obterHtmlEstoqueGeralIntegrado;
+    window.obterHtmlEstoqueGeralIntegrado = function () {
+        const html = orig.apply(this, arguments);
+        const add = '<script id="eg-subgrupos-js">(' + egSubgruposNoIframe.toString() + ')();<\/script>';
+        const i = html.lastIndexOf('</body>');
+        return i >= 0 ? html.slice(0, i) + add + html.slice(i) : html + add;
+    };
+})();
