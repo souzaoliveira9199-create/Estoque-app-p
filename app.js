@@ -6816,6 +6816,7 @@ function renderHistorico() {
 
 function abrirLojaHistorico(chave) {
     lojaHistoricoSelecionada = chave;
+    histMesesEstado.clear();
     gruposExpandidos.clear();
     renderHistorico();
     window.scrollTo(0, 0);
@@ -6897,7 +6898,7 @@ function criarGrupoLojaHistorico(grupo, porGrupo, todos, itensForcados) {
         const abrir = !card.classList.contains('is-open');
         card.classList.toggle('is-open', abrir);
         toggle.setAttribute('aria-expanded', String(abrir));
-        if (abrir) { gruposExpandidos.add(grupo.id); animarBarrasHistorico(card); } else gruposExpandidos.delete(grupo.id);
+        if (abrir) { gruposExpandidos.add(grupo.id); animarBarrasHistorico(card); } else { gruposExpandidos.delete(grupo.id); card.querySelectorAll('.hm-mes.aberto').forEach(m => m.classList.remove('aberto')); histMesesEstado.forEach((v, c) => { if (c.startsWith(grupo.id + '|')) histMesesEstado.delete(c); }); }
     };
     const menu = card.querySelector('.history-group-menu');
     if (menu) menu.onclick = (e) => { e.stopPropagation(); abrirOpcoesGrupoHistorico(grupo.id); };
@@ -15270,8 +15271,8 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function $(i){ return document.getElementById(i); }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
-  try{ var r=JSON.parse(localStorage.getItem(KEY)||'null'); if(r&&typeof r==='object') sel=r; }catch(e){}
-  function salvar(){ try{ localStorage.setItem(KEY,JSON.stringify(sel)); }catch(e){} }
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  function salvar(){}   // seleção só na memória: ao fechar o app, volta limpo
   function S(){ return window.__repoSug; }
   function bloq(){ try{ atualizarBloqueioModais(); }catch(_){} }
   function nomeLoja(c){ try{ return S().nome(c); }catch(e){ return String(c); } }
@@ -23873,56 +23874,55 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 ;
 /* ===================== [252] JS: teclado-sobe-modal-2026-12-16 | Geral-modais (teclado) | bloco: teclado-sobe-modal-2026-12-16 ===================== */
 (function(){
-  // Quando o teclado abre e cobriria o campo de texto de um modal (ex.: nome do grupo/pasta),
-  // o modal sobe o suficiente para o campo ficar visível acima do teclado. Ao fechar o teclado, volta ao lugar.
-  // Funciona nos dois modos do Android (janela que redimensiona ou não), usando o visualViewport quando existe.
-  if(window.__estoqTecladoModalV1) return; window.__estoqTecladoModalV1=true;
-  var vv=window.visualViewport;
-  var base=window.innerHeight;          // altura da janela sem teclado
-  var FOLGA=14;                         // espaço entre o campo e o teclado (px)
-  var timers=[];
-
-  function campoAtivo(){
+  // Teclado aberto: a janela do modal passa a ocupar só a área acima do teclado (celular e tablet),
+  // assim campo e botões ficam visíveis. Ao fechar o teclado, volta ao lugar.
+  if(window.__estoqTecladoModalV2) return; window.__estoqTecladoModalV2=true;
+  var vv=window.visualViewport, base=window.innerHeight, timers=[], atual=null;
+  var JANELA='.modal-overlay,.settings-gear-overlay,[id*="odal"],[id*="opup"],[id*="verlay"],[class*="modal"],[class*="overlay"]';
+  function campo(){
     var a=document.activeElement;
-    if(!a||!a.matches||!a.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]),textarea')) return null;
-    return a.closest('.modal-overlay .modal-content')?a:null;
+    return (a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=range]),textarea'))?a:null;
   }
-  function atualizarBase(){ if(!campoAtivo()) base=window.innerHeight; }
-  function limparTudo(exceto){
-    var l=document.querySelectorAll('.modal-overlay .modal-content');
-    for(var i=0;i<l.length;i++){ if(l[i]!==exceto&&l[i].style.translate){ l[i].style.translate=''; } }
+  function achar(c){
+    if(c.closest('#edModal')) return null;               // o editor de grupos já tem ajuste próprio
+    for(var box=c, p=c.parentElement; p&&p!==document.body; box=p, p=p.parentElement){
+      if(box!==c&&p.matches(JANELA)&&getComputedStyle(p).position==='fixed') return {fundo:p,box:box};
+    }
+    return null;
+  }
+  function limpar(){
+    if(!atual) return;
+    ['top','bottom','height','align-items','justify-content','box-sizing'].forEach(function(k){ atual.fundo.style.removeProperty(k); });
+    ['max-height','overflow-y','margin-top','margin-bottom'].forEach(function(k){ atual.box.style.removeProperty(k); });
+    atual=null;
   }
   function ajustar(){
-    var c=campoAtivo();
-    if(!c){ limparTudo(null); return; }
-    var box=c.closest('.modal-overlay .modal-content');
-    var H=window.innerHeight, visivelFim;
-    if(H<base-80){
-      visivelFim=H;                                           // a janela já encolheu com o teclado
-    }else if(vv&&vv.height<H-80){
-      visivelFim=vv.height+vv.offsetTop;                      // teclado medido pelo visualViewport
-    }else{
-      visivelFim=H*0.55;                                      // sem medida: assume teclado de ~45% da tela
-    }
-    box.style.translate='';                                   // mede sem o deslocamento anterior
-    var rc=c.getBoundingClientRect(), rb=box.getBoundingClientRect();
-    var precisa=rc.bottom+FOLGA-visivelFim;
-    if(precisa<=0){ limparTudo(null); return; }
-    precisa=Math.min(precisa,Math.max(0,rb.top-8));           // não empurra o topo do modal para fora da tela
-    box.style.transition=box.style.transition||'';
-    box.style.translate='0 '+(-Math.round(precisa))+'px';
-    limparTudo(box);
+    var c=campo(), j=c&&achar(c);
+    if(!j){ limpar(); if(!c) base=window.innerHeight; return; }
+    if(atual&&atual.fundo!==j.fundo) limpar();
+    var H=window.innerHeight, topo=0, alt;
+    if(H<base-80) alt=H;                                                        // a janela já encolheu
+    else if(vv&&vv.height<H-80){ alt=vv.height; topo=vv.offsetTop; }            // teclado medido
+    else alt=Math.round(H*(window.innerWidth>H?0.48:0.52));                     // sem medida: estimativa
+    // Telas cheias (listas com busca no topo): só mexe se o campo ficaria atrás do teclado.
+    if(!atual&&j.box.offsetHeight>=H*0.9&&c.getBoundingClientRect().bottom<=topo+alt-8) return;
+    atual=j;
+    var f=j.fundo.style, b=j.box.style, imp='important';
+    f.setProperty('box-sizing','border-box',imp);
+    f.setProperty('top',topo+'px',imp); f.setProperty('bottom','auto',imp); f.setProperty('height',alt+'px',imp);
+    f.setProperty('align-items','center',imp); f.setProperty('justify-content','center',imp);
+    b.setProperty('max-height',(alt-12)+'px',imp); b.setProperty('overflow-y','auto',imp);
+    b.setProperty('margin-top','auto',imp); b.setProperty('margin-bottom','auto',imp);
+    var rc=c.getBoundingClientRect();
+    if(rc.bottom>topo+alt||rc.top<topo){ try{ c.scrollIntoView({block:'nearest'}); }catch(_){} }
   }
-  function agendar(){
-    timers.forEach(clearTimeout); timers=[];
-    [0,120,300,550].forEach(function(ms){ timers.push(setTimeout(ajustar,ms)); });
-  }
-  document.addEventListener('focusin',function(){ if(campoAtivo()) agendar(); });
-  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campoAtivo()){ limparTudo(null); atualizarBase(); } },150); });
-  if(vv){ vv.addEventListener('resize',function(){ if(campoAtivo()) agendar(); else atualizarBase(); }); vv.addEventListener('scroll',function(){ if(campoAtivo()) ajustar(); }); }
-  window.addEventListener('resize',function(){ if(campoAtivo()) agendar(); else atualizarBase(); });
-  window.addEventListener('orientationchange',function(){ setTimeout(function(){ base=window.innerHeight; limparTudo(null); },400); });
-  document.addEventListener('input',function(){ if(campoAtivo()) ajustar(); },true);
+  function agendar(){ timers.forEach(clearTimeout); timers=[0,120,300,550].map(function(ms){ return setTimeout(ajustar,ms); }); }
+  document.addEventListener('focusin',function(){ if(campo()) agendar(); });
+  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campo()){ limpar(); base=window.innerHeight; } },150); });
+  function redim(){ if(campo()) agendar(); else { limpar(); base=window.innerHeight; } }
+  if(vv){ vv.addEventListener('resize',redim); }
+  window.addEventListener('resize',redim);
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ limpar(); base=window.innerHeight; agendar(); },400); });
 })();
 
 ;
@@ -24653,7 +24653,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var f=(o.fotos||[]).map(function(s,i){ return '<img src="'+s+'" alt="Foto" onclick="obsFoto(\''+o.id+'\','+i+')">'; }).join('');
       var hist=(o.lojas&&o.lojas.length>1)?'<div class="obs-hist">Passou por: '+o.lojas.map(function(x){ return esc(nomeLoja(x.loja))+' ('+fmt(x.ts)+')'; }).join(' → ')+'</div>':'';
       var datas=aba==='ativas'?('Observação de '+fmt(o.criadoEm)+' · '+tempo(o.criadoEm)):('Resolvido em '+fmt(o.resolvidoEm)+' · observação de '+fmt(o.criadoEm));
-      var bt=aba==='ativas'?'<button type="button" onclick="obsEditar(\''+o.id+'\')">Editar</button><button type="button" onclick="obsMover(\''+o.id+'\')">Outra loja</button><button type="button" class="obs-ok" onclick="obsResolver(\''+o.id+'\')">Resolvido</button>':'<button type="button" onclick="obsReabrir(\''+o.id+'\')">Reabrir</button><button type="button" class="obs-pg" onclick="obsExcluir(\''+o.id+'\')">Excluir</button>';
+      var bt=aba==='ativas'?'<button type="button" onclick="obsEditar(\''+o.id+'\')">Editar</button><button type="button" onclick="obsMover(\''+o.id+'\')">Outra loja</button><button type="button" class="obs-ok" onclick="obsResolver(\''+o.id+'\')">Resolvido</button>':'<button type="button" class="obs-ok" onclick="obsGerarImagem(\''+o.id+'\')">📤 Gerar imagem</button><button type="button" onclick="obsReabrir(\''+o.id+'\')">Reabrir</button><button type="button" class="obs-pg" onclick="obsExcluir(\''+o.id+'\')">Excluir</button>';
       return '<div class="obs-card"><div class="obs-nome">'+esc(o.nome||'Produto')+'</div><div class="obs-meta">Cód: '+esc(o.cod)+(o.ref?' · Ref: '+esc(o.ref):'')+(o.chassi?' · Chassi: '+esc(o.chassi):'')+'</div>'+
         (o.texto?'<div class="obs-tx">'+esc(o.texto)+'</div>':'')+(f?'<div class="obs-fotos">'+f+'</div>':'')+
         '<div class="obs-data">'+datas+'</div>'+(o.resolvidoNota?'<div class="obs-hist">Nota: '+esc(o.resolvidoNota)+'</div>':'')+hist+'<div class="obs-btns">'+bt+'</div></div>';
@@ -26225,11 +26225,11 @@ function anexarMesesHistorico(inner, grupoId, itens) {
         if (!meses.has(k)) meses.set(k, []);
         meses.get(k).push(item);
     });
-    [...meses.keys()].sort((a, b) => b - a).forEach((k, i) => {
+    [...meses.keys()].sort((a, b) => b - a).forEach(k => {
         const lista = meses.get(k);
         const chave = grupoId + '|' + k;
         if (histMesAlvo && lista.some(x => String(x.id) === histMesAlvo)) histMesesEstado.set(chave, true);
-        const aberto = histMesesEstado.has(chave) ? histMesesEstado.get(chave) : i === 0;
+        const aberto = histMesesEstado.get(chave) === true;
         const sec = document.createElement('div');
         sec.className = 'hm-mes' + (aberto ? ' aberto' : '');
         const nome = k < 0 ? 'Sem data' : HIST_MESES[k % 12] + ' ' + Math.floor(k / 12);
@@ -26293,7 +26293,7 @@ function desenharCalendarioLojaHistorico() {
     }).join('');
     const lista = doAno.filter(o => o.d.getMonth() === histCalMes).map(o =>
         `<button type="button" class="hc-item" data-a="ir" data-v="${escaparHtml(String(o.x.id))}"><b>${String(o.d.getDate()).padStart(2, '0')}</b><span>${escaparHtml(o.x.titulo || 'Conferência')}</span><i>›</i></button>`).join('');
-    box.innerHTML = `<div class="hc-topo"><strong>${escaparHtml(lojaHistoricoSelecionada === LOJA_SEM_LOJA ? 'SEM LOJA' : lojaHistoricoSelecionada)}</strong><button type="button" data-a="fechar" aria-label="Fechar">✕</button></div>
+    box.innerHTML = `<div class="hc-topo"><strong>${escaparHtml(lojaHistoricoSelecionada === LOJA_SEM_LOJA ? 'SEM LOJA' : lojaHistoricoSelecionada)}</strong></div>
         <div class="hc-ano"><button type="button" data-a="ano" data-v="-1">‹</button><b>${histCalAno}</b><button type="button" data-a="ano" data-v="1">›</button></div>
         <div class="hc-grade">${grade}</div>
         <div class="hc-lista">${lista || '<p>Escolha um mês com conferências.</p>'}</div>`;
@@ -26330,3 +26330,110 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
         recalcular();
     });
 };
+
+;
+/* ===== [908] JS: imagem-observacao-resolvida | MARCADOR: imagem-observacao-resolvida ===== */
+(function(){
+  var W=900, P=40, IN=28, DIA=864e5, F='Arial, sans-serif';
+  function aviso(t){ if(typeof mostrarAlertaApp==='function') mostrarAlertaApp(t,'📤'); else alert(t); }
+  function fmt(t){ return new Date(t).toLocaleDateString('es-PY',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+  function loja(c){ try{ return window.__repoSug.nome(c); }catch(_){ return String(c); } }
+  function dias(a,b){
+    var x=new Date(a), y=new Date(b); x.setHours(12,0,0,0); y.setHours(12,0,0,0);
+    return Math.max(0,Math.round((y-x)/DIA));
+  }
+  function dTxt(n){ return n===0?'mismo día':(n===1?'1 día':n+' días'); }
+  function ler(id){
+    return new Promise(function(ok,err){
+      var r=indexedDB.open('estoq_obsprod_db_v1',1);
+      r.onerror=function(){ err(r.error); };
+      r.onsuccess=function(){
+        var q=r.result.transaction('obs','readonly').objectStore('obs').get(id);
+        q.onsuccess=function(){ ok(q.result); }; q.onerror=function(){ err(q.error); };
+      };
+    });
+  }
+  function imagem(src){
+    return new Promise(function(ok){ var i=new Image(); i.onload=function(){ ok(i); }; i.onerror=function(){ ok(null); }; i.src=src; });
+  }
+  function desenhar(o,fotos){
+    var T=document.createElement('canvas'); T.width=W; T.height=9000;
+    var c=T.getContext('2d'), y=P, X=P+IN, CW=W-2*P-2*IN;
+    c.textBaseline='top';
+    function txt(t,x,tam,cor,neg,alt){
+      c.font=(neg?'bold ':'')+tam+'px '+F; c.fillStyle=cor;
+      var max=W-x-(x>P?P+IN:P);
+      String(t).split('\n').forEach(function(par){
+        var l='';
+        par.split(/\s+/).forEach(function(p){
+          var n=l?l+' '+p:p;
+          if(l&&c.measureText(n).width>max){ c.fillText(l,x,y); y+=alt; l=p; } else l=n;
+        });
+        c.fillText(l,x,y); y+=alt;
+      });
+    }
+    txt('Observación resuelta',P,48,'#ffffff',true,62);
+    txt(fmt(Date.now()),P,28,'#9fb0c8',false,44);
+    c.fillStyle='#3b82f6'; c.fillRect(P,y,120,6); y+=34;
+    var topo=y; y+=IN;
+    txt(o.nome||'Producto',X,34,'#ffffff',true,44);
+    txt('Cód. '+o.cod+(o.ref?'  ·  REF '+o.ref:''),X,26,'#8ea0bb',false,36);
+    if(o.chassi) txt('Chasis '+o.chassi,X,26,'#8ea0bb',false,36);
+    if(o.texto){ y+=16; txt('OBSERVACIÓN · '+fmt(o.criadoEm),X,22,'#8ea0bb',true,34); txt(o.texto,X,30,'#e6ecf7',false,40); }
+    fotos.forEach(function(im){
+      var e=Math.min(CW/im.naturalWidth,620/im.naturalHeight), w=Math.round(im.naturalWidth*e), h=Math.round(im.naturalHeight*e);
+      y+=16; c.drawImage(im,X+Math.round((CW-w)/2),y,w,h); y+=h;
+    });
+    var hist=(o.lojas&&o.lojas.length)?o.lojas:[{loja:o.loja,ts:o.criadoEm}];
+    var fim=o.resolvidoEm||Date.now();
+    y+=24; txt('RECORRIDO',X,22,'#8ea0bb',true,34);
+    hist.forEach(function(h,i){
+      var ate=i<hist.length-1?hist[i+1].ts:fim;
+      txt(loja(h.loja),X,30,'#ffffff',true,40);
+      txt((i?'Trasladado el ':'Desde el ')+fmt(h.ts)+'  ·  '+dTxt(dias(h.ts,ate)),X,26,'#d5deee',false,42);
+    });
+    y+=16; txt('Resuelto el '+fmt(fim)+' en '+loja(o.loja),X,30,'#4ade80',true,42);
+    if(o.resolvidoNota) txt('Solución: '+o.resolvidoNota,X,28,'#d5deee',false,38);
+    var tot=dias(o.criadoEm,fim);
+    txt(tot?'Tiempo total: '+dTxt(tot):'Resuelto el mismo día',X,26,'#8ea0bb',false,36);
+    y+=IN; var fimCard=y; y+=28;
+    // rodapé igual ao do Compartilhar: logo + quem gerou
+    var logo=document.querySelector('.estoq-nome'), nh=46;
+    if(logo&&logo.complete&&logo.naturalWidth>0){ c.drawImage(logo,P,y,Math.round(logo.naturalWidth*nh/logo.naturalHeight),nh); y+=nh; }
+    else txt('EstoQ',P,38,'#ffffff',true,nh);
+    var us=''; try{ us=String((typeof nomeUsuarioConferencia!=='undefined'&&nomeUsuarioConferencia)||localStorage.getItem('estoque_nome_usuario')||'').trim(); }catch(_){}
+    if(us){ y+=10; txt('Generado por '+us,P,24,'#6b7c97',false,28); }
+    y+=P;
+    var H=Math.min(Math.ceil(y),9000), C=document.createElement('canvas'); C.width=W; C.height=H;
+    var k=C.getContext('2d');
+    k.fillStyle='#0b1220'; k.fillRect(0,0,W,H);
+    k.fillStyle='#161d2b'; k.fillRect(P,topo,W-2*P,fimCard-topo);
+    k.strokeStyle='#26324a'; k.lineWidth=2; k.strokeRect(P,topo,W-2*P,fimCard-topo);
+    k.drawImage(T,0,0,W,H,0,0,W,H);
+    return C;
+  }
+  function enviar(C,nome){
+    var url=C.toDataURL('image/jpeg',0.92);
+    function baixar(){
+      fetch(url).then(function(r){ return r.blob(); }).then(function(b){ window.estoqSalvarBlob(b,nome); })
+        .catch(function(){ aviso('Não consegui salvar a imagem.'); });
+    }
+    try{
+      if(window.Android&&typeof window.Android.shareFile==='function'){ window.Android.shareFile(url.split(',')[1],nome,'image/jpeg'); return; }
+      C.toBlob(function(b){
+        var f=new File([b],nome,{type:'image/jpeg'});
+        if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]}))){
+          navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=='AbortError') baixar(); });
+        } else baixar();
+      },'image/jpeg',0.92);
+    }catch(_){ baixar(); }
+  }
+  window.obsGerarImagem=function(id){
+    ler(id).then(function(o){
+      if(!o) return aviso('Observação não encontrada.');
+      return Promise.all((o.fotos||[]).map(imagem)).then(function(l){
+        enviar(desenhar(o,l.filter(Boolean)),'observacion-'+String(o.cod).replace(/[^\w-]/g,'')+'.jpg');
+      });
+    }).catch(function(e){ console.error(e); aviso('Não consegui gerar a imagem.'); });
+  };
+})();
