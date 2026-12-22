@@ -4236,3 +4236,29 @@ html.estoq-status-fora body.is-tablet #screenCheck .topo-tela-check{top:0 !impor
 .plista-head b{flex:1;font-size:.88rem;}
 .plista-head a,.plista-head button{all:unset;cursor:pointer;color:#fff;font-size:.8rem;font-weight:700;padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.18);}
 .plista-floating-window iframe{flex:1;width:100%;border:0;background:#fff;}
+
+/* ===== [907] CSS: historico-meses-calendario | MARCADOR: historico-meses-calendario ===== */
+#screenHistory .history-shop-head{grid-template-columns:minmax(0,1fr) 40px 40px !important;}
+#screenHistory .history-shop-head #historyShopTitle{width:calc(100% - 110px) !important;}
+#screenHistory .history-shop-head #historyCalBtn{grid-column:2 !important;font-size:1.05rem;position:relative;z-index:2;}
+#screenHistory .history-shop-head #historyAddGroupBtn{grid-column:3 !important;}
+.hm-mes{margin:8px 8px 0;border:1px solid var(--input-border);border-radius:12px;overflow:hidden;}
+.hm-cab{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:rgba(128,128,128,.09);color:var(--text-color);font:inherit;font-weight:800;text-align:left;}
+.hm-cab span{flex:1;}
+.hm-cab i{font-style:normal;transition:transform .2s;}
+.hm-corpo{display:none;}
+.hm-mes.aberto .hm-corpo{display:block;}
+.hm-mes.aberto .hm-cab i{transform:rotate(90deg);}
+#modalCalLojaHist .hc-box{width:min(92vw,440px);max-height:85vh;overflow-y:auto;padding:16px;box-sizing:border-box;color:var(--text-color);}
+#modalCalLojaHist button{font:inherit;color:var(--text-color);border:1px solid var(--input-border);background:var(--card-bg);border-radius:10px;}
+.hc-topo,.hc-ano{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.hc-topo button,.hc-ano button{width:38px;height:38px;}
+.hc-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+#modalCalLojaHist .hc-mes{display:flex;flex-direction:column;align-items:center;padding:9px 0;font-weight:800;}
+#modalCalLojaHist .hc-mes:disabled{opacity:.35;}
+#modalCalLojaHist .hc-mes.sel{background:#2563eb;border-color:#2563eb;color:#fff;}
+.hc-lista{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+#modalCalLojaHist .hc-item{display:flex;gap:12px;align-items:center;padding:11px 12px;text-align:left;}
+.hc-item span{flex:1;min-width:0;}
+.hc-item i{font-style:normal;}
+.hc-lista p{color:var(--text-muted);text-align:center;margin:6px 0;}

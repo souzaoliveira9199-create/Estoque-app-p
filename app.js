@@ -6907,7 +6907,7 @@ function criarGrupoLojaHistorico(grupo, porGrupo, todos, itensForcados) {
         inner.innerHTML = '<div class="history-no-conferences">Nenhuma conferência neste grupo.</div>';
     } else {
         subs.forEach(sub => inner.appendChild(criarGrupoLojaHistorico(sub, porGrupo, todos)));
-        itens.forEach(item => inner.appendChild(criarCardHistorico(item)));
+        anexarMesesHistorico(inner, grupo.id, itens);
     }
     return card;
 }
@@ -20413,7 +20413,7 @@ function buildSheet(d,st,tipo){
   mer(5,2,5,last,{rich:segs},{font:{i:1,sz:9},al:{h:'center',v:'center',wrap:1},border:T});
   rowH[5]=Math.max(40,Math.ceil(len/(cam?120:105))*12.5+8);
   mer(6,2,6,last,cam?'PRODUCTOS CAMBIADOS':'PRODUCTOS EN OBSERVACIONES',{font:{b:1,i:1,sz:10},fill:'FFF2F2F2',al:{h:'center'},border:T});rowH[6]=18;
-  var H=cam?['CODIGO','REFERENCIA','NOMBRE MERCADERIA','SIS','HAY','DIF'].concat(hasM?['PLACA / COR']:[],hasV?['VOL.']:[],['COSTO UNI.','DIF. COSTO']):['CODIGO','REFERENCIA','NOMBRE MERCADERIA','CANT.'].concat(hasM?['PLACA / COR']:[],hasV?['VOL.']:[],['OBSERVACIÓN','FECHA']);
+  var H=cam?['CODIGO','REFERENCIA','NOMBRE MERCADERIA','SIS','HAY','DIF'].concat(hasM?['PLACA / COR']:[],hasV?['VOL.']:[],['PRECIO VENTA DE LA LISTA','DIF. PRECIO']):['CODIGO','REFERENCIA','NOMBRE MERCADERIA','CANT.'].concat(hasM?['PLACA / COR']:[],hasV?['VOL.']:[],['OBSERVACIÓN','FECHA']);
   H.forEach(function(h,i){put(7,2+i,h,{font:{b:1,sz:8},fill:'FFD9D9D9',al:{h:'center'},border:T});});rowH[7]=16;
   function cor(v){return v<0?'FFC00000':(v>0?'FF1B7F3B':'FF000000');}
   if(cam){
@@ -20541,8 +20541,8 @@ function paragrafoMisto(doc,segs,x,w,y,lh,size){
   return lines.length*lh;
 }
 var TXP={
-  es:{con:'CONSTANCIA DE CONTROL DE STOCK',fec:'FECHA: ',tc:'PRODUCTOS CAMBIADOS',to:'PRODUCTOS EN OBSERVACIONES',cod:'CODIGO',ref:'REFERENCIA',nom:'NOMBRE MERCADERIA',sis:'SIS',hay:'HAY',dif:'DIF',pc:'PLACA / COR',vol:'VOL.',cu:'COSTO UNI.',dc:'DIF. COSTO',cant:'CANT.',obs:'OBSERVACIÓN',fecha:'FECHA',sin:'(sin productos)'},
-  pt:{con:'CONSTÂNCIA DE CONTROLE DE ESTOQUE',fec:'DATA: ',tc:'PRODUTOS TROCADOS',to:'PRODUTOS EM OBSERVAÇÕES',cod:'CÓDIGO',ref:'REFERÊNCIA',nom:'NOME DA MERCADORIA',sis:'SIS',hay:'FÍS.',dif:'DIF',pc:'PLACA / COR',vol:'VOL.',cu:'CUSTO UNIT.',dc:'DIF. CUSTO',cant:'QTD.',obs:'OBSERVAÇÃO',fecha:'DATA',sin:'(sem produtos)'}
+  es:{con:'CONSTANCIA DE CONTROL DE STOCK',fec:'FECHA: ',tc:'PRODUCTOS CAMBIADOS',to:'PRODUCTOS EN OBSERVACIONES',cod:'CODIGO',ref:'REFERENCIA',nom:'NOMBRE MERCADERIA',sis:'SIS',hay:'HAY',dif:'DIF',pc:'PLACA / COR',vol:'VOL.',cu:'PRECIO VENTA DE LA LISTA',dc:'DIF. PRECIO',cant:'CANT.',obs:'OBSERVACIÓN',fecha:'FECHA',sin:'(sin productos)'},
+  pt:{con:'CONSTÂNCIA DE CONTROLE DE ESTOQUE',fec:'DATA: ',tc:'PRODUTOS TROCADOS',to:'PRODUTOS EM OBSERVAÇÕES',cod:'CÓDIGO',ref:'REFERÊNCIA',nom:'NOME DA MERCADORIA',sis:'SIS',hay:'FÍS.',dif:'DIF',pc:'PLACA / COR',vol:'VOL.',cu:'PRECIO VENTA DE LA LISTA',dc:'DIF. PRECIO',cant:'QTD.',obs:'OBSERVAÇÃO',fecha:'DATA',sin:'(sem produtos)'}
 };
 function estilo(h,fill,obsCol){/* o app força cabeçalho preto nas tabelas; aqui mantém o modelo (cinza, linhas pretas); texto longo de observação diminui a letra e quebra dentro do quadro */var c=h.cell.styles;c.lineColor=[0,0,0];c.lineWidth=0.15;c.overflow='linebreak';if(h.section==='head'){c.fillColor=fill;c.textColor=[0,0,0];}
   else if(h.section==='body'&&(h.column.index===obsCol||(h.cell.colSpan>1&&h.row.raw&&h.row.raw.length===1))){var raw=h.cell.raw,t=(raw&&raw.content!==undefined)?raw.content:raw,L=String(t||'').length,col=h.cell.colSpan>1||obsCol===0;if(!/^OBSERVA/.test(String(t||'').trim())&&L>100){var b=col?8:7.5;c.fontSize=L>600?b-2.5:(L>350?b-2:(L>220?b-1.5:b-1));}}}
@@ -20781,13 +20781,13 @@ function renderMain(){
   });
   var th='';
   d.cambios.forEach(function(c,i){var dc=window.RelEstoqCore.difCusto(c);
-    th+='<div class="rel-item" onclick="RelEstoque.editarTroca('+i+')"><div class="rel-item-top"><span class="rel-cod">🔁 Troca '+(i+1)+'</span><button type="button" class="rel-rm" aria-label="Remover" onclick="event.stopPropagation();RelEstoque.removerTroca('+i+')">✕</button></div>'+ladoTroca('A',c.a)+ladoTroca('B',c.b)+'<div class="rel-chips" style="margin-top:6px">'+(dc==null?'<span class="rel-chip">Dif. custo: informe os custos</span>':'<span class="rel-chip '+(dc<0?'neg':(dc>0?'pos':''))+'">Dif. custo '+(dc>0?'+':'')+mil(dc)+' Gs</span>')+'</div>'+(c.obs?'<div class="rel-obs">'+esc(c.obs)+'</div>':'<div class="rel-obs vazio">Toque para adicionar observação</div>')+'</div>';});
+    th+='<div class="rel-item" onclick="RelEstoque.editarTroca('+i+')"><div class="rel-item-top"><span class="rel-cod">🔁 Troca '+(i+1)+'</span><button type="button" class="rel-rm" aria-label="Remover" onclick="event.stopPropagation();RelEstoque.removerTroca('+i+')">✕</button></div>'+ladoTroca('A',c.a)+ladoTroca('B',c.b)+'<div class="rel-chips" style="margin-top:6px">'+(dc==null?'<span class="rel-chip">Dif. precio: informe os preços</span>':'<span class="rel-chip '+(dc<0?'neg':(dc>0?'pos':''))+'">Dif. precio '+(dc>0?'+':'')+mil(dc)+' Gs</span>')+'</div>'+(c.obs?'<div class="rel-obs">'+esc(c.obs)+'</div>':'<div class="rel-obs vazio">Toque para adicionar observação</div>')+'</div>';});
   $('relMainTrocas').innerHTML=th||'<div class="rel-vazio" style="padding:10px">Nenhuma troca ainda.</div>';
   var nt=d.cambios.length;$('relMainQtdT').textContent=nt+(nt===1?' troca':' trocas');
   $('relMainLista').innerHTML=h||'<div class="rel-vazio">Nenhum produto no relatório ainda.<br>Toque em <b>＋ Adicionar produtos</b>.</div>';
   $('relMainObs').value=d.obsGeral||'';
 }
-function ladoTroca(l,x){return '<div class="rel-lado"><span class="rel-ab">'+l+'</span><div style="min-width:0"><div class="rel-cod">'+esc(x.cod)+(x.ref?' · '+esc(x.ref):'')+'</div><div class="rel-nome" style="margin:1px 0 4px">'+esc(x.nome)+'</div><div class="rel-chips">'+chips(x)+(x.placa?'<span class="rel-chip">Placa '+esc(x.placa)+'</span>':'')+(x.cor?'<span class="rel-chip">Cor '+esc(x.cor)+'</span>':'')+(x.vol?'<span class="rel-chip">Vol: '+esc(x.vol)+'</span>':'')+'<span class="rel-chip">'+(temC(x.costo)?mil(x.costo)+' Gs':'sem custo')+'</span></div></div></div>';}
+function ladoTroca(l,x){return '<div class="rel-lado"><span class="rel-ab">'+l+'</span><div style="min-width:0"><div class="rel-cod">'+esc(x.cod)+(x.ref?' · '+esc(x.ref):'')+'</div><div class="rel-nome" style="margin:1px 0 4px">'+esc(x.nome)+'</div><div class="rel-chips">'+chips(x)+(x.placa?'<span class="rel-chip">Placa '+esc(x.placa)+'</span>':'')+(x.cor?'<span class="rel-chip">Cor '+esc(x.cor)+'</span>':'')+(x.vol?'<span class="rel-chip">Vol: '+esc(x.vol)+'</span>':'')+'<span class="rel-chip">'+(temC(x.costo)?mil(x.costo)+' Gs':'sem precio')+'</span></div></div></div>';}
 function remover(i){S.d.itens.splice(i,1);salvar();renderMain();}
 function obsGeralInput(){S.d.obsGeral=$('relMainObs').value;salvar();}
 /* ---------- editar item ---------- */
@@ -20885,13 +20885,13 @@ function manualAdicionar(){
 /* ---------- trocas (produto A x produto B) ---------- */
 function abrirTroca(){
   function lado(p,x){$('relTr'+p+'Moto').style.display=x.tipo==='moto'?'grid':'none';$('relTr'+p+'VolBox').style.display=x.tipo==='volumes'?'block':'none';$('relTr'+p+'Placa').value=x.placa||'';$('relTr'+p+'Cor').value=x.cor||'';$('relTr'+p+'Vol').value=x.vol||'';$('relTr'+p+'N').textContent=(x.cod?x.cod+' · ':'')+(x.ref?x.ref+' · ':'')+x.nome;$('relTr'+p+'S').value=num(x.sis);$('relTr'+p+'F').value=num(x.fis);$('relTr'+p+'C').value=fmtCusto(x.costo);}
-  lado('A',T.a);lado('B',T.b);$('relTrObs').value=T.obs||'';$('relTrRm').style.display=T.idx>=0?'':'none';atualizarDifCusto();abrirM('relEstTroca');
+  lado('A',T.a);lado('B',T.b);$('relTrObs').value=T.obs||'';$('relTrRm').style.display=T.idx>=0?'':'none';atualizarDifCusto();abrirM('relEstTroca');if(window.estoqPrecoTroca)window.estoqPrecoTroca(T.a,T.b,atualizarDifCusto);
 }
 function lerLado(p,x){var n=somenteNum($('relTr'+p+'C').value);return {tipo:x.tipo||'produto',placa:x.tipo==='moto'?String($('relTr'+p+'Placa').value||'').trim():'',cor:x.tipo==='moto'?String($('relTr'+p+'Cor').value||'').trim():'',vol:x.tipo==='volumes'?String($('relTr'+p+'Vol').value||'').trim():'',cod:x.cod,ref:x.ref,nome:x.nome,sis:num($('relTr'+p+'S').value),fis:num($('relTr'+p+'F').value),costo:n===''?'':Number(n)};}
 function atualizarDifCusto(){
   var c={a:lerLado('A',T.a),b:lerLado('B',T.b)},dc=window.RelEstoqCore.difCusto(c),el=$('relTrDif');
-  if(dc==null){el.textContent='Informe os dois custos para calcular a diferença';el.className='rel-difcusto';}
-  else{el.textContent='Diferença de custo: '+(dc>0?'+':'')+mil(dc)+' Gs';el.className='rel-difcusto '+(dc<0?'neg':(dc>0?'pos':''));}
+  if(dc==null){el.textContent='Informe os dois precios venta de la lista para calcular a diferença';el.className='rel-difcusto';}
+  else{el.textContent='Diferença de precio venta: '+(dc>0?'+':'')+mil(dc)+' Gs';el.className='rel-difcusto '+(dc<0?'neg':(dc>0?'pos':''));}
 }
 function editarTroca(i){var c=S.d.cambios[i];if(!c)return;T={a:JSON.parse(JSON.stringify(c.a)),b:JSON.parse(JSON.stringify(c.b)),obs:c.obs||'',idx:i};abrirTroca();}
 function salvarTroca(){
@@ -26202,4 +26202,131 @@ window.abrirPesquisaLista=function(){
   var a=document.createElement('a');
   a.href='https://lista.show.com.py/Show.php'; a.target='_blank'; a.rel='noopener';
   document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ===== [907] JS: historico-meses-calendario-preco-troca | MARCADOR: historico-meses-calendario-preco-troca ===== */
+const HIST_MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const histMesesEstado = new Map();
+let histMesAlvo = null;
+let histCalAno = new Date().getFullYear();
+let histCalMes = null;
+
+function histDataDe(item) {
+    const t = timestampHistorico(obterDataInicioHistorico(item));
+    return t ? new Date(t) : null;
+}
+
+// Dentro de cada grupo, separa as conferências por mês (mais novo primeiro).
+function anexarMesesHistorico(inner, grupoId, itens) {
+    const meses = new Map();
+    itens.forEach(item => {
+        const d = histDataDe(item);
+        const k = d ? d.getFullYear() * 12 + d.getMonth() : -1;
+        if (!meses.has(k)) meses.set(k, []);
+        meses.get(k).push(item);
+    });
+    [...meses.keys()].sort((a, b) => b - a).forEach((k, i) => {
+        const lista = meses.get(k);
+        const chave = grupoId + '|' + k;
+        if (histMesAlvo && lista.some(x => String(x.id) === histMesAlvo)) histMesesEstado.set(chave, true);
+        const aberto = histMesesEstado.has(chave) ? histMesesEstado.get(chave) : i === 0;
+        const sec = document.createElement('div');
+        sec.className = 'hm-mes' + (aberto ? ' aberto' : '');
+        const nome = k < 0 ? 'Sem data' : HIST_MESES[k % 12] + ' ' + Math.floor(k / 12);
+        sec.innerHTML = `<button type="button" class="hm-cab"><span>📅 ${nome}</span><b>${lista.length}</b><i>›</i></button><div class="hm-corpo"></div>`;
+        const corpo = sec.querySelector('.hm-corpo');
+        lista.forEach(item => corpo.appendChild(criarCardHistorico(item)));
+        sec.querySelector('.hm-cab').onclick = () => {
+            const abrir = sec.classList.toggle('aberto');
+            histMesesEstado.set(chave, abrir);
+            if (abrir) animarBarrasHistorico(sec);
+        };
+        inner.appendChild(sec);
+    });
+}
+
+// Ir até uma conferência também abre o mês dela.
+const histReabrirOriginal = reabrirConferenciaDosHistorico;
+reabrirConferenciaDosHistorico = function (id) {
+    histMesAlvo = String(id);
+    try { histReabrirOriginal(id); } finally { histMesAlvo = null; }
+};
+
+function histConferenciasDaLoja() {
+    const resolver = criarResolvedorLojaHistorico();
+    return (HistoricoStore.ler() || []).filter(x => (resolver(x) || LOJA_SEM_LOJA) === lojaHistoricoSelecionada);
+}
+
+function abrirCalendarioLojaHistorico() {
+    let m = document.getElementById('modalCalLojaHist');
+    if (!m) {
+        m = document.createElement('div');
+        m.id = 'modalCalLojaHist';
+        m.className = 'modal-overlay';
+        m.innerHTML = '<div class="modal-content hc-box"></div>';
+        m.addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (e.target === m || (b && b.dataset.a === 'fechar')) return closeModal(m.id);
+            if (!b) return;
+            if (b.dataset.a === 'ano') { histCalAno += Number(b.dataset.v); histCalMes = null; desenharCalendarioLojaHistorico(); }
+            else if (b.dataset.a === 'mes') { histCalMes = Number(b.dataset.v); desenharCalendarioLojaHistorico(); }
+            else if (b.dataset.a === 'ir') { closeModal(m.id); reabrirConferenciaDosHistorico(b.dataset.v); }
+        });
+        document.body.appendChild(m);
+    }
+    const ultima = histConferenciasDaLoja().map(histDataDe).filter(Boolean).sort((a, b) => b - a)[0] || new Date();
+    histCalAno = ultima.getFullYear();
+    histCalMes = ultima.getMonth();
+    desenharCalendarioLojaHistorico();
+    openModal(m.id);
+}
+
+function desenharCalendarioLojaHistorico() {
+    const box = document.querySelector('#modalCalLojaHist .hc-box');
+    const doAno = histConferenciasDaLoja()
+        .map(x => ({ x, d: histDataDe(x) }))
+        .filter(o => o.d && o.d.getFullYear() === histCalAno)
+        .sort((a, b) => b.d - a.d);
+    const grade = HIST_MESES.map((nome, i) => {
+        const n = doAno.filter(o => o.d.getMonth() === i).length;
+        return `<button type="button" class="hc-mes${i === histCalMes ? ' sel' : ''}" data-a="mes" data-v="${i}"${n ? '' : ' disabled'}><span>${nome.slice(0, 3)}</span><small>${n || '–'}</small></button>`;
+    }).join('');
+    const lista = doAno.filter(o => o.d.getMonth() === histCalMes).map(o =>
+        `<button type="button" class="hc-item" data-a="ir" data-v="${escaparHtml(String(o.x.id))}"><b>${String(o.d.getDate()).padStart(2, '0')}</b><span>${escaparHtml(o.x.titulo || 'Conferência')}</span><i>›</i></button>`).join('');
+    box.innerHTML = `<div class="hc-topo"><strong>${escaparHtml(lojaHistoricoSelecionada === LOJA_SEM_LOJA ? 'SEM LOJA' : lojaHistoricoSelecionada)}</strong><button type="button" data-a="fechar" aria-label="Fechar">✕</button></div>
+        <div class="hc-ano"><button type="button" data-a="ano" data-v="-1">‹</button><b>${histCalAno}</b><button type="button" data-a="ano" data-v="1">›</button></div>
+        <div class="hc-grade">${grade}</div>
+        <div class="hc-lista">${lista || '<p>Escolha um mês com conferências.</p>'}</div>`;
+}
+
+(function criarBotaoCalendarioHistorico() {
+    const mais = document.getElementById('historyAddGroupBtn');
+    if (!mais || document.getElementById('historyCalBtn')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'historyCalBtn';
+    b.className = 'history-circle-btn';
+    b.setAttribute('aria-label', 'Calendário de conferências');
+    b.textContent = '📅';
+    b.onclick = abrirCalendarioLojaHistorico;
+    mais.parentNode.insertBefore(b, mais);
+})();
+
+// Troca: preenche o custo com o preço do produto de mesmo código (pode editar).
+window.estoqPrecoTroca = function (a, b, recalcular) {
+    if (typeof solicitarDadosEstoqueGeral !== 'function') return;
+    const nomeA = document.getElementById('relTrAN').textContent;
+    const nomeB = document.getElementById('relTrBN').textContent;
+    solicitarDadosEstoqueGeral(function (dados) {
+        if (document.getElementById('relTrAN').textContent !== nomeA || document.getElementById('relTrBN').textContent !== nomeB) return;
+        [['A', a], ['B', b]].forEach(([lado, x]) => {
+            const campo = document.getElementById('relTr' + lado + 'C');
+            const cod = String((x && x.cod) || '').trim();
+            if (!campo || campo.value || !cod) return;
+            const it = (dados || []).find(i => i && String(i.cod).trim() === cod);
+            const preco = Number(it && it.preco) || 0;
+            if (preco) campo.value = String(Math.round(preco)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        });
+        recalcular();
+    });
 };
