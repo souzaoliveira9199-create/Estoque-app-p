@@ -25948,3 +25948,76 @@ function subgruposDeItem(it) {
     if (!sb) return null;
     return sb.g === _sgC.gidDe[window.__gedApi.de(it)] ? sb : null;
 }
+
+;
+/* ===== [903] JS: relatorio-manual-busca-estoque | MARCADOR: relatorio-manual-busca-estoque ===== */
+/* No modo "+ Manual" do relatorio/troca: busca no Estoque Geral e preenche nome, codigo e referencia. */
+(function(){
+  'use strict';
+  var LIM=40, fechaveis=[];
+  function $(i){ return document.getElementById(i); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function ehMoto(x){
+    if(/^\s*moto(cicleta)?\b/i.test(x.nome||'')) return true;
+    var l=x.lojas||{};
+    return Object.keys(l).some(function(c){ return l[c]&&Array.isArray(l[c].listaMotos)&&l[c].listaMotos.length>0; });
+  }
+  function preencher(x, noTipo){
+    /* na tela de tipos, abre primeiro o formulario certo (ele limpa os campos) */
+    if(noTipo) window.RelEstoque.manualTipo(ehMoto(x)?'moto':'produto');
+    $('relManNome').value=String(x.nome||'').replace(/\s+/g,' ').trim();
+    $('relManCod').value=String(x.cod==null?'':x.cod).trim();
+    var ref=String(x.ref||'').trim();
+    $('relManRef').value=ref==='-'?'':ref;
+  }
+  function criar(noTipo){
+    var w=document.createElement('div');
+    w.className='rmb';
+    w.innerHTML='<button type="button" class="rmb-btn">🔍 Buscar no Estoque Geral</button>'+
+      '<div class="rmb-caixa" style="display:none"><input type="text" class="rmb-in" autocomplete="off" placeholder="Nome, código ou ref..."><div class="rmb-lista"></div></div>';
+    var btn=w.querySelector('.rmb-btn'), caixa=w.querySelector('.rmb-caixa'), campo=w.querySelector('.rmb-in'), lista=w.querySelector('.rmb-lista');
+    var dados=null, achados=[], pedido=0;
+    function aviso(t){ lista.innerHTML='<div class="rel-mais">'+t+'</div>'; }
+    function render(){
+      if(!dados) return aviso('Carregando produtos...');
+      if(!dados.length) return aviso('Nenhum Estoque Geral carregado. Carregue a planilha primeiro.');
+      var q=campo.value.trim();
+      if(!q) return aviso('Digite para buscar em '+dados.length+' produtos.');
+      var r=window.EstoqBusca.filtrar(dados,q,function(x){ return [x.ref,x.cod,x.nome]; });
+      achados=r.slice(0,LIM);
+      if(!achados.length) return aviso('Nada encontrado.');
+      lista.innerHTML=achados.map(function(x,i){
+        return '<div class="rel-item rmb-item" data-i="'+i+'"><div class="rel-cod">'+esc(x.cod)+(x.ref&&x.ref!=='-'?' · '+esc(x.ref):'')+'</div><div class="rel-nome">'+esc(x.nome)+'</div></div>';
+      }).join('')+(r.length>LIM?'<div class="rel-mais">Mostrando '+LIM+' de '+r.length+' — digite mais para filtrar.</div>':'');
+    }
+    function fechar(){ pedido++; caixa.style.display='none'; campo.value=''; lista.innerHTML=''; }
+    btn.addEventListener('click',function(){
+      if(caixa.style.display!=='none') return fechar();
+      caixa.style.display='block'; dados=null; render(); campo.focus();
+      var meu=++pedido;
+      solicitarDadosEstoqueGeral(function(geral){
+        if(meu!==pedido) return;
+        dados=(Array.isArray(geral)?geral:[]).filter(function(x){ return x&&x.nome&&x.cod!=null&&String(x.cod).trim(); });
+        render();
+      });
+    });
+    campo.addEventListener('input',render);
+    lista.addEventListener('click',function(ev){
+      var el=ev.target.closest('.rmb-item'); if(!el) return;
+      var x=achados[Number(el.getAttribute('data-i'))]; if(!x) return;
+      fechar(); preencher(x,noTipo);
+    });
+    fechaveis.push(fechar);
+    return w;
+  }
+  function init(){
+    var tipos=$('relManTipos'), form=$('relManForm'), tit=$('relManTit');
+    if(!tipos||!form||!tit||!window.RelEstoque) return;
+    tipos.insertBefore(criar(true),tipos.firstChild);
+    form.insertBefore(criar(false),tit.nextSibling);
+    /* ao trocar de tela dentro do Manual, fecha a busca */
+    var obs=new MutationObserver(function(){ fechaveis.forEach(function(f){ f(); }); });
+    [tipos,form].forEach(function(el){ obs.observe(el,{attributes:true,attributeFilter:['style']}); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();

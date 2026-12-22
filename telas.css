@@ -4206,3 +4206,10 @@ html.estoq-nao-admin #screenHub.gst .gst-itens .gst-item[data-hub="editorgrupos"
 #edModal .ed-box.ed-mover .ed-acts{margin-top:8px}
 #edModal .ed-box.ed-mover .ed-acts button{padding:9px}
 #edModal .ed-box.ed-mover .ed-auto{margin-top:6px;padding:8px}
+
+/* ===== [903] CSS: relatorio-manual-busca-estoque | MARCADOR: relatorio-manual-busca-estoque ===== */
+#relPickManual .rmb{margin:4px 0 10px;}
+#relPickManual .rmb-btn{width:100%;min-height:50px;border-radius:14px;border:1px solid var(--primary-blue,#2f6fe0);background:rgba(47,111,224,.14);color:var(--text-color);font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;}
+#relPickManual .rmb-caixa{margin-top:8px;}
+#relPickManual .rmb-lista{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;}
+#relPickManual .rmb-item .rel-nome{margin-bottom:0;}
