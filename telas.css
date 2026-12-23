@@ -4307,3 +4307,13 @@ html body #qrListaScreen .qrl-top{padding-top:calc(var(--estoq-sat) + 14px) !imp
 /* Estoque geral: mesmo fundo da tela inicial, sem os azuis */
 html body #screenStockGeral{background:#FBF7FF !important;}
 html body.dark-mode #screenStockGeral{background:#0D0E12 !important;}
+
+/* ===================== [259] CSS: barra-busca-padrao | Compartilhar imagens/produtos, Reposicao | MARCADOR: barra-busca-padrao ===================== */
+#repoScreenEstoque .bq-barra,#repoShare .bq-barra,#qrListaScreen .bq-barra{flex:none;width:100%;max-width:872px;margin:0 auto 12px;}
+.bq-in::-webkit-search-cancel-button{-webkit-appearance:none;display:none;}
+.bq-x{flex:0 0 30px;width:30px;height:36px;padding:0;border:0;background:transparent;color:var(--text-muted);font-size:1rem;cursor:pointer;}
+.bq-x.qrl-limpar{display:none;}
+.bq-x.qrl-limpar.on{display:block;}
+#repoFiltrosBtn.on::after,#repoFiltrosBtn[data-n]::after{content:attr(data-n);position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--primary-blue);color:#fff;font-size:.64rem;font-weight:800;line-height:16px;text-align:center;}
+#repoFiltrosBtn.on:not([data-n])::after{content:"";min-width:8px;width:8px;height:8px;padding:0;top:8px;right:9px;}
+#qrListaScreen .qrl-sub{margin:-6px 4px 6px;}

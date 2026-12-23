@@ -26,7 +26,7 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<script src="inicio.js?v=20261219b" charset="utf-8"></script>
+<script src="inicio.js?v=20261223a" charset="utf-8"></script>
 
 
 <title>EstoQ</title>
@@ -37,14 +37,14 @@ Se adicionar arquivo novo, inclua também no sw.js (modo offline).
 <link rel="apple-touch-icon" href="./icon-192.png">
 <!-- Libs para PDF e Leitura de Planilhas Excel -->
 
-<script src="bibliotecas.js?v=20261219b" charset="utf-8"></script>
+<script src="bibliotecas.js?v=20261223a" charset="utf-8"></script>
 
-<link rel="stylesheet" href="base.css?v=20261219b">
+<link rel="stylesheet" href="base.css?v=20261223a">
 
 </head>
 
 <body>
-<link rel="stylesheet" href="telas.css?v=20261219b">
+<link rel="stylesheet" href="telas.css?v=20261223a">
 
 <div id="screenWelcome">
     <div id="estoqSplash" class="estoq-splash">
@@ -1615,7 +1615,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 <!-- ===== Planilhas de movimento de mercadorias (Enviadas / A Receber): só dados, sem janela. Usadas por Mercadorias distribuídas, Carregar dados, Histórico e backup ===== -->
 
 <div id="repoScreenEstoque" class="ro-app hidden">
-  <div class="ro-linha-busca"><div class="ro-busca"><span aria-hidden="true" role="button" onclick="repoToggleNav()" style="-webkit-tap-highlight-color:transparent;user-select:none;">🔍</span><input id="repoEsBusca" type="text" placeholder="Reposição de mercadorias" autocomplete="off" oninput="repoEsBuscar(this.value)"><button type="button" id="repoEsLimpar" aria-label="Limpar busca" onclick="repoEsLimparBusca()">✕</button></div><button type="button" class="ro-filt-ico" id="repoFiltrosBtn" onclick="repoFiltrosAbrir()" aria-label="Filtros"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V18l-3-2v-5.5z"/><path d="M14 13.5h7M15.5 16.5h5.5M17 19.5h4"/></svg></button></div>
+  <div class="bq-barra"><svg viewBox="0 0 24 24" role="button" aria-label="Menu" onclick="repoToggleNav()"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="repoEsBusca" type="search" class="bq-in" placeholder="Reposição de mercadorias" autocomplete="off" oninput="repoEsBuscar(this.value)"><button type="button" class="bq-x" id="repoEsLimpar" aria-label="Limpar busca" onclick="repoEsLimparBusca()" style="display:none">✕</button><span class="bq-div"></span><button type="button" class="bq-filtro" id="repoFiltrosBtn" onclick="repoFiltrosAbrir()" aria-label="Filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg></button></div>
   <div class="ro-sug-linha"><button type="button" class="ro-sug-btn ro-sug-ico" onclick="repoSugAbrir()" aria-label="Sugestões de envio">💡</button><span id="repoEsProvBox"></span></div>
   <div class="ro-cmp" id="repoEsCmp"></div>
   <div class="ro-info" id="repoEsInfo"></div>
@@ -1671,10 +1671,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="repoShare">
   <div class="modal-content">
-    <div class="vp-topo">
-      <input type="text" class="sh-q" id="repoShBusca" placeholder="Compartilhar produtos" autocomplete="off">
-      <button type="button" class="vp-filtro" id="vpFiltroBtn" aria-label="Filtros" onclick="document.getElementById('vpFiltroPainel').classList.toggle('aberto')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></button>
-    </div>
+    <div class="bq-barra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="bq-in" id="repoShBusca" placeholder="Compartilhar imagens" autocomplete="off"><span class="bq-div"></span><button type="button" class="bq-filtro" id="vpFiltroBtn" aria-label="Filtros" onclick="document.getElementById('vpFiltroPainel').classList.toggle('aberto')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg></button></div>
     <div class="vp-painel" id="vpFiltroPainel">
       <div class="sh-lojas" id="repoShLojas"></div>
       <button type="button" class="sh-dbtn" onclick="repoShDadosAbrir()">📥 Carregar dados</button>
@@ -2147,17 +2144,8 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div id="qrListaScreen" role="dialog" aria-label="Compartilhar lista de produtos">
   <div class="qrl-top">
-    <div class="qrl-head">
-      <svg class="vp-qr" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-      <div style="min-width:0"><div class="qrl-titulo">Compartilhar lista de produtos</div><div class="qrl-sub" id="qrlSub">Nenhuma loja selecionada</div></div>
-    </div>
-    <div class="qrl-busca">
-      <input type="text" id="qrlBusca" placeholder="Buscar nome, código, referência..." autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button type="button" class="qrl-limpar" id="qrlLimpar" aria-label="Limpar">&#10005;</button>
-      <button type="button" class="qrl-filtro" id="qrlFiltroBtn" aria-label="Filtro">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
-      </button>
-    </div>
+    <div class="bq-barra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="bq-in" id="qrlBusca" placeholder="Compartilhar produtos" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="bq-x qrl-limpar" id="qrlLimpar" aria-label="Limpar">&#10005;</button><span class="bq-div"></span><button type="button" class="bq-filtro" id="qrlFiltroBtn" aria-label="Filtro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg></button></div>
+    <div class="qrl-sub" id="qrlSub">Nenhuma loja selecionada</div>
     <div class="qrl-info"><span id="qrlQtd"><b>0</b> produtos no estoque</span><span id="qrlData">Estoque: --</span></div>
   </div>
   <div class="qrl-lista" id="qrlLista"></div>
@@ -2194,6 +2182,6 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 </aside>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261219b" charset="utf-8"></script>
+<script src="app.js?v=20261223a" charset="utf-8"></script>
 </body>
 </html>

@@ -5038,6 +5038,20 @@ function obterHtmlEstoqueGeralIntegrado() {
     // O espaco da barra do Android fica DENTRO da lista, para os produtos rolarem por baixo da camera.
     estiloPreco += '<style>html body{padding-top:calc(var(--eg-topo,0px) + 10px) !important}</style>'
         + '<script>(function(){function t(){try{var v=window.parent.getComputedStyle(window.parent.document.documentElement).getPropertyValue("--estoq-top");document.documentElement.style.setProperty("--eg-topo",(parseFloat(v)||0)+"px");}catch(e){}}t();window.addEventListener("load",t);window.addEventListener("resize",t);[400,1500,4200].forEach(function(m){setTimeout(t,m);});})();<\/script>';
+    // [259] Barra de busca padrao (igual Observacoes de produtos). MARCADOR: barra-busca-padrao
+    var lupa = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>\")";
+    var barra = 'html body .top-search-bar ';
+    estiloPreco += '<style>'
+        + barra + '.search-container{display:flex !important;align-items:center;gap:10px;height:52px !important;box-sizing:border-box;width:100% !important;max-width:872px !important;margin:0 auto !important;padding:0 6px 0 16px !important;border-radius:999px !important;border:1px solid var(--bq-borda) !important;background:var(--bq-fundo) !important;box-shadow:none !important}'
+        + barra + '.search-container::before{content:"";order:0;flex:0 0 22px;width:22px;height:22px;background:var(--bq-texto);-webkit-mask:' + lupa + ' center/contain no-repeat;mask:' + lupa + ' center/contain no-repeat}'
+        + barra + '.search-input{order:1;flex:1 1 auto !important;min-width:0;width:auto !important;height:100% !important;min-height:0 !important;margin:0 !important;padding:0 4px !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;color:var(--bq-texto) !important;font-size:.95rem !important;text-overflow:ellipsis;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}'
+        + barra + '.search-input::placeholder{color:var(--bq-texto) !important;opacity:.9}'
+        + barra + '.clear-search-btn{order:2;position:static !important;transform:none !important;flex:0 0 30px;width:30px !important;padding:0}'
+        + barra + '.eg-busca-filtros{order:3;position:relative !important;top:auto !important;right:auto !important;transform:none !important;flex:0 0 48px !important;width:48px !important;height:44px !important;margin-left:1px;border:0 !important;border-radius:999px !important;background:transparent !important;box-shadow:none !important;color:var(--bq-texto)}'
+        + barra + '.eg-busca-filtros::before{content:"";position:absolute;left:-6px;top:8px;width:1px;height:28px;background:var(--bq-borda)}'
+        + barra + '.eg-busca-filtros svg{width:22px;height:22px;stroke-width:2}'
+        + '</style>'
+        + '<script>(function(){function c(){try{var p=window.parent,s=p.getComputedStyle(p.document.body),r=document.documentElement.style;[["--bq-borda","--input-border"],["--bq-fundo","--card-bg"],["--bq-texto","--text-color"]].forEach(function(v){r.setProperty(v[0],s.getPropertyValue(v[1]));});var i=document.getElementById("searchInput");if(i)i.placeholder="Estoque Geral";var f=document.querySelector("#egBtnBuscaFiltros path");if(f){f.setAttribute("d","M3 5h18l-7 8.5V20l-4-2v-4.5z");while(f.nextElementSibling)f.nextElementSibling.remove();}}catch(e){}}c();document.addEventListener("DOMContentLoaded",function(){c();try{new window.parent.MutationObserver(c).observe(window.parent.document.body,{attributes:true,attributeFilter:["class","style"]});}catch(e){}});})();<\/script>';
     return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>' + estiloPreco);
 }
 
@@ -14391,7 +14405,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var ng=Object.keys(grpSel).length+Object.keys(subSel).length;
     var chipGrp='<button type="button" class="ro-sug-btn'+(ng?' on':'')+'" onclick="repoEsGrpAbrir()">🗂️ Grupo'+(ng?' ('+ng+') <i class="x" onclick="event.stopPropagation();repoEsGrpLimpar()">✕</i>':'')+'</button>';
     var pb=$('repoEsProvBox'); if(pb) pb.innerHTML=chipGrp+chipProv;
-    var fb=$('repoFiltrosBtn'); if(fb){ var nf=ns; fb.className='ro-filt-ico'+(nf?' on':''); if(nf) fb.setAttribute('data-n',nf); else fb.removeAttribute('data-n'); }
+    var fb=$('repoFiltrosBtn'); if(fb){ var nf=ns; fb.className='bq-filtro'+(nf?' on':''); if(nf) fb.setAttribute('data-n',nf); else fb.removeAttribute('data-n'); }
     $('repoEsChips').innerHTML=lojas.map(function(c,li){
       var on=ordemLoja===li, sl=!!selLj[li];
       return '<button type="button" data-li="'+li+'" class="ro-chip'+(on?' on':'')+(sl?' sel':'')+'" onclick="repoEsOrdenar('+li+')">'+(sl?(String.fromCharCode(65+selOrd.indexOf(li))+' ✓ '):'')+esc(nomeLoja(c))+(on?' <i>'+(ordemDir==='desc'?'▲':'▼')+'</i>':'')+'</button>';
