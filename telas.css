@@ -4317,3 +4317,9 @@ html body.dark-mode #screenStockGeral{background:#0D0E12 !important;}
 #repoFiltrosBtn.on::after,#repoFiltrosBtn[data-n]::after{content:attr(data-n);position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--primary-blue);color:#fff;font-size:.64rem;font-weight:800;line-height:16px;text-align:center;}
 #repoFiltrosBtn.on:not([data-n])::after{content:"";min-width:8px;width:8px;height:8px;padding:0;top:8px;right:9px;}
 #qrListaScreen .qrl-sub{margin:-6px 4px 6px;}
+
+/* [260] pontos de situacao nos nomes das lojas. MARCADOR: pontos-lojas */
+.lj-pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:middle;text-decoration:none;box-shadow:0 0 0 1.5px #fff;}
+.lj-pt.pend{background:#e5484d;}
+.lj-pt.ok{background:#22a55a;}
+.lj-pt.tem{background:#1d7bff;}

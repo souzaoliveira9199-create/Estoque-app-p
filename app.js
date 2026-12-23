@@ -3769,11 +3769,15 @@ if (!window.__travaToqueDuranteRolagem) {
     let xInicial = 0, yInicial = 0;
     let bloquearProximoClick = false;
     let desbloqueioTimer = null;
+    let rolouNoToque = false, maiorDesvio = 0;
+    document.addEventListener('scroll', function() { if (toqueAtivo) rolouNoToque = true; }, {passive:true, capture:true});
 
     document.addEventListener('touchstart', function(e) {
         if (!e.touches || !e.touches.length) return;
         toqueAtivo = true;
         toqueMovido = false;
+        rolouNoToque = false;
+        maiorDesvio = 0;
         xInicial = e.touches[0].clientX;
         yInicial = e.touches[0].clientY;
         if (bloquearProximoClick) {
@@ -3786,12 +3790,14 @@ if (!window.__travaToqueDuranteRolagem) {
         if (!toqueAtivo || !e.touches || !e.touches.length) return;
         const dx = e.touches[0].clientX - xInicial;
         const dy = e.touches[0].clientY - yInicial;
-        if (Math.hypot(dx, dy) > 8) toqueMovido = true;
+        maiorDesvio = Math.max(maiorDesvio, Math.hypot(dx, dy));
+        if (maiorDesvio > 8) toqueMovido = true;
     }, {passive:true, capture:true});
 
     document.addEventListener('touchend', function() {
         if (!toqueAtivo) return;
-        if (toqueMovido) {
+        // Dedo que só tremeu um pouco, sem rolar nada, continua valendo como toque.
+        if (toqueMovido && (rolouNoToque || maiorDesvio > 24)) {
             bloquearProximoClick = true;
             clearTimeout(desbloqueioTimer);
             desbloqueioTimer = setTimeout(() => { bloquearProximoClick = false; }, 220);
@@ -24122,7 +24128,11 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   function nomeLojas(){ return lojas().map(nomeLoja); }
   function renderBarra(){
     var L=lojas(), h='<button type="button" data-l="-1" class="'+(!ljSel.length?'on':'')+'">Todas</button>';
-    L.forEach(function(c,i){ h+='<button type="button" data-l="'+i+'" class="'+(ljSel.indexOf(i)>=0?'on':'')+'">'+esc(nomeLoja(c))+'</button>'; });
+    L.forEach(function(c,i){
+      var tem=recs.some(function(r){ var g=ultima(r); return g&&g.loja===c&&!r.vendEm&&restante(r)>0; });
+      var vend=recs.some(function(r){ var g=ultima(r); return g&&g.loja===c&&(r.vendEm||g.vend>0); });
+      var pts=(tem?'<s class="lj-pt tem" title="Tem produto"></s>':'')+(vend?'<s class="lj-pt ok" title="Vendeu"></s>':'');
+      h+='<button type="button" data-l="'+i+'" class="'+(ljSel.indexOf(i)>=0?'on':'')+'">'+esc(nomeLoja(c))+pts+'</button>'; });
     h+='<span class="rm-sep"></span>';
     if(aba==='buscar'){
       h+='<button type="button" data-pr="1" class="'+(preco?'on':'')+'">💲 Preço</button>';
@@ -24667,7 +24677,9 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   function render(){
     var L=lojas(), h='';
-    L.forEach(function(c){ var n=obs.filter(function(o){ return o.loja===c&&o.status==='ativa'; }).length; h+='<button type="button" data-l="'+esc(c)+'" class="'+(c===loja?'on':'')+'">'+esc(nomeLoja(c))+(n?' <i>'+n+'</i>':'')+'</button>'; });
+    L.forEach(function(c){ var n=obs.filter(function(o){ return o.loja===c&&o.status==='ativa'; }).length; var res=obs.some(function(o){ return o.loja===c&&o.status==='resolvida'; });
+      var pts=(n?'<s class="lj-pt pend" title="Tem pendente"></s>':'')+(res?'<s class="lj-pt ok" title="Tem resolvido"></s>':'');
+      h+='<button type="button" data-l="'+esc(c)+'" class="'+(c===loja?'on':'')+'">'+esc(nomeLoja(c))+(n?' <i>'+n+'</i>':'')+pts+'</button>'; });
     $('obsChips').innerHTML=h;
     $('obsChips').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ loja=b.getAttribute('data-l'); window.bqToggle('obsFiltroBtn','obsChips',false); render(); }; });
     try{ $('obsFiltroBtn').classList.toggle('ativo',!!loja); }catch(_){}
