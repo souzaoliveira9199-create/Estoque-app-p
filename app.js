@@ -26602,3 +26602,26 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
   }
   setTimeout(vigiar,3000); setInterval(vigiar,6000);
 })();
+
+;
+/* ===== [913] JS: garantir-espaco-tela-cheia | MARCADOR: garantir-espaco-tela-cheia ===== */
+/* Em tela cheia, se o APK nao informar as barras (ou informar zero), reserva o espaco assim mesmo. */
+(function(){
+  var raiz=document.documentElement;
+  function telaCheia(){
+    var a=screen.width,b=screen.height,c=window.innerWidth,d=window.innerHeight;
+    var noApp=/Android/i.test(navigator.userAgent)&&(/;\s*wv\)/i.test(navigator.userAgent)||!!window.Android);
+    return noApp&&a&&b&&c&&d&&Math.max(c,d)/Math.min(c,d)>=Math.max(a,b)/Math.min(a,b)-0.015;
+  }
+  function garantir(){
+    if(!telaCheia()) return;                       // com teclado aberto ou area segura, nao mexe
+    var cel=(window.__ESTOQ_MODO||'celular')==='celular';
+    var t=parseFloat(raiz.style.getPropertyValue('--estoq-top'))||0, b=parseFloat(raiz.style.getPropertyValue('--estoq-bottom'))||0;
+    if(t<20) raiz.style.setProperty('--estoq-top',(cel?50:32)+'px');
+    if(b<12) raiz.style.setProperty('--estoq-bottom','24px');
+  }
+  garantir();
+  window.addEventListener('load',garantir);
+  window.addEventListener('resize',function(){ setTimeout(garantir,50); });
+  [400,1500,4000].forEach(function(ms){ setTimeout(garantir,ms); });
+})();

@@ -4286,3 +4286,7 @@ html body.dark-mode,html body.dark-mode.home-dashboard-fixed,html body.dark-mode
 html body.dark-mode #screenHub,html body.dark-mode #screenHistory,html body.dark-mode #screenPendencias{background:#0D0E12 !important;}
 html body #inicio3{--eq-bg:#FBF7FF;}
 html body.dark-mode #inicio3{--eq-bg:#0D0E12;}
+
+/* ===== [913] CSS: espaco-topo-tela-cheia | MARCADOR: espaco-topo-tela-cheia ===== */
+html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + var(--estoq-sat)) !important;}
+#screenEditorGrupos .ed-tit{padding-top:calc(26px + var(--estoq-sat)) !important;}
