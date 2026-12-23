@@ -5035,6 +5035,9 @@ function obterHtmlEstoqueGeralIntegrado() {
     var estiloPreco = '<style>html body .eg3-preco:not(.sem){color:#d97706 !important}html body.dark-mode .eg3-preco:not(.sem){color:#fbbf24 !important}</style>';
     // Busca rola junto com a lista (some ao subir) e sem fundo proprio: o branco vem da tela principal.
     estiloPreco += '<style>html body .top-search-bar,html body.dark-mode .top-search-bar{position:relative !important;top:auto !important;background:transparent !important}html body.dark-mode{background:transparent !important}</style>';
+    // O espaco da barra do Android fica DENTRO da lista, para os produtos rolarem por baixo da camera.
+    estiloPreco += '<style>html body{padding-top:calc(var(--eg-topo,0px) + 10px) !important}</style>'
+        + '<script>(function(){function t(){try{var v=window.parent.getComputedStyle(window.parent.document.documentElement).getPropertyValue("--estoq-top");document.documentElement.style.setProperty("--eg-topo",(parseFloat(v)||0)+"px");}catch(e){}}t();window.addEventListener("load",t);window.addEventListener("resize",t);[400,1500,4200].forEach(function(m){setTimeout(t,m);});})();<\/script>';
     return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>' + estiloPreco);
 }
 

@@ -4294,8 +4294,8 @@ html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + var(--esto
 /* ===== CSS: tela-cheia-barra-status | MARCADOR: tela-cheia-barra-status ===== */
 /* Painel (inicio): o cabecalho com o logo desce para baixo da barra do Android */
 html body #screenSetup.minimal-setup #inicio3{padding-top:calc(var(--estoq-sat) + 14px) !important;}
-/* Estoque geral: a tela inteira comeca abaixo da barra do Android */
-#screenStockGeral{box-sizing:border-box !important;padding-top:var(--estoq-sat) !important;}
+/* Estoque geral: ocupa a tela toda; o espaco da barra do Android fica dentro da lista (app.js) */
+#screenStockGeral{padding-top:0 !important;}
 
 /* ===== CSS: ajustes-vendidos-compartilhar-geral | MARCADOR: ajustes-vendidos-compartilhar-geral ===== */
 html body #rkOverlay{padding-top:calc(var(--estoq-sat) + 14px) !important;}
