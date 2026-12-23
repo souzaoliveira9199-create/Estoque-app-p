@@ -4270,3 +4270,6 @@ html.estoq-status-fora body.is-tablet #screenCheck .topo-tela-check{top:0 !impor
 .av-mov button{border:1px solid #d97706;background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;}
 .av-selo{display:inline-block;align-self:flex-start;justify-self:start;background:#d97706;color:#fff;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;margin-bottom:6px;}
 .av-n{margin-left:8px;background:#d97706;color:#fff;border-radius:999px;padding:2px 8px;font-style:normal;font-size:.75rem;font-weight:700;white-space:nowrap;}
+
+/* ===== [910] CSS: sem-feixe-de-luz | MARCADOR: sem-feixe-de-luz ===== */
+#screenHistory::before,#screenPendencias::before,#screenHub::before,#inicio3::before{content:none !important;}

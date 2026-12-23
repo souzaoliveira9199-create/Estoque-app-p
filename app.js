@@ -4070,12 +4070,20 @@ function aplicarTemaEscolhido(isDark) {
 /* ##### MARCADOR: Tema automatico (noite 18h-7h) ##### */
 // Periodo atual: noite = 18:00 ate 06:59 | dia = 07:00 ate 17:59. 'id' = instante da ultima virada.
 function temaPeriodoAtual() {
-    const d = new Date(), h = d.getHours(), b = new Date(d);
-    b.setMinutes(0, 0, 0);
-    if (h >= 18) b.setHours(18);
-    else if (h >= 7) b.setHours(7);
-    else { b.setDate(b.getDate() - 1); b.setHours(18); }
-    return { id: b.getTime(), dark: (h >= 18 || h < 7) };
+    // Segue o tema do sistema. O APK pode informar pelo estoqSetTemaSistema; senao vale o do WebView.
+    const dark = typeof window.__temaSistema === 'boolean' ? window.__temaSistema
+        : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    return { id: dark ? 'sis-escuro' : 'sis-claro', dark: dark };
+}
+
+window.estoqSetTemaSistema = function (escuro) {
+    window.__temaSistema = escuro === true || escuro === 'true' || escuro === 'escuro' || escuro === 'dark';
+    verificarViradaTema();
+};
+if (window.matchMedia) {
+    const mqTema = window.matchMedia('(prefers-color-scheme: dark)');
+    const mudouTema = () => verificarViradaTema();
+    if (mqTema.addEventListener) mqTema.addEventListener('change', mudouTema); else if (mqTema.addListener) mqTema.addListener(mudouTema);
 }
 
 // Escolha manual (botao nas Configuracoes) vale so ate a proxima virada (18h/7h).
