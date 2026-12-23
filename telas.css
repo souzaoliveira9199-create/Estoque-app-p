@@ -2376,7 +2376,7 @@ body.n3-on #screenPendencias{padding-bottom:110px}
 @keyframes i3d{to{stroke-dashoffset:0}}
 /* Histórico e Pendências (lista de lojas): título grande no lugar da barra com caixa */
 #screenHistory #historyStoreView>.pn-cab,#screenPendencias:not(.pend-em-loja)>.pn-cab{display:none !important}
-#screenHistory #historyStoreView .history-main-head,#screenPendencias:not(.pend-em-loja) .history-main-head{display:flex !important;height:auto;padding:var(--pn-topo,0px) 2px 0;margin:6px 0 12px}
+#screenHistory #historyStoreView .history-main-head,#screenPendencias:not(.pend-em-loja) .history-main-head{display:flex !important;height:auto;padding:0 2px 0;margin:6px 0 12px}
 #screenHistory #historyStoreView .history-head-back,#screenPendencias:not(.pend-em-loja) .history-main-head .history-head-back{display:none !important}
 #screenHistory #historyStoreView .history-main-head h2,#screenPendencias:not(.pend-em-loja) .history-main-head h2{font-size:2rem !important;line-height:1.05}
 
@@ -4290,3 +4290,9 @@ html body.dark-mode #inicio3{--eq-bg:#0D0E12;}
 /* ===== [913] CSS: espaco-topo-tela-cheia | MARCADOR: espaco-topo-tela-cheia ===== */
 html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + var(--estoq-sat)) !important;}
 #screenEditorGrupos .ed-tit{padding-top:calc(26px + var(--estoq-sat)) !important;}
+
+/* ===== CSS: tela-cheia-barra-status | MARCADOR: tela-cheia-barra-status ===== */
+/* Painel (inicio): o cabecalho com o logo desce para baixo da barra do Android */
+html body #screenSetup.minimal-setup #inicio3{padding-top:calc(var(--estoq-sat) + 14px) !important;}
+/* Estoque geral: a tela inteira comeca abaixo da barra do Android */
+#screenStockGeral{box-sizing:border-box !important;padding-top:var(--estoq-sat) !important;}
