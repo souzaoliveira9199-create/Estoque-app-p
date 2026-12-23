@@ -26656,3 +26656,215 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
   window.addEventListener('resize',function(){ setTimeout(garantir,50); });
   [400,1500,4000].forEach(function(ms){ setTimeout(garantir,ms); });
 })();
+
+;
+/* ===== [261] JS: movimentacao-estoque | Gestao-entradas e saidas (administrador) | MARCADOR: movimentacao-estoque ===== */
+(function(){
+  'use strict';
+  var DB='estoq_movest_db_v1', POR=200, dbp=null, fila=Promise.resolve(), ultAssin='';
+  var snap=null, lotes=[], f={q:'',loja:'',tipo:'',de:'',ate:'',lim:POR};
+  function $(i){ return document.getElementById(i); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function zz(n){ return (n<10?'0':'')+n; }
+  function fmt(ts){ var d=new Date(ts); return zz(d.getDate())+'/'+zz(d.getMonth()+1)+'/'+d.getFullYear(); }
+  function iso(ts){ var d=new Date(ts); return d.getFullYear()+'-'+zz(d.getMonth()+1)+'-'+zz(d.getDate()); }
+  function nomeLoja(c){ try{ return window.__repoSug.nome(c)||c; }catch(_){ return c; } }
+
+  // ---------- banco interno do aparelho ----------
+  function db(){
+    if(!dbp) dbp=new Promise(function(ok,no){ var r=indexedDB.open(DB,1);
+      r.onupgradeneeded=function(){ r.result.createObjectStore('snap'); r.result.createObjectStore('lotes',{keyPath:'id'}); };
+      r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ dbp=null; no(r.error); }; });
+    return dbp;
+  }
+  function carregar(){
+    return db().then(function(d){ return new Promise(function(ok,no){
+      var t=d.transaction(['snap','lotes']), a=t.objectStore('snap').get('atual'), b=t.objectStore('lotes').getAll();
+      t.oncomplete=function(){ snap=a.result||null; lotes=b.result||[]; ok(); }; t.onerror=function(){ no(t.error); };
+    }); });
+  }
+  function gravar(novo,lote){
+    return db().then(function(d){ return new Promise(function(ok,no){
+      var t=d.transaction(['snap','lotes'],'readwrite');
+      t.objectStore('snap').put(novo,'atual'); if(lote) t.objectStore('lotes').put(lote);
+      t.oncomplete=function(){ ok(); }; t.onerror=t.onabort=function(){ no(t.error); };
+    }); });
+  }
+
+  // ---------- comparação entre um estoque e o anterior ----------
+  function assinatura(){
+    try{ return (localStorage.getItem('estoqueGeral_v6_carregadoEm')||'')+'|'+(localStorage.getItem('estoqueGeral_v6_dataHeader')||''); }catch(_){ return ''; }
+  }
+  function foto(arr){
+    var q={}, info={}, lojas={};
+    arr.forEach(function(it){
+      var cod=String((it&&it.cod)||'').trim(); if(!cod||!it.lojas) return;
+      info[cod]=[it.nome||'',it.ref||''];
+      Object.keys(it.lojas).forEach(function(l){ lojas[l]=1; var n=Number(it.lojas[l]&&it.lojas[l].qtd)||0; if(n){ (q[cod]||(q[cod]={}))[l]=n; } });
+    });
+    return {q:q,info:info,lojas:Object.keys(lojas)};
+  }
+  function dataPlanilha(){
+    var m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(localStorage.getItem('estoqueGeral_v6_dataHeader')||'');
+    return m?new Date(+m[3],+m[2]-1,+m[1],12).getTime():null;
+  }
+  function processar(){
+    var assin=assinatura(); if(assin==='|'||assin===ultAssin) return fila;
+    fila=fila.then(function(){
+      var arr=obterEstoqueGeralSalvo(); if(!arr.length) return;
+      return carregar().then(function(){
+        if(snap&&snap.assin===assin){ ultAssin=assin; return; }
+        var dp=dataPlanilha();
+        // planilha mais antiga que a última registrada: não vira movimento
+        if(snap&&dp&&snap.planilha&&dp<snap.planilha){ ultAssin=assin; return; }
+        var n=foto(arr), agora=Date.now(), quando=dp||agora, lote=null;
+        n.assin=assin; n.planilha=dp||(snap&&snap.planilha)||null; n.inicio=snap?snap.inicio:quando;
+        if(snap){
+          var itens=[], cods={};
+          Object.keys(snap.q).forEach(function(c){ cods[c]=1; }); Object.keys(n.q).forEach(function(c){ cods[c]=1; });
+          // só compara lojas presentes nas duas planilhas (planilha parcial não vira "saída")
+          var lj=n.lojas.filter(function(l){ return snap.lojas.indexOf(l)>=0; });
+          Object.keys(cods).forEach(function(c){
+            var inf=n.info[c]||snap.info[c]||['',''];
+            lj.forEach(function(l){
+              var a=(snap.q[c]&&snap.q[c][l])||0, b=(n.q[c]&&n.q[c][l])||0;
+              if(a!==b) itens.push([c,inf[0],inf[1],l,a,b]);
+            });
+          });
+          if(itens.length) lote={id:agora,data:quando,itens:itens};
+          // loja que faltou nesta planilha mantém o saldo anterior
+          snap.lojas.forEach(function(l){
+            if(n.lojas.indexOf(l)>=0) return; n.lojas.push(l);
+            Object.keys(snap.q).forEach(function(c){ if(snap.q[c][l]){ (n.q[c]||(n.q[c]={}))[l]=snap.q[c][l]; if(!n.info[c]) n.info[c]=snap.info[c]; } });
+          });
+        }
+        return gravar(n,lote).then(function(){ ultAssin=assin; snap=n; if(lote) lotes.push(lote); if(aberta()) render(); });
+      });
+    }).catch(function(e){ console.error('movimentacao',e); });
+    return fila;
+  }
+
+  // ---------- filtros ----------
+  function movimentos(semLojaTipo){
+    var out=[], nq=f.q.trim();
+    lotes.slice().sort(function(a,b){ return b.data-a.data||b.id-a.id; }).forEach(function(L){
+      var dia=iso(L.data); if((f.de&&dia<f.de)||(f.ate&&dia>f.ate)) return;
+      L.itens.forEach(function(x){
+        var m={data:L.data,cod:x[0],nome:x[1],ref:x[2],loja:x[3],antes:x[4],depois:x[5],dif:x[5]-x[4]};
+        if(!semLojaTipo){
+          if(f.loja&&m.loja!==f.loja) return;
+          if(f.tipo==='e'&&m.dif<0) return;
+          if(f.tipo==='s'&&m.dif>0) return;
+        }
+        if(nq){ try{ if(window.EstoqBusca.pontuar([m.ref,m.cod,m.nome],nq)<0) return; }catch(_){ if((m.cod+' '+m.nome).toLowerCase().indexOf(nq.toLowerCase())<0) return; } }
+        out.push(m);
+      });
+    });
+    return out;
+  }
+  function resumo(){
+    var r={};
+    movimentos(true).forEach(function(m){
+      var o=r[m.loja]||(r[m.loja]={e:0,s:0,pe:{},ps:{}});
+      if(m.dif>0){ o.e+=m.dif; o.pe[m.cod]=1; } else { o.s-=m.dif; o.ps[m.cod]=1; }
+    });
+    return Object.keys(r).sort(function(a,b){ return nomeLoja(a).localeCompare(nomeLoja(b)); }).map(function(l){
+      var o=r[l]; return {loja:l,e:o.e,s:o.s,pe:Object.keys(o.pe).length,ps:Object.keys(o.ps).length};
+    });
+  }
+
+  // ---------- tela ----------
+  function aberta(){ var o=$('movOverlay'); return !!o&&o.classList.contains('active'); }
+  function montarDom(){
+    if($('movOverlay')) return;
+    var d=document.createElement('div');
+    d.innerHTML='<div class="modal-overlay" id="movOverlay"><div class="modal-content">'+
+      '<div class="bq-barra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="bq-in" id="movBusca" placeholder="Movimentação de estoque" autocomplete="off"><span class="bq-div"></span><button type="button" class="bq-filtro" id="movFiltroBtn" aria-label="Período" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg></button></div>'+
+      '<div class="bq-painel mov-periodo" id="movPainel"><label>Desde<input type="date" id="movDe"></label><label>Até<input type="date" id="movAte"></label><button type="button" data-dias="7">7 dias</button><button type="button" data-dias="30">30 dias</button><button type="button" data-dias="0">Tudo</button></div>'+
+      '<div class="mov-chips" id="movLojas"></div><div class="mov-chips" id="movTipos"></div>'+
+      '<div class="mov-info" id="movInfo"></div>'+
+      '<div class="mov-tab" id="movTab"></div>'+
+      '<div class="mov-rtit">Relatório por loja</div><div class="mov-res" id="movRes"></div>'+
+      '<button type="button" class="mov-excel" id="movExcel">📊 Salvar Excel</button>'+
+      '</div></div>';
+    document.body.appendChild(d.firstChild);
+    $('movBusca').addEventListener('input',function(){ f.q=this.value; f.lim=POR; render(); });
+    $('movFiltroBtn').addEventListener('click',function(){ window.bqToggle('movFiltroBtn','movPainel'); });
+    ['movDe','movAte'].forEach(function(i){ $(i).addEventListener('change',function(){ f.de=$('movDe').value; f.ate=$('movAte').value; f.lim=POR; render(); }); });
+    $('movExcel').addEventListener('click',excel);
+    $('movOverlay').addEventListener('click',function(ev){
+      var b=ev.target.closest('button'); if(!b) return;
+      if(b.hasAttribute('data-dias')){ var n=+b.getAttribute('data-dias'); f.de=n?iso(Date.now()-(n-1)*864e5):''; f.ate=''; }
+      else if(b.hasAttribute('data-lj')) f.loja=b.getAttribute('data-lj');
+      else if(b.hasAttribute('data-tp')) f.tipo=b.getAttribute('data-tp');
+      else if(b.hasAttribute('data-ver')){ f.loja=b.getAttribute('data-ver'); f.tipo=b.getAttribute('data-t'); }
+      else if(!b.hasAttribute('data-mais')) return;
+      f.lim=b.hasAttribute('data-mais')?f.lim+POR:POR;
+      render();
+      if(b.hasAttribute('data-ver')) $('movTipos').scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  }
+  function render(){
+    if(!$('movOverlay')) return;
+    $('movDe').value=f.de; $('movAte').value=f.ate;
+    $('movFiltroBtn').classList.toggle('ativo',!!(f.de||f.ate));
+    var lj=(snap&&snap.lojas)||[];
+    $('movLojas').innerHTML='<button type="button" data-lj="" class="'+(f.loja?'':'on')+'">Todas as lojas</button>'+lj.map(function(l){ return '<button type="button" data-lj="'+esc(l)+'" class="'+(f.loja===l?'on':'')+'">'+esc(nomeLoja(l))+'</button>'; }).join('');
+    $('movTipos').innerHTML=[['','Tudo'],['e','▲ Entradas'],['s','▼ Saídas']].map(function(t){ return '<button type="button" data-tp="'+t[0]+'" class="'+(f.tipo===t[0]?'on':'')+'">'+t[1]+'</button>'; }).join('');
+    var m=movimentos(), desde=f.de?f.de.split('-').reverse().join('/'):(snap?fmt(snap.inicio):'');
+    var ate=f.ate?f.ate.split('-').reverse().join('/'):'hoje';
+    $('movInfo').textContent=snap?(m.length+' alteração(ões) · de '+desde+' até '+ate):'';
+    if(!m.length){
+      $('movTab').innerHTML='<div class="mov-vazio">'+(!snap?'Carregue a planilha de estoque para começar o registro.':(!lotes.length?'Registro iniciado em '+fmt(snap.inicio)+'. As entradas e saídas aparecem quando chegar um estoque com alterações.':'Nenhuma alteração com esses filtros.'))+'</div>';
+    }else{
+      $('movTab').innerHTML='<table><thead><tr><th>Data</th><th>Código</th><th>Produto</th><th>Loja</th><th>Antes</th><th>Agora</th><th>Mudança</th></tr></thead><tbody>'+
+        m.slice(0,f.lim).map(function(x){ return '<tr><td>'+fmt(x.data)+'</td><td>'+esc(x.cod)+'</td><td class="mov-nm">'+esc(x.nome)+'</td><td>'+esc(nomeLoja(x.loja))+'</td><td>'+x.antes+'</td><td>'+x.depois+'</td><td class="'+(x.dif>0?'mov-e':'mov-s')+'">'+(x.dif>0?'▲ +':'▼ ')+x.dif+'</td></tr>'; }).join('')+'</tbody></table>'+
+        (m.length>f.lim?'<button type="button" class="mov-mais" data-mais="1">Mostrar mais ('+(m.length-f.lim)+')</button>':'');
+    }
+    var r=resumo();
+    $('movRes').innerHTML=r.length?r.map(function(o){
+      return '<div class="mov-card"><b>'+esc(nomeLoja(o.loja))+'</b><p>De '+desde+' até '+ate+':</p>'+
+        '<div><span class="mov-e">▲ Entraram '+o.e+' un. ('+o.pe+' produto(s))</span><button type="button" data-ver="'+esc(o.loja)+'" data-t="e">Ver</button></div>'+
+        '<div><span class="mov-s">▼ Saíram '+o.s+' un. ('+o.ps+' produto(s))</span><button type="button" data-ver="'+esc(o.loja)+'" data-t="s">Ver</button></div></div>';
+    }).join(''):'<div class="mov-vazio">Sem movimentos no período.</div>';
+  }
+  function excel(){
+    var m=movimentos();
+    if(!m.length){ mostrarAlertaApp('Nada para salvar com esses filtros.','📊'); return; }
+    var wb=XLSX.utils.book_new();
+    var a=[['Fecha','Código','Producto','Referencia','Local','Antes','Ahora','Cambio']].concat(m.map(function(x){ return [fmt(x.data),x.cod,x.nome,x.ref,nomeLoja(x.loja),x.antes,x.depois,x.dif]; }));
+    var w=XLSX.utils.aoa_to_sheet(a); w['!cols']=[12,10,48,16,20,8,8,8].map(function(n){ return {wch:n}; });
+    XLSX.utils.book_append_sheet(wb,w,'Movimientos');
+    var b=[['Local','Unidades que entraron','Productos','Unidades que salieron','Productos']].concat(resumo().filter(function(o){ return !f.loja||o.loja===f.loja; }).map(function(o){ return [nomeLoja(o.loja),o.e,o.pe,o.s,o.ps]; }));
+    var w2=XLSX.utils.aoa_to_sheet(b); w2['!cols']=[22,22,12,22,12].map(function(n){ return {wch:n}; });
+    XLSX.utils.book_append_sheet(wb,w2,'Resumen');
+    window.estoqSalvarBlob(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'movimientos_stock_'+iso(Date.now())+'.xlsx');
+  }
+  window.movAbrir=function(){
+    if(window.__estoqSouAdmin===false) return;
+    montarDom(); f={q:'',loja:'',tipo:'',de:'',ate:'',lim:POR}; $('movBusca').value='';
+    processar().then(carregar).then(function(){ render(); openModal('movOverlay'); window.bqToggle('movFiltroBtn','movPainel',false); })
+      .catch(function(){ mostrarAlertaApp('Não consegui abrir o registro neste aparelho.','⚠️'); });
+  };
+  function fechar(){ closeModal('movOverlay'); try{ atualizarBloqueioModais(); }catch(_){} }
+  // instalado depois dos outros "voltar" do app, para ser o primeiro a responder
+  setTimeout(function(){
+    var voltarAnterior=window.__prontoVoltar;
+    window.__prontoVoltar=function(){
+      if(aberta()&&!document.querySelector('.modal-overlay.active:not(#movOverlay)')){ fechar(); return; }
+      if(typeof voltarAnterior==='function') return voltarAnterior.apply(this,arguments);
+    };
+  },1500);
+
+  // ---------- botão no Gestão de lojas ----------
+  (function(){
+    var l=document.querySelector('#gstLojas .gst-itens'); if(!l) return;
+    var b=document.createElement('button'); b.type='button'; b.className='hub-card gst-item'; b.setAttribute('data-hub','movest');
+    b.innerHTML='<i class="gst-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4"/></svg></i><div class="hub-tx"><b>Movimentação de estoque</b><span>Acompanhe entradas, saídas e saldos por loja</span></div>';
+    b.addEventListener('click',function(e){ e.stopPropagation(); window.movAbrir(); });
+    l.appendChild(b);
+  })();
+
+  try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(_){}
+  setTimeout(processar,3500); setInterval(processar,6000);
+})();
