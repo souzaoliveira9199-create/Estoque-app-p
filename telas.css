@@ -4296,3 +4296,14 @@ html[data-modo="celular"] body #screenHub.gst{padding-top:calc(26px + var(--esto
 html body #screenSetup.minimal-setup #inicio3{padding-top:calc(var(--estoq-sat) + 14px) !important;}
 /* Estoque geral: a tela inteira comeca abaixo da barra do Android */
 #screenStockGeral{box-sizing:border-box !important;padding-top:var(--estoq-sat) !important;}
+
+/* ===== CSS: ajustes-vendidos-compartilhar-geral | MARCADOR: ajustes-vendidos-compartilhar-geral ===== */
+html body #rkOverlay{padding-top:calc(var(--estoq-sat) + 14px) !important;}
+html body #qrListaScreen .qrl-top{padding-top:calc(var(--estoq-sat) + 14px) !important;}
+/* Mais vendidos: titulo solto a esquerda, com icone de grafico */
+#rkOverlay .rk-titulo{display:flex;align-items:center;gap:10px;margin:0 2px 16px;text-align:left;}
+#rkOverlay .rk-titulo svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;}
+#rkOverlay .rk-titulo h2{margin:0;font-size:1.7rem;font-weight:800;line-height:1.1;color:var(--text-color);}
+/* Estoque geral: mesmo fundo da tela inicial, sem os azuis */
+html body #screenStockGeral{background:#FBF7FF !important;}
+html body.dark-mode #screenStockGeral{background:#0D0E12 !important;}

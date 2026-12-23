@@ -5033,6 +5033,8 @@ function obterHtmlEstoqueGeralIntegrado() {
     var semGestos = (window.__estoqSemGestosVoltar ? 'true' : 'false');
     // Preço no mesmo amarelo do Compartilhar imagens (claro #d97706 / escuro #fbbf24).
     var estiloPreco = '<style>html body .eg3-preco:not(.sem){color:#d97706 !important}html body.dark-mode .eg3-preco:not(.sem){color:#fbbf24 !important}</style>';
+    // Busca rola junto com a lista (some ao subir) e sem fundo proprio: o branco vem da tela principal.
+    estiloPreco += '<style>html body .top-search-bar,html body.dark-mode .top-search-bar{position:relative !important;top:auto !important;background:transparent !important}html body.dark-mode{background:transparent !important}</style>';
     return html.replace('<head>', '<head><script>window.__egSemGestos=' + semGestos + ';<\/script>' + estiloPreco);
 }
 
@@ -23186,7 +23188,7 @@ function htmlResumo(){
 function render(){
   if(!overlay)return;
   var y=overlay.scrollTop;
-  var h='<div class="rk-in"><div class="pn-cab"><div class="pn-cab-titulo">Mais vendidos</div></div>';
+  var h='<div class="rk-in"><div class="rk-titulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><h2>Mais vendidos</h2></div>';
   h+='<div class="rk-pills">';
   LOJAS.forEach(function(l){var on=rk.loja&&rk.loja.id===l.id;h+='<button class="rk-pill'+(on?' on':'')+'" type="button" data-loja="'+l.id+'" aria-expanded="'+(on?'true':'false')+'">'+esc(l.nome)+'</button>';});
   h+='<button class="rk-pill rk-lupa" type="button" data-busca="1" aria-label="Buscar produto" title="Buscar produto">🔍</button></div>';
