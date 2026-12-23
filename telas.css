@@ -4286,28 +4286,3 @@ html body.dark-mode,html body.dark-mode.home-dashboard-fixed,html body.dark-mode
 html body.dark-mode #screenHub,html body.dark-mode #screenHistory,html body.dark-mode #screenPendencias{background:#0D0E12 !important;}
 html body #inicio3{--eq-bg:#FBF7FF;}
 html body.dark-mode #inicio3{--eq-bg:#0D0E12;}
-
-/* ===== [912] CSS: modais-sem-desfoque-nem-escurecimento | MARCADOR: modais-sem-desfoque-nem-escurecimento ===== */
-/* Fundo dos modais sem efeito, para nao aparecer corte na area segura. Para desfazer, apague este bloco. */
-html body .modal-overlay,html body .modal-overlay.active,html body .settings-gear-overlay,
-html body #modalConfiguracoesApp,html body.dark-mode #modalConfiguracoesApp,html body #modalConfiguracoesApp::before,
-html body #mlcFundo,html body #popupEscolhaConferencia.aberto,html body #popupCarregarDadosConferencia.aberto,
-html body #modalBackupApp,html body #modalCarregarDados,html body #repoFiltrosSheet,html body #edModal,
-html body .calendario-historico-modal{
-  background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
-}
-/* telas cheias e fotos ampliadas precisam de fundo solido */
-html body #repoShare.modal-overlay,html body #remOverlay.modal-overlay,html body #obsOverlay.modal-overlay,
-html body #obsEdOverlay.modal-overlay,html body #obsFotoOverlay.modal-overlay,html body #repoShVer.modal-overlay,
-html body #estoqAuthOverlay,html body #estoqAdminPanel{
-  background:var(--bg-color) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
-}
-/* a janela se destaca pela borda e por uma sombra leve */
-html body .modal-overlay:not(#repoShare):not(#remOverlay):not(#obsOverlay):not(#obsEdOverlay) .modal-content,
-html body .settings-gear-window,html body .calendario-historico-conteudo,html body .hc-box{
-  border:1px solid var(--input-border) !important;box-shadow:0 4px 24px rgba(0,0,0,.28) !important;
-}
-/* Configuracoes: painel solido (sem o desfoque, o vidro deixaria o texto de tras aparecer) */
-html body #modalConfiguracoesApp .settings-gear-window,html body.dark-mode #modalConfiguracoesApp .settings-gear-window{
-  background:var(--card-bg) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
-}
