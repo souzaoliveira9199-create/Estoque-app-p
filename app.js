@@ -4042,7 +4042,7 @@ window.addEventListener('blur', autoSalvar);
 
 function atualizarThemeColor() {
     const isDark = document.body.classList.contains('dark-mode');
-    const cor = isDark ? '#121212' : '#efe9df';
+    const cor = isDark ? '#0D0E12' : '#FBF7FF';
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', cor);
 }

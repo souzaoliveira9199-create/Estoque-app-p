@@ -4273,3 +4273,16 @@ html.estoq-status-fora body.is-tablet #screenCheck .topo-tela-check{top:0 !impor
 
 /* ===== [910] CSS: sem-feixe-de-luz | MARCADOR: sem-feixe-de-luz ===== */
 #screenHistory::before,#screenPendencias::before,#screenHub::before,#inicio3::before{content:none !important;}
+
+/* ===== [911] CSS: fundo-igual-area-segura | MARCADOR: fundo-igual-area-segura ===== */
+/* Cores medidas na area segura do Android: claro #FBF7FF, escuro #0D0E12. */
+:root,body{--bg-color:#FBF7FF !important;}
+body.dark-mode{--bg-color:#0D0E12 !important;}
+html{background:#FBF7FF !important;}
+html:has(body.dark-mode){background:#0D0E12 !important;}
+html body,html body.home-dashboard-fixed,html body:has(#screenSetup:not(.hidden)),
+html body #screenHub,html body #screenHistory,html body #screenPendencias{background:#FBF7FF !important;}
+html body.dark-mode,html body.dark-mode.home-dashboard-fixed,html body.dark-mode:has(#screenSetup:not(.hidden)),
+html body.dark-mode #screenHub,html body.dark-mode #screenHistory,html body.dark-mode #screenPendencias{background:#0D0E12 !important;}
+html body #inicio3{--eq-bg:#FBF7FF;}
+html body.dark-mode #inicio3{--eq-bg:#0D0E12;}
