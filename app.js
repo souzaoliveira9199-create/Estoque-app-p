@@ -27164,9 +27164,15 @@ function desenharImagensHistorico(reg,linhas){
         const rows=linhas.slice(p*POR_PAGINA,(p+1)*POR_PAGINA).map(l=>{
             const cel=[l.cod,l.ref,l.nome,l.sis,l.fis,l.st].map((v,i)=>quebrar(v,cols[i][1]-20));
             const obsLin=l.obsTexto?quebrar('Observación: '+l.obsTexto,W-2*M-28):[];
-            const fotos=(l.obsImgs||[]).filter(Boolean);
-            const fotosH=fotos.length?Math.ceil(fotos.length/5)*88:0;
-            return {l,cel,obsLin,fotos,h:Math.max(...cel.map(a=>a.length))*24+18+(obsLin.length?12+obsLin.length*23:0)+(fotosH?fotosH+8:0)};
+            const fotos=(l.obsImgs||[]).filter(im=>im&&im.naturalWidth>0&&im.naturalHeight>0);
+            const linhasCel=Math.max(1,...cel.map(a=>a.length));
+            const alturaCel=linhasCel*26;
+            const alturaObs=obsLin.length?obsLin.length*24+16:0;
+            const alturaFotos=fotos.length?30+Math.ceil(fotos.length/5)*90:0;
+            // Altura calculada con el mismo flujo vertical usado al dibujar:
+            // evita que observaciones/fotos invadan la fila siguiente.
+            const h=14+alturaCel+alturaObs+alturaFotos+12;
+            return {l,cel,obsLin,fotos,h,linhasCel,alturaObs};
         });
         const tituloLoja=String(reg.titulo||'Conferencia').toLocaleUpperCase('es');
         const unidade=String(loja.nome||'Local no informado').toLocaleUpperCase('es');
@@ -27220,25 +27226,29 @@ function desenharImagensHistorico(reg,linhas){
             let cx=M;
             r.cel.forEach((ls,i)=>{
                 const num=i===3||i===4;
-                ls.forEach((t,k)=>txt(t,num?cx+cols[i][1]-12:cx+12,rowY+29+k*24,fonte(20,i===5?700:400),i===5?r.l.cor:'#172b55',num?'right':'left'));
+                ls.forEach((t,k)=>txt(t,num?cx+cols[i][1]-12:cx+12,rowY+30+k*26,fonte(20,i===5?700:400),i===5?r.l.cor:'#172b55',num?'right':'left'));
                 cx+=cols[i][1];
             });
-            let subY=rowY+Math.max(...r.cel.map(a=>a.length))*24+10;
+            let subY=rowY+14+r.linhasCel*26;
             if(r.obsLin.length){
-                x.fillStyle='#eef6fb';x.fillRect(M,subY-4,W-2*M, r.obsLin.length*23+8);
-                r.obsLin.forEach((t,k)=>txt(t,M+14,subY+k*23,fonte(18,600),'#17456b'));
-                subY+=r.obsLin.length*23+8;
+                const obsH=r.obsLin.length*24+16;
+                x.fillStyle='#eef6fb';x.fillRect(M+8,subY,W-2*M-16,obsH);
+                r.obsLin.forEach((t,k)=>txt(t,M+20,subY+21+k*24,fonte(18,600),'#17456b'));
+                subY+=obsH;
             }
             if(r.fotos.length){
-                const maxW=116,maxH=78,gap=12,porLinha=5;let fx=M+14,fy=subY;
-                txt('Fotos anexadas:',fx,fy+4,fonte(16,700),'#17456b');fx+=132;
+                txt('Fotos anexadas:',M+14,subY+20,fonte(16,700),'#17456b');
+                subY+=30;
+                const maxW=116,maxH=78,gap=12,porLinha=5;
                 r.fotos.forEach((im,ix)=>{
-                    if(ix>0&&ix%porLinha===0){fy+=88;fx=M+14;}
-                    const sc=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight),iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
-                    x.drawImage(im,fx,fy,maxW,Math.min(maxH,ih));fx+=maxW+gap;
+                    const col=ix%porLinha,lin=Math.floor(ix/porLinha);
+                    const sc=Math.min(maxW/im.naturalWidth,maxH/im.naturalHeight);
+                    const iw=im.naturalWidth*sc,ih=im.naturalHeight*sc;
+                    x.drawImage(im,M+14+col*(maxW+gap),subY+lin*90,iw,ih);
                 });
             }
-            rowY+=r.h;x.fillStyle='#d9dee8';x.fillRect(M,rowY-1,W-2*M,1);
+            rowY+=r.h;
+            x.fillStyle='#d9dee8';x.fillRect(M,rowY-1,W-2*M,1);
         });
         if(total>1) txt('Página '+(p+1)+' de '+total,W-M,rowY+48,fonte(19),'#6b7280','right');
         paginas.push(c);
