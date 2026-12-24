@@ -4325,7 +4325,7 @@ html body.dark-mode #screenStockGeral{background:#0D0E12 !important;}
 .lj-pt.tem{background:#1d7bff;}
 
 /* ===================== [261] CSS: movimentacao-estoque | MARCADOR: movimentacao-estoque ===================== */
-html.estoq-nao-admin [data-hub="movest"]{display:none !important;}
+html:not(.estoq-admin) [data-hub="movest"]{display:none !important;}
 #movOverlay.modal-overlay{background:var(--bg-color);backdrop-filter:none;-webkit-backdrop-filter:none;align-items:stretch;justify-content:center;}
 #movOverlay.modal-overlay .modal-content{width:100%;max-width:1200px;height:100%;max-height:100%;border-radius:0;border:0;box-shadow:none;background:transparent;display:flex;flex-direction:column;padding:calc(14px + var(--estoq-sat)) 14px calc(14px + var(--estoq-sab));box-sizing:border-box;overflow-y:auto;text-align:left;}
 #movOverlay .modal-content>*{flex:0 0 auto;}

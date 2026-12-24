@@ -25661,11 +25661,12 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 (function(){
   'use strict';
   var K='estoq_sou_admin', ultima=0, rodando=false, pendente=false;
+  try{ if(localStorage.getItem(K)==='1') document.documentElement.classList.add('estoq-admin'); }catch(e){} /* administrador sem internet */
   var OCUPADAS=['screenCheck','screenEspecifica','screenContadorMoveis','screenStockMoveis','screenStockAires','screenStockSofas','screenStockMotos','screenTodosItens','screenDiferencas','screenEditorGrupos','screenStockGeral'];
   function $(i){ return document.getElementById(i); }
   function botoes(adm){
     window.__estoqSouAdmin=adm;
-    try{ document.documentElement.classList.toggle('estoq-nao-admin',!adm); }catch(e){}
+    try{ document.documentElement.classList.toggle('estoq-nao-admin',!adm); document.documentElement.classList.toggle('estoq-admin',!!adm); }catch(e){}
     try{ document.querySelectorAll('[data-hub="editorgrupos"]').forEach(function(x){ if(adm) x.style.removeProperty('display'); else x.style.setProperty('display','none','important'); }); }catch(e){}
     var env=$('estoqueOnlineEnviarBtn'), car=$('estoqueOnlineCarregarBtn');
     if(env) env.style.display=adm?'':'none';
@@ -26841,7 +26842,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     window.estoqSalvarBlob(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'movimientos_stock_'+iso(Date.now())+'.xlsx');
   }
   window.movAbrir=function(){
-    if(window.__estoqSouAdmin===false) return;
+    if(!document.documentElement.classList.contains('estoq-admin')) return;
     montarDom(); f={q:'',loja:'',tipo:'',de:'',ate:'',lim:POR}; $('movBusca').value='';
     processar().then(carregar).then(function(){ render(); openModal('movOverlay'); window.bqToggle('movFiltroBtn','movPainel',false); })
       .catch(function(){ mostrarAlertaApp('Não consegui abrir o registro neste aparelho.','⚠️'); });
