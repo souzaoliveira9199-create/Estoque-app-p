@@ -26917,3 +26917,57 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
   var exibirAntes=exibirTelaConferencia;
   exibirTelaConferencia=function(){ acertarLoja(); return exibirAntes.apply(this,arguments); };
 })();
+
+/* ===== [915] JS: enquete-moto-obs | MARCADOR: enquete-moto-obs ===== */
+/* So em motos: botoes OK/Nao de bateria e espelho escrevem a resposta (em espanhol) na observacao. */
+(function(){
+  var ITENS=[{rotulo:'Bateria',linha:'Batería',re:/^bater[ií]a\s*:?\s*(ok|no)\s*$/i},
+             {rotulo:'Espelho',linha:'Espejos',re:/^espejos?\s*:?\s*(ok|no)\s*$/i}];
+  function campo(){ return document.getElementById('notaEditorTexto'); }
+  function resposta(i){
+    var l=campo().value.split('\n');
+    for(var k=0;k<l.length;k++){ var m=ITENS[i].re.exec(l[k].trim()); if(m) return m[1].toUpperCase(); }
+    return '';
+  }
+  function marcar(){
+    var box=document.getElementById('enqueteMoto'); if(!box) return;
+    box.querySelectorAll('button').forEach(function(b){
+      b.classList.toggle('on',resposta(+b.dataset.i)===b.dataset.v);
+    });
+  }
+  function escolher(i,v){
+    var atual=resposta(i), linhas=campo().value.split('\n'), resp=['',''], resto=[];
+    ITENS.forEach(function(_,k){ resp[k]=resposta(k); });
+    resp[i]=atual===v?'':v;
+    linhas.forEach(function(l){ if(!ITENS.some(function(it){ return it.re.test(l.trim()); })) resto.push(l); });
+    var topo=ITENS.map(function(it,k){ return resp[k]?it.linha+': '+resp[k]:''; }).filter(Boolean);
+    campo().value=topo.concat(resto.join('\n').trim()?resto:[]).join('\n');
+    marcar();
+  }
+  function montar(){
+    var tx=campo(); if(!tx) return null;
+    var box=document.getElementById('enqueteMoto'); if(box) return box;
+    box=document.createElement('div'); box.id='enqueteMoto';
+    box.innerHTML=ITENS.map(function(it,i){
+      return '<div class="enq-linha"><span>'+it.rotulo+'</span>'+
+        '<button type="button" data-i="'+i+'" data-v="OK">OK</button>'+
+        '<button type="button" data-i="'+i+'" data-v="NO">Não</button></div>';
+    }).join('');
+    box.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) escolher(+b.dataset.i,b.dataset.v); });
+    tx.addEventListener('input',marcar);
+    tx.parentNode.insertBefore(box,tx);
+    return box;
+  }
+  var abrirAntes=openModal;
+  openModal=function(id){
+    if(id==='modalEditorNotaImportante'){
+      var box=montar(), n=window._notaAtual;
+      if(box){
+        var moto=!!n&&!n.manual&&String(n.origem||'').replace(/_manual$/,'')==='motos';
+        box.style.display=moto?'':'none';
+        if(moto) marcar();
+      }
+    }
+    return abrirAntes.apply(this,arguments);
+  };
+})();

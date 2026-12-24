@@ -4353,3 +4353,11 @@ body.dark-mode .mov-s{color:#ff7b7b;}
 .mov-card p{margin:2px 0 6px;font-size:.76rem;color:var(--text-muted);}
 .mov-card div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:.84rem;}
 .mov-excel{margin-top:14px;min-height:48px;}
+
+/* ===== [915] CSS: enquete-moto-obs | MARCADOR: enquete-moto-obs ===== */
+#enqueteMoto{margin:8px 0;}
+#enqueteMoto .enq-linha{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+#enqueteMoto span{flex:1;font-weight:700;color:var(--text-color);text-align:left;}
+#enqueteMoto button{min-width:84px;min-height:42px;border-radius:12px;border:1.5px solid var(--text-muted);background:transparent;color:var(--text-color);font-weight:700;}
+#enqueteMoto button[data-v="OK"].on{background:var(--color-ok);border-color:var(--color-ok);color:#fff;}
+#enqueteMoto button[data-v="NO"].on{background:var(--color-falta);border-color:var(--color-falta);color:#fff;}
