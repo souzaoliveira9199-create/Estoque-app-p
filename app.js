@@ -506,10 +506,11 @@ try {
         const n=window._notaAtual;if(!n)return;
         n.fotos=notaAtualFotos.slice();n.foto=n.fotos[0]||'';n.texto=document.getElementById('notaEditorTexto')?.value||'';n.titulo=notaAtualManual?(document.getElementById('notaManualTitulo')?.value||'').trim():'';n.manual=notaAtualManual;n.atualizadoEm=Date.now();
         sincronizarNotaComObservacao(n);
+        try{window.__pintarObsCards&&window.__pintarObsCards();}catch(_){}
         try{await window.NotasImportantesStore.salvar(n);const idx=notasCache.findIndex(x=>x.id===n.id);if(idx>=0)notasCache[idx]=n;else notasCache.push(n);await sincronizarNoHistorico();render();try{window.__obsProdAoSalvar&&window.__obsProdAoSalvar(n);}catch(_){}const st=document.getElementById('notaEditorStatus');if(st)st.textContent='✓ Salvo';setTimeout(()=>{if(st)st.textContent='';},1500);}catch(e){mostrarAlertaApp('Não foi possível salvar a anotação.','❌');return;}
-        closeModal('modalEditorNotaImportante');
+        closeModal('modalEditorNotaImportante');try{window.__pintarObsCards&&window.__pintarObsCards();}catch(_){}
     };
-    window.excluirNotaAtual=async function(){const n=window._notaAtual;if(!n)return;confirmarAcao('Excluir esta anotação?',(ok)=>{if(!ok)return;(async()=>{try{await window.NotasImportantesStore.excluir(n.id);try{window.__obsProdAoExcluir&&window.__obsProdAoExcluir(n);}catch(_){}notasCache=notasCache.filter(x=>x.id!==n.id);await sincronizarNoHistorico();render();closeModal('modalEditorNotaImportante');}catch(e){mostrarAlertaApp('Não foi possível excluir a anotação.','❌');}})();},{titulo:'Excluir anotação',textoConfirmar:'Excluir',perigo:true});};
+    window.excluirNotaAtual=async function(){const n=window._notaAtual;if(!n)return;confirmarAcao('Excluir esta anotação?',(ok)=>{if(!ok)return;(async()=>{try{await window.NotasImportantesStore.excluir(n.id);try{window.__obsProdAoExcluir&&window.__obsProdAoExcluir(n);}catch(_){}notasCache=notasCache.filter(x=>x.id!==n.id);await sincronizarNoHistorico();render();closeModal('modalEditorNotaImportante');try{window.__pintarObsCards&&window.__pintarObsCards();}catch(_){}}catch(e){mostrarAlertaApp('Não foi possível excluir a anotação.','❌');}})();},{titulo:'Excluir anotação',textoConfirmar:'Excluir',perigo:true});};
     // Chamada quando a observação é resolvida: tira a anotação (e o texto do item/chassi) da conferência.
     window.__obsProdLimparDaConferencia=async function(n){
         try{
@@ -520,7 +521,7 @@ try {
                 await sincronizarNoHistorico(); render();
             }
         }catch(e){console.error(e);}
-        closeModal('modalEditorNotaImportante');
+        closeModal('modalEditorNotaImportante');try{window.__pintarObsCards&&window.__pintarObsCards();}catch(_){}
     };
     // ===== Edição de foto na galeria: lápis + círculo =====
     // As marcações ficam numa camada acima da foto (acompanha zoom/arrasto). Ao salvar, são
@@ -26938,7 +26939,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
   }
   function marcar(){
     var box=document.getElementById('enqueteMoto'); if(!box) return;
-    box.querySelectorAll('button').forEach(function(b){
+    box.querySelectorAll('.enq-linha button').forEach(function(b){
       b.classList.toggle('on',resposta(+b.dataset.i)===b.dataset.v);
     });
   }
@@ -26982,4 +26983,33 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     }
     return abrirAntes.apply(this,arguments);
   };
+})();
+
+;
+/* ===== JS: obs-no-card-2026-12-24 ===== */
+/* Mostra a observação no próprio card (todas as categorias) e atualiza na hora ao salvar. */
+(function(){
+  function dado(b){
+    var oc=b.getAttribute('onclick')||'', m=/abrirNotaDiretaProduto\('([a-z]+)',\s*(\d+)\)/.exec(oc), c=/abrirNotaDiretaChassiMoto\((\d+),\s*(\d+)\)/.exec(oc);
+    try{
+      if(c){ var mo=motosData[+c[1]]; return {item:mo&&mo.chassis&&mo.chassis[+c[2]], sel:'.moto-chassi', dentro:'.moto-chassi-code', cls:'moto-chassi-obs'}; }
+      if(m){ var mapa={sistema:estoque,moveis:moveisData,aires:airesData,sofas:sofasData}[m[1]]; return {item:mapa&&mapa[+m[2]], sel:'.item-card,.card-movel', cls:'movel-card-obs'}; }
+    }catch(_){}
+    return null;
+  }
+  function pintar(){
+    document.querySelectorAll('button[onclick*="abrirNotaDireta"]').forEach(function(b){
+      var d=dado(b); if(!d||!d.item) return;
+      var card=b.closest(d.sel); if(!card) return;
+      var alvo=d.dentro?card.querySelector(d.dentro):card; if(!alvo) return;
+      var el=alvo.querySelector('.'+d.cls), t=String(d.item.obs||'').trim();
+      if(!t){ if(el) el.remove(); return; }
+      if(!el){ el=document.createElement('div'); el.className=d.cls; alvo.appendChild(el); }
+      var tudo='Obs: '+t;
+      if(el.textContent!==tudo){ el.textContent=''; var s=document.createElement('strong'); s.textContent='Obs:'; el.append(s,' '+t); }
+    });
+  }
+  window.__pintarObsCards=pintar;
+  var tm=null;
+  new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(pintar,120); }).observe(document.body,{childList:true,subtree:true});
 })();
