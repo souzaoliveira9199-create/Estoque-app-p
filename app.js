@@ -26869,3 +26869,51 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
   try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(_){}
   setTimeout(processar,3500); setInterval(processar,6000);
 })();
+
+/* ===== [914] JS: motos-loja-da-conferencia | MARCADOR: motos-loja-da-conferencia ===== */
+/* Cada conferencia usa a SUA loja (nao a ultima aberta) e recupera os chassis do Estoque Geral. */
+(function(){
+  function lojaDaConferencia(){
+    var unica=function(lista){
+      var s={}; (lista||[]).forEach(function(x){ var l=String((x&&x.loja)||'').trim(); if(l) s[l]=1; });
+      var k=Object.keys(s); return k.length===1?k[0]:'';
+    };
+    // os itens guardam a loja onde a conferencia foi criada
+    return unica(estoque) || unica((motosData||[]).filter(function(m){ return m&&!m.isAdicionadoManual&&m.chassis&&m.chassis.length; }));
+  }
+  function acertarLoja(){
+    var l=lojaDaConferencia();
+    if(!l||l===lojaSelecionadaConferencia) return;
+    lojaSelecionadaConferencia=l;
+    lojaSelecionadaConferenciaNome=(LOJAS_MANTIDAS_APP[l]&&LOJAS_MANTIDAS_APP[l].nome)||l;
+  }
+  function completarChassis(){
+    var geral=(Array.isArray(estoqueGeralCacheDados)&&estoqueGeralCacheDados.length)?estoqueGeralCacheDados:obterEstoqueGeralSalvo();
+    if(!geral.length) return;
+    var porCod=new Map(geral.map(function(i){ return [String(i&&i.cod),i]; }));
+    (motosData||[]).forEach(function(m){
+      if(!m||m.isAdicionadoManual||(m.chassis&&m.chassis.length)) return;
+      var loja=String(m.loja||lojaSelecionadaConferencia||'').trim();
+      var item=porCod.get(String(m.cod));
+      var lista=item&&item.lojas&&item.lojas[loja]&&item.lojas[loja].listaMotos;
+      if(!Array.isArray(lista)) return;
+      m.chassis=lista.map(function(c){ return {
+        chassi:String((c&&c.chassi)||'').trim().toUpperCase(),
+        cor:(c&&(c.cor||c.color))||'Não informada',
+        chapa:String((c&&(c.chapa||c.placa))||''),
+        checado:false, loja:loja
+      }; }).filter(function(c){ return c.chassi; });
+    });
+  }
+  var garantirAntes=garantirMotosKentonDaConferencia;
+  garantirMotosKentonDaConferencia=function(){
+    acertarLoja();
+    var r=garantirAntes.apply(this,arguments);
+    completarChassis();
+    construirMapaMotos();
+    motosData.forEach(sincronizarFisicoMoto);
+    return r;
+  };
+  var exibirAntes=exibirTelaConferencia;
+  exibirTelaConferencia=function(){ acertarLoja(); return exibirAntes.apply(this,arguments); };
+})();
