@@ -27143,7 +27143,16 @@ function desenharImagensHistorico(reg,linhas){
         if(logo&&logo.complete&&logo.naturalWidth){
             const maxW=205,maxH=76,scale=Math.min(maxW/logo.naturalWidth,maxH/logo.naturalHeight);
             const lw=logo.naturalWidth*scale,lh=logo.naturalHeight*scale;
-            x.drawImage(logo,W-M-lw,132,lw,lh);
+            // A marca oficial usa letras brancas com fundo transparente.
+            // Como o relatório é branco, desenhamos uma base escura para garantir contraste.
+            const bx=W-M-lw-12,by=126,bw=lw+24,bh=lh+16,br=10;
+            x.fillStyle='#102536';
+            x.beginPath();
+            x.moveTo(bx+br,by);x.lineTo(bx+bw-br,by);x.quadraticCurveTo(bx+bw,by,bx+bw,by+br);
+            x.lineTo(bx+bw,by+bh-br);x.quadraticCurveTo(bx+bw,by+bh,bx+bw-br,by+bh);
+            x.lineTo(bx+br,by+bh);x.quadraticCurveTo(bx,by+bh,bx,by+bh-br);
+            x.lineTo(bx,by+br);x.quadraticCurveTo(bx,by,bx+br,by);x.closePath();x.fill();
+            x.drawImage(logo,W-M-lw,134,lw,lh);
         }else{
             // Fallback textual solo si el recurso de logo aún no está disponible.
             x.font=fonte(34,800);const ew=x.measureText('Esto').width;
