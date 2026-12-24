@@ -4361,3 +4361,21 @@ body.dark-mode .mov-s{color:#ff7b7b;}
 #enqueteMoto button{min-width:84px;min-height:42px;border-radius:12px;border:1.5px solid var(--text-muted);background:transparent;color:var(--text-color);font-weight:700;}
 #enqueteMoto button[data-v="OK"].on{background:var(--color-ok);border-color:var(--color-ok);color:#fff;}
 #enqueteMoto button[data-v="NO"].on{background:var(--color-falta);border-color:var(--color-falta);color:#fff;}
+
+/* ===== checklist-compacto-e-modal-anotacao-2026-12-24 ===== */
+#enqueteMoto{margin:6px 0;}
+#enqueteMoto .enq-abrir{min-width:0;min-height:30px;padding:4px 12px;font-size:.74rem;border-radius:9px;border-width:1px;}
+#enqueteMoto .enq-itens{margin-top:6px;}
+#enqueteMoto .enq-itens[hidden]{display:none;}
+#enqueteMoto .enq-linha{margin-bottom:4px;}
+#enqueteMoto span{font-size:.8rem;}
+#enqueteMoto .enq-linha button{min-width:52px;min-height:30px;padding:3px 8px;font-size:.74rem;border-radius:9px;border-width:1px;}
+#modalEditorNotaImportante .modal-content{max-width:440px;max-height:85vh;overflow-y:auto;padding:12px;}
+#modalEditorNotaImportante .nota-produto-resumo{padding:7px 9px;margin-bottom:6px;}
+#modalEditorNotaImportante .nota-foto-box{min-height:64px;padding:5px;}
+#modalEditorNotaImportante .nota-fotos-grid:empty{display:none;}
+#modalEditorNotaImportante .nota-foto-vazia:not(.hidden){flex-direction:row;padding:6px;font-size:1.1rem;}
+#modalEditorNotaImportante .nota-foto-acoes{margin:6px 0;}
+#modalEditorNotaImportante .nota-foto-acoes button{min-height:34px;font-size:.74rem;}
+#modalEditorNotaImportante .nota-editor-textarea{min-height:80px;height:80px;padding:8px;}
+#modalEditorNotaImportante .nota-editor-botoes button{min-height:36px;}

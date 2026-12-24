@@ -23910,7 +23910,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   // Teclado aberto: a janela do modal passa a ocupar só a área acima do teclado (celular e tablet),
   // assim campo e botões ficam visíveis. Ao fechar o teclado, volta ao lugar.
   if(window.__estoqTecladoModalV2) return; window.__estoqTecladoModalV2=true;
-  var vv=window.visualViewport, base=window.innerHeight, timers=[], atual=null;
+  var vv=window.visualViewport, base=window.innerHeight, timers=[], atual=null, viuTeclado=false;
   var JANELA='.modal-overlay,.settings-gear-overlay,[id*="odal"],[id*="opup"],[id*="verlay"],[class*="modal"],[class*="overlay"]';
   function campo(){
     var a=document.activeElement;
@@ -23925,7 +23925,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   function limpar(){
     if(!atual) return;
-    ['top','bottom','height','align-items','justify-content','box-sizing'].forEach(function(k){ atual.fundo.style.removeProperty(k); });
+    ['padding-top','padding-bottom','align-items','justify-content','box-sizing'].forEach(function(k){ atual.fundo.style.removeProperty(k); });
     ['max-height','overflow-y','margin-top','margin-bottom'].forEach(function(k){ atual.box.style.removeProperty(k); });
     atual=null;
   }
@@ -23934,6 +23934,9 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(!j){ limpar(); if(!c) base=window.innerHeight; return; }
     if(atual&&atual.fundo!==j.fundo) limpar();
     var H=window.innerHeight, topo=0, alt;
+    var medido=H<base-80||!!(vv&&vv.height<H-80);
+    // Já tinha visto o teclado e a tela voltou ao tamanho normal: fechou (o campo pode continuar com foco).
+    if(medido) viuTeclado=true; else if(viuTeclado){ limpar(); return; }
     if(H<base-80) alt=H;                                                        // a janela já encolheu
     else if(vv&&vv.height<H-80){ alt=vv.height; topo=vv.offsetTop; }            // teclado medido
     else alt=Math.round(H*(window.innerWidth>H?0.48:0.52));                     // sem medida: estimativa
@@ -23942,7 +23945,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     atual=j;
     var f=j.fundo.style, b=j.box.style, imp='important';
     f.setProperty('box-sizing','border-box',imp);
-    f.setProperty('top',topo+'px',imp); f.setProperty('bottom','auto',imp); f.setProperty('height',alt+'px',imp);
+    // O fundo continua cobrindo a tela toda (sem faixa sem desfoque); só o espaço útil do modal encolhe.
+    f.setProperty('padding-top',topo+'px',imp); f.setProperty('padding-bottom',Math.max(0,H-topo-alt)+'px',imp);
     f.setProperty('align-items','center',imp); f.setProperty('justify-content','center',imp);
     b.setProperty('max-height',(alt-12)+'px',imp); b.setProperty('overflow-y','auto',imp);
     b.setProperty('margin-top','auto',imp); b.setProperty('margin-bottom','auto',imp);
@@ -23951,7 +23955,9 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   }
   function agendar(){ timers.forEach(clearTimeout); timers=[0,120,300,550].map(function(ms){ return setTimeout(ajustar,ms); }); }
   document.addEventListener('focusin',function(){ if(campo()) agendar(); });
-  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campo()){ limpar(); base=window.innerHeight; } },150); });
+  document.addEventListener('focusout',function(){ setTimeout(function(){ if(!campo()){ limpar(); viuTeclado=false; base=window.innerHeight; } },150); });
+  // Tocar no fundo escuro solta o campo e devolve o modal ao lugar (aparelhos que não avisam o fechamento).
+  document.addEventListener('pointerdown',function(e){ var c=campo(); if(c&&atual&&e.target===atual.fundo) c.blur(); });
   function redim(){ if(campo()) agendar(); else { limpar(); base=window.innerHeight; } }
   if(vv){ vv.addEventListener('resize',redim); }
   window.addEventListener('resize',redim);
@@ -26922,7 +26928,8 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
 /* So em motos: botoes OK/Nao de bateria e espelho escrevem a resposta (em espanhol) na observacao. */
 (function(){
   var ITENS=[{rotulo:'Bateria',linha:'Batería',re:/^bater[ií]a\s*:?\s*(ok|no)\s*$/i},
-             {rotulo:'Espelho',linha:'Espejos',re:/^espejos?\s*:?\s*(ok|no)\s*$/i}];
+             {rotulo:'Espelho',linha:'Espejos',re:/^espejos?\s*:?\s*(ok|no)\s*$/i},
+             {rotulo:'Acessórios',linha:'Accesorios',re:/^accesorios?\s*:?\s*(ok|no)\s*$/i}];
   function campo(){ return document.getElementById('notaEditorTexto'); }
   function resposta(i){
     var l=campo().value.split('\n');
@@ -26936,7 +26943,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     });
   }
   function escolher(i,v){
-    var atual=resposta(i), linhas=campo().value.split('\n'), resp=['',''], resto=[];
+    var atual=resposta(i), linhas=campo().value.split('\n'), resp=[], resto=[];
     ITENS.forEach(function(_,k){ resp[k]=resposta(k); });
     resp[i]=atual===v?'':v;
     linhas.forEach(function(l){ if(!ITENS.some(function(it){ return it.re.test(l.trim()); })) resto.push(l); });
@@ -26944,16 +26951,21 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     campo().value=topo.concat(resto.join('\n').trim()?resto:[]).join('\n');
     marcar();
   }
+  function abrirItens(sim){
+    var box=document.getElementById('enqueteMoto'), b=box.querySelector('.enq-abrir');
+    box.querySelector('.enq-itens').hidden=!sim;
+    b.setAttribute('aria-expanded',sim); b.textContent='Checklist '+(sim?'▴':'▾');
+  }
   function montar(){
     var tx=campo(); if(!tx) return null;
     var box=document.getElementById('enqueteMoto'); if(box) return box;
     box=document.createElement('div'); box.id='enqueteMoto';
-    box.innerHTML=ITENS.map(function(it,i){
+    box.innerHTML='<button type="button" class="enq-abrir" aria-expanded="false">Checklist ▾</button><div class="enq-itens" hidden>'+ITENS.map(function(it,i){
       return '<div class="enq-linha"><span>'+it.rotulo+'</span>'+
         '<button type="button" data-i="'+i+'" data-v="OK">OK</button>'+
         '<button type="button" data-i="'+i+'" data-v="NO">Não</button></div>';
-    }).join('');
-    box.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) escolher(+b.dataset.i,b.dataset.v); });
+    }).join('')+'</div>';
+    box.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.classList.contains('enq-abrir')) abrirItens(box.querySelector('.enq-itens').hidden); else escolher(+b.dataset.i,b.dataset.v); });
     tx.addEventListener('input',marcar);
     tx.parentNode.insertBefore(box,tx);
     return box;
@@ -26965,7 +26977,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
       if(box){
         var moto=!!n&&!n.manual&&String(n.origem||'').replace(/_manual$/,'')==='motos';
         box.style.display=moto?'':'none';
-        if(moto) marcar();
+        if(moto){ abrirItens(false); marcar(); }
       }
     }
     return abrirAntes.apply(this,arguments);
