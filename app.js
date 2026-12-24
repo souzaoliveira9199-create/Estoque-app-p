@@ -26658,7 +26658,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
 })();
 
 ;
-/* ===== [261] JS: movimentacao-estoque | Gestao-entradas e saidas (todos) | MARCADOR: movimentacao-estoque ===== */
+/* ===== [261] JS: movimentacao-estoque | Gestao-entradas e saidas (administrador) | MARCADOR: movimentacao-estoque ===== */
 (function(){
   'use strict';
   var DB='estoq_movest_db_v1', POR=200, dbp=null, fila=Promise.resolve(), ultAssin='';
@@ -26841,6 +26841,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     window.estoqSalvarBlob(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'movimientos_stock_'+iso(Date.now())+'.xlsx');
   }
   window.movAbrir=function(){
+    if(window.__estoqSouAdmin===false) return;
     montarDom(); f={q:'',loja:'',tipo:'',de:'',ate:'',lim:POR}; $('movBusca').value='';
     processar().then(carregar).then(function(){ render(); openModal('movOverlay'); window.bqToggle('movFiltroBtn','movPainel',false); })
       .catch(function(){ mostrarAlertaApp('Não consegui abrir o registro neste aparelho.','⚠️'); });

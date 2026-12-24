@@ -1757,7 +1757,7 @@ body.dark-mode #screenSetup .card.setup-mobile-card { border-color:rgba(138,180,
 button,.repo-btn,.repo-tab-btn,.repo-icon-btn,.drop-zone,.repo-drop-zone,.card,.repo-card{transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,background-color .18s ease,border-color .18s ease,filter .18s ease;}
 button:active:not(:disabled),.repo-btn:active:not(:disabled),.repo-tab-btn:active:not(:disabled),.repo-icon-btn:active:not(:disabled){transform:translateY(1px) scale(.985);}
 button:hover:not(:disabled),.repo-btn:hover:not(:disabled),.repo-tab-btn:hover:not(:disabled),.repo-icon-btn:hover:not(:disabled){filter:brightness(.99);}
-
+.card,.repo-card{will-change:transform;}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important;}}
 
 /* ===== Refinamento visual global — estilo mobile premium ===== */
