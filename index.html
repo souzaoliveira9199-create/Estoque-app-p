@@ -1390,7 +1390,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
         <div class="history-modal-actions">
             <button class="history-action-btn" onclick="executarAcaoHistorico('continuar')">📂 Abrir e Continuar</button>
             <button class="history-action-btn" onclick="abrirCompartilharHistorico()">📤 Compartilhar / Exportar PDF</button>
-            <button class="history-action-btn" onclick="abrirImagemHistorico()">🖼️ Imagem para o chefe</button>
+            <button class="history-action-btn" onclick="abrirImagemHistorico()">🖼️ Compartilhar stock en imagen</button>
             <button class="history-action-btn" onclick="executarAcaoHistorico('diferencas')">⚠️ Diferenças e Observações (fotos)</button>
             <button class="history-action-btn" onclick="closeModal('modalOpcoesHistorico');conferirDiferencasDireto('history')">📥 Conferir diferenças</button>
             <button class="history-action-btn" onclick="abrirMercadoriasDistribuidas(itemHistoricoSelecionado && itemHistoricoSelecionado.id)">🚚 Mercadorias distribuídas</button>
@@ -1484,7 +1484,7 @@ Ex.: Esta moto está com arranhado..." style="width:100%;min-height:130px;resize
 
 <div class="modal-overlay" id="modalImagemHistorico" onclick="if(event.target===this) closeModal('modalImagemHistorico')">
     <div class="modal-content" style="max-width:420px;width:calc(100% - 28px);border-radius:22px;padding:16px;">
-        <h3 style="margin:0 0 12px;font-size:1rem;">🖼️ Imagem para o chefe</h3>
+        <h3 style="margin:0 0 12px;font-size:1rem;">🖼️ Compartilhar stock en imagen</h3>
         <div style="display:flex;flex-direction:column;gap:8px;">
             <button type="button" class="history-action-btn" onclick="gerarImagemHistorico(false)">Todos os produtos</button>
             <button type="button" class="history-action-btn" onclick="gerarImagemHistorico(true)">Só diferenças</button>
