@@ -15695,7 +15695,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     y+=6; ctx.fillStyle='#6b7c97'; ctx.font='24px '+F;
     ctx.fillStyle='#ffffff'; ctx.font='bold 30px '+F; ctx.fillText('EstoQ',P,y+4); ctx.fillStyle='#6b7c97'; ctx.font='24px '+F;
     if(total>1){ ctx.textAlign='right'; ctx.fillText('página '+idx+' de '+total,P+CW,y+10); ctx.textAlign='left'; }
-    y+=nh;
+    y+=46;
     var us=usuario(); if(us){ y+=10; ctx.fillText('Generado por '+us,P,y); y+=24; }
     y+=P;
     var H=Math.ceil(y), C=document.createElement('canvas'); C.width=W; C.height=H;
