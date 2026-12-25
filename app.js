@@ -162,7 +162,7 @@ try {
             doc.text('ANOTACOES IMPORTANTES',M,14);
             doc.setFont('helvetica','normal');doc.setFontSize(8.5);
             doc.text(pdfTxt('Titulo: '+tituloConf),M,21);
-            doc.text(pdfTxt('Conferido por: '+conferente),M,26.5);
+            doc.text(pdfTxt('Conferido por: '+conferente+window.__localPdf(registroNotasContexto)),M,26.5);
             doc.text('Gerado em: '+dataHora,M,32);
             doc.text(`Total: ${notas.length} anotacao(oes) | Com fotos: ${comFotos}`,M+75,32);
             let y=39;
@@ -10356,7 +10356,7 @@ async function gerarPDFDivergentesHistorico(itensParaImprimir, tituloRelatorio, 
     doc.setFontSize(8.5);
     doc.setFont('helvetica', 'normal');
     doc.text(removerAcentos(`Titulo: ${tituloRelatorio}`), 10, 21);
-    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`), 10, 26.5);
+    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`+window.__localPdf({itens:itensParaImprimir,motos:motosParaImprimir})), 10, 26.5);
 
     const { itens, moveis, especiaisPDF, listaProcessada, itensDivergentes, itensAdicionados, gerarStatusTexto, itensNaoConferidosD, motosNaoConfD, totalChassisNaoConfD } = prepararDadosDiferencas(itensParaImprimir, moveisParaImprimir, motosParaImprimir, airesParaImprimir, sofasParaImprimir);
 
@@ -10653,7 +10653,7 @@ async function gerarPDFCustomizado(itensParaImprimir, tituloRelatorio, moveisPar
     doc.setFontSize(8.5);
     doc.setFont("helvetica", "normal");
     doc.text(removerAcentos(`Titulo: ${tituloRelatorio}`), 10, 21);
-    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`), 10, 26.5);
+    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`+window.__localPdf({itens:itensParaImprimir,motos:motosParaImprimir})), 10, 26.5);
     doc.text(`Gerado em: ${dataHora}`, 10, 32);
 
     // Mapa dos itens que foram conferidos na tela de Stock de Móveis (por
@@ -11237,7 +11237,7 @@ function gerarPDFConferenciaProvedor(registro) {
     doc.setFont('helvetica','normal');
     doc.setFontSize(8.5);
     doc.text(removerAcentos(`Titulo: ${registro?.titulo || 'Conferencia Provedor'}`),10,21);
-    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`),10,26.5);
+    doc.text(removerAcentos(`Conferido por: ${nomeUsuarioConferencia || 'Nao informado'}`+window.__localPdf(registro)),10,26.5);
     doc.text(`Gerado em: ${dataHora}`,10,32);
 
     const body = conferidos.map(item => {
@@ -21076,6 +21076,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     'nao conferidos=No conferidos',
     'nao encontrado=No encontrado',
     'gerado em=Generado el',
+    'conferido em=Conferido en',
     'data e hora=Fecha y hora',
     'titulo=Título',
     'origem=Origen',
@@ -24653,6 +24654,8 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var t=String(n.texto||'').trim(), f=Array.isArray(n.fotos)?n.fotos:[];
       var o=achar(l,n.cod,n.chassi);
       if(!t&&!f.length){ if(o) remover(o); return; }
+      // Salvar de novo o mesmo texto já marcado como "tudo certo" não reativa a observação.
+      if(!o&&obs.some(function(x){ return x.status==='ok'&&x.loja===l&&nc(x.cod)===nc(n.cod)&&nc(x.chassi||'')===nc(n.chassi||'')&&String(x.texto||'').trim()===t&&(x.fotos||[]).length===f.length; })) return;
       upsert(l,{cod:n.cod,ref:n.ref,nome:n.nome,chassi:n.chassi,texto:t,fotos:f,criadoEm:o?o.criadoEm:Date.now()});
     }catch(_){}
   };
@@ -24761,7 +24764,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var f=(o.fotos||[]).map(function(s,i){ return '<img src="'+s+'" alt="Foto" onclick="obsFoto(\''+o.id+'\','+i+')">'; }).join('');
       var hist=(o.lojas&&o.lojas.length>1)?'<div class="obs-hist">Passou por: '+o.lojas.map(function(x){ return esc(nomeLoja(x.loja))+' ('+fmt(x.ts)+')'; }).join(' → ')+'</div>':'';
       var datas=aba==='ativas'?('Observação de '+fmt(o.criadoEm)+' · '+tempo(o.criadoEm)):('Resolvido em '+fmt(o.resolvidoEm)+' · observação de '+fmt(o.criadoEm));
-      var bt=aba==='ativas'?'<button type="button" onclick="obsEditar(\''+o.id+'\')">Editar</button><button type="button" onclick="obsMover(\''+o.id+'\')">Outra loja</button><button type="button" class="obs-ok" onclick="obsResolver(\''+o.id+'\')">Resolvido</button>':'<button type="button" class="obs-ok" onclick="obsGerarImagem(\''+o.id+'\')">📤 Gerar imagem</button><button type="button" onclick="obsReabrir(\''+o.id+'\')">Reabrir</button><button type="button" class="obs-pg" onclick="obsExcluir(\''+o.id+'\')">Excluir</button>';
+      var bt=aba==='ativas'?'<button type="button" onclick="obsEditar(\''+o.id+'\')">Editar</button><button type="button" onclick="obsMover(\''+o.id+'\')">Outra loja</button><button type="button" class="obs-ok" onclick="obsResolver(\''+o.id+'\')">Resolvido</button><button type="button" onclick="obsTudoCerto(\''+o.id+'\')">Tudo certo</button>':'<button type="button" class="obs-ok" onclick="obsGerarImagem(\''+o.id+'\')">📤 Gerar imagem</button><button type="button" onclick="obsReabrir(\''+o.id+'\')">Reabrir</button><button type="button" class="obs-pg" onclick="obsExcluir(\''+o.id+'\')">Excluir</button>';
       return '<div class="obs-card"><div class="obs-nome">'+esc(o.nome||'Produto')+'</div><div class="obs-meta">Cód: '+esc(o.cod)+(o.ref?' · Ref: '+esc(o.ref):'')+(o.chassi?' · Chassi: '+esc(o.chassi):'')+'</div>'+
         (o.texto?'<div class="obs-tx">'+esc(o.texto)+'</div>':'')+(f?'<div class="obs-fotos">'+f+'</div>':'')+
         '<div class="obs-data">'+datas+'</div>'+(o.resolvidoNota?'<div class="obs-hist">Nota: '+esc(o.resolvidoNota)+'</div>':'')+hist+'<div class="obs-btns">'+bt+'</div></div>';
@@ -24787,6 +24790,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       o.status='resolvida'; o.resolvidoEm=Date.now(); o.resolvidoNota=String(nota||'').trim();
       gravar(o).then(function(){ render(); marcar(); });
     },{titulo:'Marcar como resolvido',placeholder:'Ex.: consertado, baixado do estoque'});
+  };
+  // "Tudo certo": sai da tela e não vai para as próximas conferências; a anotação da conferência de origem fica.
+  window.obsTudoCerto=function(id){
+    var o=obs.find(function(x){ return x.id===id; }); if(!o) return;
+    confirmarAcao('Marcar como tudo certo? Sai desta tela e não aparece nas próximas conferências.',function(ok){
+      if(!ok) return; o.status='ok'; o.okEm=Date.now(); gravar(o).then(function(){ render(); marcar(); });
+    },{titulo:'Tudo certo',textoConfirmar:'Tudo certo'});
   };
   window.obsReabrir=function(id){ var o=obs.find(function(x){ return x.id===id; }); if(!o) return; if(achar(o.loja,o.cod,o.chassi)){ aviso('Já existe uma observação ativa deste produto nesta loja.'); return; } o.status='ativa'; delete o.resolvidoEm; delete o.resolvidoNota; gravar(o).then(function(){ aba='ativas'; render(); marcar(); }); };
   window.obsExcluir=function(id){
@@ -27291,3 +27301,15 @@ function gerarImagemHistorico(soDif){
         }).catch(e=>{console.error(e);mostrarAlertaApp('Não foi possível carregar as observações dos produtos.','⚠️');});
     }catch(e){console.error(e);mostrarAlertaApp('Não foi possível gerar a imagem.','⚠️');}
 }
+
+;
+/* Local da conferência nos cabeçalhos de PDF */
+window.__localPdf=function(reg){
+  try{
+    var c=(reg&&reg.loja)||'';
+    ['itens','motos','moveis'].forEach(function(k){ if(!c&&reg&&reg[k]&&reg[k][0]) c=reg[k][0].loja||''; });
+    if(!c) c=lojaSelecionadaConferencia||'';
+    if(!c) return '';
+    return '  |  Conferido em: '+((LOJAS_MANTIDAS_APP[c]||{}).nome||c);
+  }catch(_){ return ''; }
+};
