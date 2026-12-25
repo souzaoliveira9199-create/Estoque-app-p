@@ -27286,11 +27286,23 @@ function gerarImagemHistorico(soDif){
               arquivos.forEach((f,i)=>setTimeout(()=>{
                 if(typeof window.estoqSalvarBlobDireto==='function') window.estoqSalvarBlobDireto(blobs[i],f.name);
                 else if(window.estoqSalvarBlob) window.estoqSalvarBlob(blobs[i],f.name);
-              },i*900));
+              },i*250));
             };
             const compartilhar=async nome=>{
               const arquivos=montarArquivos(nome);
+              const A=window.Android;
               try{
+                // APK: o WebView nao tem navigator.share, usa a ponte nativa
+                if(A&&(typeof A.shareFiles==='function'||(arquivos.length===1&&typeof A.shareFile==='function'))){
+                  const dados=await Promise.all(arquivos.map(f=>new Promise((ok,erro)=>{
+                    const r=new FileReader();
+                    r.onload=()=>ok({nome:f.name,base64:String(r.result).split(',')[1]});
+                    r.onerror=erro; r.readAsDataURL(f);
+                  })));
+                  if(dados.length===1&&typeof A.shareFile==='function') A.shareFile(dados[0].base64,dados[0].nome,'image/jpeg');
+                  else A.shareFiles(JSON.stringify(dados),'image/jpeg');
+                  return;
+                }
                 if(!navigator.share || (navigator.canShare && !navigator.canShare({files:arquivos}))){
                   mostrarAlertaApp('Este Android não disponibilizou o compartilhamento de várias imagens pelo aplicativo. Use o botão Baixar e compartilhe os JPGs pelo gerenciador de arquivos.','⚠️'); return;
                 }
