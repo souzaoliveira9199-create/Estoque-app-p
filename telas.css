@@ -4379,3 +4379,16 @@ body.dark-mode .mov-s{color:#ff7b7b;}
 #modalEditorNotaImportante .nota-foto-acoes button{min-height:34px;font-size:.74rem;}
 #modalEditorNotaImportante .nota-editor-textarea{min-height:80px;height:80px;padding:8px;}
 #modalEditorNotaImportante .nota-editor-botoes button{min-height:36px;}
+
+/* ===== [916] CSS: editor-mover-varios | MARCADOR: Editor de grupos - mover varios ===== */
+#screenEditorGrupos .ed-botoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-left:auto}
+#screenEditorGrupos .ed-novo.ed-vb{background:transparent;color:inherit;border-color:var(--border-color,#d8d2c4)}
+#screenEditorGrupos .ed-marca{width:100%;box-sizing:border-box;text-align:left;font:inherit;color:inherit}
+#screenEditorGrupos .ed-marca.on{border-color:#3b82c4;box-shadow:inset 0 0 0 1px #3b82c4}
+#screenEditorGrupos .ed-check{flex:0 0 24px;height:24px;border-radius:7px;border:2px solid var(--border-color,#d8d2c4);display:flex;align-items:center;justify-content:center;font-weight:800}
+#screenEditorGrupos .ed-marca.on .ed-check{background:#0C447C;border-color:#0C447C;color:#fff}
+#screenEditorGrupos .ed-multi{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--card-bg,#fff);border:1px solid var(--border-color,#d8d2c4);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#screenEditorGrupos .ed-multi span{flex:1;font-size:.82rem;font-weight:700}
+#screenEditorGrupos .ed-multi button{padding:10px 12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700;font-size:.82rem}
+#screenEditorGrupos .ed-multi button.pri{background:#0C447C;border-color:#0C447C;color:#fff}
+#screenEditorGrupos .ed-multi button:disabled{opacity:.45}
