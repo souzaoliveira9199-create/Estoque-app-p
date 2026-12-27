@@ -25203,7 +25203,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var h='<div class="ed-topo"><span>'+itens.length+(itens.length===1?' produto encontrado':' produtos encontrados')+'</span></div>';
     vis.forEach(function(it){
       var cod=String(it.cod).trim(), id=idDe(it,c), man=ehManual(it,c);
-      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+'</small><small class="ed-hoje">Está em: <strong>'+iconeDe(id)+' '+esc(nomeDe(id))+'</strong>'+(man?' · 📌 manual':'')+'</small></div><button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
+      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+'</small><small class="ed-hoje">Está em: <strong>'+iconeDe(id)+' '+esc(nomeDe(id))+'</strong>'+(man?' · 📌 manual':'')+'</small></div>'+'<button type="button" class="ed-mini ed-img" data-a="img" data-c="'+esc(cod)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button>'+'<button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
     });
     if(!itens.length) h+='<div class="ed-vazio">Nenhum produto encontrado.</div>';
     if(itens.length>vis.length) h+='<button type="button" class="ed-mais" data-a="mais">Mostrar mais ('+(itens.length-vis.length)+')</button>';
@@ -25219,7 +25219,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     itens.forEach(function(it){
       var cod=String(it.cod).trim(), id=idDe(it,c), man=ehManual(it,c), t=nov[cod].ts;
       h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b><small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(t?' · Entrou em '+fmtData(t):'')+'</small><small class="ed-hoje">Está em: <strong>'+iconeDe(id)+' '+esc(nomeDe(id))+'</strong>'+(man?' · 📌 manual':'')+'</small></div>'+
-        '<button type="button" class="ed-mini ed-ok" data-a="visto" data-c="'+esc(cod)+'">Visto</button><button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
+        '<button type="button" class="ed-mini ed-img" data-a="img" data-c="'+esc(cod)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button>'+'<button type="button" class="ed-mini ed-ok" data-a="visto" data-c="'+esc(cod)+'">Visto</button><button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button></div>';
     });
     el.innerHTML=h;
   }
@@ -25265,10 +25265,10 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       var cod=String(it.cod).trim(), man=ehManual(it,c);
       if(S.multi){
         var on=!!S.sel[cod];
-        h+='<button type="button" class="ed-prod ed-marca'+(on?' on':'')+'" data-a="sel" data-c="'+esc(cod)+'" aria-pressed="'+on+'"><span class="ed-check">'+(on?'✓':'')+'</span><span class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b><small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(adicionando?' · hoje em: '+esc(nomeDe(idDe(it,c))):'')+'</small></span></button>';
+        h+='<div class="ed-marca-ln"><button type="button" class="ed-prod ed-marca'+(on?' on':'')+'" data-a="sel" data-c="'+esc(cod)+'" aria-pressed="'+on+'"><span class="ed-check">'+(on?'✓':'')+'</span><span class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b><small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(adicionando?' · hoje em: '+esc(nomeDe(idDe(it,c))):'')+'</small></span></button>'+'<button type="button" class="ed-mini ed-img" data-a="img" data-c="'+esc(cod)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button>'+'</div>';
         return;
       }
-      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(man?' · 📌 manual':'')+(adicionando?' · hoje em: '+esc((subDe(it,c)?subDe(it,c).nome+' (em '+nomeDe(idDe(it,c))+')':nomeDe(idDe(it,c)))):'')+'</small></div>'+
+      h+='<div class="ed-prod"><div class="ed-prod-t"><b>'+esc(it.nome||'(sem nome)')+'</b>'+(nov[cod]?'<button type="button" class="ed-tag-novo" data-a="visto" data-c="'+esc(cod)+'">🆕 Novo · toque p/ marcar visto</button>':'')+'<small>Cód. '+esc(cod)+' · Qtd '+qtdLoja(it)+(man?' · 📌 manual':'')+(adicionando?' · hoje em: '+esc((subDe(it,c)?subDe(it,c).nome+' (em '+nomeDe(idDe(it,c))+')':nomeDe(idDe(it,c)))):'')+'</small></div>'+'<button type="button" class="ed-mini ed-img" data-a="img" data-c="'+esc(cod)+'" title="Buscar imagem do produto" aria-label="Buscar imagem do produto">🌐</button>'+
         (adicionando?'<button type="button" class="ed-mini ed-ad" data-a="add1" data-c="'+esc(cod)+'">＋</button>':'<button type="button" class="ed-mini ed-mv" data-a="mover" data-c="'+esc(cod)+'">Mover</button>')+'</div>';
     });
     if(!itens.length) h='<div class="ed-vazio">'+(q?'Nenhum produto encontrado.':(adicionando?(S.sub?'Todos os produtos do grupo já estão neste subgrupo.':'Todos os produtos já estão neste grupo.'):(S.sub?'Nenhum produto neste subgrupo nesta loja.':(totG?'Todos os produtos estão dentro de subgrupos.':'Nenhum produto neste grupo nesta loja.'))))+'</div>';
@@ -25368,6 +25368,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       return dialogoMover('*');
     }
     if((a==='mover-p'||a==='mover-sub')&&b.c==='*') return aplicarMover(selecionados(),a==='mover-p'?b.v:b.g,a==='mover-sub'?b.v:null);
+    if(a==='img'){
+      var p=S.dados.filter(function(x){ return String(x.cod).trim()===b.c; })[0]; if(!p) return;
+      var u='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(String(p.nome||b.c).trim());
+      try{ localStorage.removeItem('estoque_nota_retorno_id'); }catch(_){}
+      if(typeof abrirBuscaImagemRapido==='function') abrirBuscaImagemRapido(u); else if(typeof abrirUrlExterna==='function') abrirUrlExterna(u); else window.open(u,'_blank');
+      return;
+    }
     if(a==='mover') return dialogoMover(b.c);
     if(a==='mv-abre'){
       var bx=b.el&&b.el.nextElementSibling; if(!bx) return;

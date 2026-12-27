@@ -4392,3 +4392,8 @@ body.dark-mode .mov-s{color:#ff7b7b;}
 #screenEditorGrupos .ed-multi button{padding:10px 12px;border-radius:10px;border:1px solid var(--border-color,#d8d2c4);background:none;color:inherit;font:inherit;font-weight:700;font-size:.82rem}
 #screenEditorGrupos .ed-multi button.pri{background:#0C447C;border-color:#0C447C;color:#fff}
 #screenEditorGrupos .ed-multi button:disabled{opacity:.45}
+
+/* ===== [917] CSS: editor-busca-imagem | MARCADOR: Editor de grupos - buscar imagem ===== */
+#screenEditorGrupos .ed-img{flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid var(--border-color,#d8d2c4);border-radius:10px;background:none;font-size:1.05rem}
+#screenEditorGrupos .ed-marca-ln{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+#screenEditorGrupos .ed-marca-ln .ed-marca{flex:1;min-width:0;margin:0}
