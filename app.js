@@ -16326,7 +16326,7 @@ function abrirPesquisaEstoque(){
   if(status) status.textContent='Digite algo para pesquisar.';
   if(resultados) resultados.innerHTML='';
   pesquisaEstoqueAtualizarSubtitulo((typeof estoqueGeralCacheHeader==='string' && estoqueGeralCacheHeader) ? estoqueGeralCacheHeader : (typeof obterDataEstoqueGeralSalvo==='function' ? obterDataEstoqueGeralSalvo() : ''));
-  if(input){ input.value=''; setTimeout(()=>input.focus(),80); }
+  if(input){ input.value=''; input.blur(); }
   solicitarDadosEstoqueGeral((dados, dataHeader)=>{
     pesquisaEstoqueDados=Array.isArray(dados)?dados:[];
     pesquisaEstoqueAtualizarSubtitulo(dataHeader || estoqueGeralCacheHeader || '');
@@ -27393,34 +27393,3 @@ window.__localPdf=function(reg){
     return '  |  Conferido em: '+(nm?nm+' ('+String(c).replace(/\s+/g,'')+')':c);
   }catch(_){ return ''; }
 };
-
-/* ===== [918] JS: conferencia-busca-recolhe | MARCADOR: conferencia busca recolher ===== */
-(function(){
-  var TELAS=[['screenCheck','.topo-tela-check','.search-box','searchInput'],['screenStockMoveis','.header-busca-moveis','.search-box-moveis','input-busca-moveis'],['screenStockAires','.header-busca-moveis','.search-box-moveis','input-busca-aires'],['screenStockSofas','.header-busca-moveis','.search-box-moveis','input-busca-sofas'],['screenStockMotos','.header-busca-motos','.search-box-motos','input-busca-motos']];
-  var LUPA='<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>';
-  var lista=[], base=0, pausa=0, tocando=false;
-  TELAS.forEach(function(t){
-    var tela=document.getElementById(t[0]); if(!tela) return;
-    var topo=tela.querySelector(t[1]), box=topo&&topo.querySelector(t[2]), inp=document.getElementById(t[3]); if(!box||!inp) return;
-    var b=document.createElement('button'); b.type='button'; b.className='estoq-bq-lupa'; b.setAttribute('aria-label','Abrir busca'); b.innerHTML=LUPA;
-    box.classList.add('estoq-bq-box'); box.appendChild(b);
-    b.addEventListener('click',function(e){ e.stopPropagation(); base=y(); pausa=Date.now()+900; topo.classList.remove('estoq-bq-mini'); inp.focus({preventScroll:true}); });
-    lista.push({tela:tela,topo:topo,inp:inp,b:b});
-  });
-  function y(){ return (document.scrollingElement||document.documentElement).scrollTop; }
-  function atualizar(){
-    var p=y();
-    lista.forEach(function(o){
-      if(o.tela.classList.contains('hidden')) return;
-      if(p<10){ o.topo.classList.remove('estoq-bq-mini'); return; }
-      if(p<70||Date.now()<pausa||Math.abs(p-base)<40) return;
-      if(document.activeElement===o.inp){ if(!tocando) return; o.inp.blur(); }
-      o.b.classList.toggle('tem-texto',!!o.inp.value);
-      o.topo.classList.add('estoq-bq-mini');
-    });
-    if(p<10) base=0;
-  }
-  document.addEventListener('touchstart',function(){ tocando=true; },{passive:true,capture:true});
-  document.addEventListener('touchend',function(){ setTimeout(function(){ tocando=false; },300); },{passive:true,capture:true});
-  window.addEventListener('scroll',atualizar,{passive:true});
-})();
