@@ -27705,16 +27705,32 @@ window.estoqOrigemImagem=function(reg,linhas){
     });
     return d;
   }
+  function preparando(){
+    var d=document.createElement('div');
+    d.id='repoPreparando';
+    d.style.cssText='position:fixed;inset:0;z-index:200000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);';
+    d.innerHTML='<div style="background:var(--card-bg);color:var(--text-color);padding:20px 28px;border-radius:16px;font-weight:800;">⏳ Preparando imagem…</div>';
+    document.body.appendChild(d);
+    return function(){ if(d.parentNode) d.parentNode.removeChild(d); };
+  }
+  var ocupado=false;
   function imagens(info){
+    if(ocupado) return;
+    ocupado=true;
+    var tirar=preparando(), fim=function(ms){ setTimeout(function(){ tirar(); ocupado=false; },ms||0); };
+    // espera o aviso aparecer na tela antes de desenhar
+    setTimeout(function(){ gerar(info,fim); },60);
+  }
+  function gerar(info,fim){
     try{
       var A=window.Android;
       // APK so com shareFile envia um arquivo: junta tudo numa imagem comprida
       var cs=paginas(info,(A&&typeof A.shareFile==='function'&&typeof A.shareFiles!=='function')?16000:1900);
-      if(cs.some(function(c){ return c.height>16000; })){ aviso('Lista grande demais para imagem. Use Compartilhar PDF.'); return; }
+      if(cs.some(function(c){ return c.height>16000; })){ fim(); aviso('Lista grande demais para imagem. Use Compartilhar PDF.'); return; }
       Promise.all(cs.map(function(c){ return new Promise(function(ok,erro){ c.toBlob(function(b){ b?ok(b):erro(new Error('jpg')); },'image/jpeg',0.92); }); }))
-        .then(function(bs){ enviar(bs,bs.map(function(_,i){ return 'reposicion'+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg'); })
-        .catch(function(e){ console.error(e); aviso('Não foi possível gerar as imagens.'); });
-    }catch(e){ console.error(e); aviso('Não foi possível gerar as imagens.'); }
+        .then(function(bs){ enviar(bs,bs.map(function(_,i){ return 'reposicion'+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg'); fim(1500); })
+        .catch(function(e){ fim(); console.error(e); aviso('Não foi possível gerar as imagens.'); });
+    }catch(e){ fim(); console.error(e); aviso('Não foi possível gerar as imagens.'); }
   }
   function pdf(doc,nome){
     function ir(n){ try{ enviar([doc.output('blob')],[/\.pdf$/i.test(n)?n:n+'.pdf'],'application/pdf'); }catch(e){ console.error(e); aviso('Não foi possível gerar o PDF.'); } }
@@ -27741,5 +27757,25 @@ window.estoqOrigemImagem=function(reg,linhas){
     botao('Cancelar',false);
     m.onclick=function(e){ if(e.target===m) m.remove(); };
     m.appendChild(cx); document.body.appendChild(m);
+  };
+})();
+
+/* ===== [1101] JS: imagem-sem-espera | MARCADOR: Geral-utilitarios ===== */
+// No WebView do Android o toBlob espera o aparelho ficar "ocioso" e pode levar varios segundos.
+// Aqui a imagem e convertida na hora (vale para todos os modulos).
+(function(){
+  var P=window.HTMLCanvasElement&&HTMLCanvasElement.prototype;
+  if(!P||!P.toBlob) return;
+  var original=P.toBlob;
+  P.toBlob=function(cb,tipo,qualidade){
+    var blob;
+    try{
+      var u=this.toDataURL(tipo,qualidade), v=u.indexOf(',');
+      if(v<0||u.length<8) return original.call(this,cb,tipo,qualidade);
+      var bin=atob(u.slice(v+1)), a=new Uint8Array(bin.length), i;
+      for(i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+      blob=new Blob([a],{type:u.slice(5,u.indexOf(';'))});
+    }catch(e){ return original.call(this,cb,tipo,qualidade); }
+    setTimeout(function(){ cb(blob); },0);
   };
 })();
