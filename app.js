@@ -15717,6 +15717,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     c2.fillStyle=g; c2.fillRect(0,0,W,H); c2.drawImage(T,0,0,W,H,0,0,W,H);
     return C;
   }
+  var geracao=0, urls=[];
   window.repoShareGerar=function(){
     var m={}, ok=[], pular=0; S().base().forEach(function(e){ m[e.it.cod]=e; });
     Object.keys(sel).forEach(function(c){
@@ -15726,15 +15727,37 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     if(!ok.length){ aviso(nSel()?'Os produtos marcados não têm saldo nesta loja.':'Marque pelo menos um produto.'); return; }
     ok.sort(function(a,b){ return (a.s.t||0)-(b.s.t||0); });
     var L=S().lojas(), tit=ljSel.length?ljSel.map(function(i){ return nomeLoja(L[i]); }).join(' + '):'Todas as lojas', data=new Date().toLocaleDateString('pt-BR');
+    var vez=++geracao, prev=$('repoShPrev'), box=$('repoShPgs'), semObs=false;
+    function vivo(){ return vez===geracao&&prev.classList.contains('active'); }
+    function soltar(){ urls.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(_){} }); urls=[]; }
+    function falhou(e){ console.error(e); if(!vivo()) return; repoSharePrevFechar(); aviso('Não consegui gerar a imagem.'); }
+    // abre a janela na hora, antes de qualquer trabalho pesado
+    soltar(); pgs=[];
+    box.innerHTML='<div class="sh-info" style="text-align:center;padding:40px 0;">⏳ Gerando imagem…</div>';
+    $('repoShPrevTit').textContent='Gerando…';
+    prev.classList.add('active'); bloq();
     function montar(){
-    var hint=$('repoShPrev').querySelector('.sh-info'); if(hint) hint.textContent='Toque em Baixar imagem para salvar em JPG.';
-    var n=Math.ceil(ok.length/POR_IMG); pgs=[];
-    for(var i=0;i<n;i++) pgs.push(pagina(ok.slice(i*POR_IMG,(i+1)*POR_IMG),i+1,n,tit,data));
-    $('repoShPgs').innerHTML=pgs.map(function(c,i){
-      return '<div class="sh-pg"><img alt="Imagem '+(i+1)+'" src="'+c.toDataURL('image/jpeg',0.92)+'"><div class="sh-pgb"><button type="button" data-a="s" data-i="'+i+'">📤 Compartilhar</button><button type="button" data-a="b" data-i="'+i+'">⬇️ Baixar imagem</button></div></div>';
-    }).join('');
-    $('repoShPrevTit').textContent=(n>1?n+' imagens prontas':'Imagem pronta')+(pular?' ('+pular+' sem saldo, fora)':'');
-    $('repoShPrev').classList.add('active'); bloq();
+      if(!vivo()) return;
+      var hint=prev.querySelector('.sh-info'); if(hint) hint.textContent='Toque em Baixar imagem para salvar em JPG.';
+      var n=Math.ceil(ok.length/POR_IMG), i=0;
+      // uma página por vez, para a tela não travar
+      function prox(){
+        if(!vivo()) return;
+        try{
+          var c=pagina(ok.slice(i*POR_IMG,(i+1)*POR_IMG),i+1,n,tit,data), ix=i; pgs.push(c);
+          c.toBlob(function(bl){
+            if(!vivo()) return;
+            if(!bl){ falhou(new Error('jpg')); return; }
+            var u=URL.createObjectURL(bl); urls.push(u);
+            if(!ix) box.innerHTML='';
+            box.insertAdjacentHTML('beforeend','<div class="sh-pg"><img alt="Imagem '+(ix+1)+'" src="'+u+'"><div class="sh-pgb"><button type="button" data-a="s" data-i="'+ix+'">📤 Compartilhar</button><button type="button" data-a="b" data-i="'+ix+'">⬇️ Baixar imagem</button></div></div>');
+            i++;
+            if(i<n){ $('repoShPrevTit').textContent='Gerando '+(i+1)+' de '+n+'…'; setTimeout(prox,30); }
+            else $('repoShPrevTit').textContent=(n>1?n+' imagens prontas':'Imagem pronta')+(pular?' ('+pular+' sem saldo, fora)':'')+(semObs?' (sem observações)':'');
+          },'image/jpeg',0.88);
+        }catch(e){ falhou(e); }
+      }
+      setTimeout(prox,60);
     }
     function carregarFotos(){
       var cnt=0;
@@ -15751,7 +15774,11 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     }
     var lojaObs=(lj>=0)?[L[lj]]:L.filter(function(c){ return !ljSel.length||ljSel.indexOf(L.indexOf(c))>=0; });
     if(typeof window.__obsProdCompartilhar==='function'){
-      window.__obsProdCompartilhar(lojaObs,ok.map(function(o){return o.e.it.cod;})).then(function(regs){
+      Promise.race([
+        window.__obsProdCompartilhar(lojaObs,ok.map(function(o){return o.e.it.cod;})),
+        new Promise(function(r){ setTimeout(function(){ r(null); },4000); })
+      ]).then(function(regs){
+        if(!regs){ semObs=true; regs=[]; }
         regs.forEach(function(r){ var alvo=ok.find(function(o){return String(o.e.it.cod)===String(r.cod);}); if(!alvo) return;
           var prefix=lojaObs.length>1?'['+nomeLoja(r.loja)+'] ':'';
           alvo.obsTexto=(alvo.obsTexto?alvo.obsTexto+' | ':'')+prefix+String(r.texto||'').trim();
