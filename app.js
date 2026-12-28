@@ -27636,8 +27636,8 @@ window.estoqOrigemImagem=function(reg,linhas){
       else txt('EstoQ',W/2,110,fonte(60,800),'#0d2a66','center');
       txt('REPOSICIÓN DE MERCADERÍAS',W/2,194,fonte(46,800),'#14254a','center');
       ret(M,218,W-2*M,4,'#22a06b');
-      txt('Mercaderías a enviar',M,278,fonte(36,800),'#0d2a66');
-      if(pags.length>1) txt('Página '+(k+1)+' de '+pags.length,M,320,fonte(21),'#6b7c97');
+      txt('Mercaderías a enviar',M,350,fonte(36,800),'#0d2a66');
+      if(pags.length>1) txt('Página '+(k+1)+' de '+pags.length,M,270,fonte(21),'#6b7c97');
       var dy=270;
       [us?'Generado por: '+us:'', stock?'Stock actualizado: '+stock:'', 'Generado el: '+quando].forEach(function(t){
         if(!t) return; txt(t,W-M,dy,fonte(21,dy===270?700:400),'#17315f','right'); dy+=34;
