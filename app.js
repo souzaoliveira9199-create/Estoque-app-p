@@ -14568,6 +14568,8 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var ci={}; sel.forEach(function(k,i){ ci[3+i]=1; });
     var cs={}; cs[2]={cellWidth:'auto'}; cs[3+sel.length]={halign:'center',fontStyle:'bold',textColor:[16,128,80]};
     sel.forEach(function(k,i){ cs[3+i]={halign:'center'}; });
+    doc.__img={titulo:'Comparativo de stock',blocos:[{sub:'Origen: '+nomes[0]+'  ->  Destino: '+nomes.slice(1).join(', '),head:['Cód.','Producto'].concat(nomes,['Enviar']),
+      linhas:linhas.map(function(l){ return [l[0],l[2]+(l[1]&&l[1]!=='-'?' (REF '+l[1]+')':'')].concat(l.slice(3)); })}]};
     doc.autoTable({
       startY:42, head:[cab], body:linhas, theme:'grid',
       styles:{fontSize:9,cellPadding:2.4,lineColor:[200,208,220],lineWidth:0.2,textColor:[30,35,45],valign:'middle'},
@@ -15297,6 +15299,8 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
       y=doc.lastAutoTable.finalY+12;
     });
     var nome='reposicao_'+Date.now()+'.pdf';
+    doc.__img={titulo:'Mercaderías a enviar',blocos:gs.map(function(g){ return {sub:'De: '+nomeLoja(g.origem)+'  ->  Para: '+nomeLoja(g.destino),head:['Cód.','Producto','Cant.'],
+      linhas:g.itens.map(function(i,idx){ var t=pfx(g,idx)+i.nome+(i.ref?' (REF '+i.ref+')':''); (i.ch||[]).forEach(function(c){ t+='\nChasis '+c.chassi+(c.cor?' / '+c.cor:'')+(c.placa?' / '+c.placa:''); }); return [String(i.cod),t,String(i.qtd)]; })}; })};
     if(typeof repoBaixarPdf==='function') repoBaixarPdf(doc,nome); else doc.save(nome);
   };
   barra();
@@ -27551,5 +27555,125 @@ window.estoqOrigemImagem=function(reg,linhas){
     x.fillText(t,c.width-h*0.4,h/2,c.width-h*0.8);
     x.drawImage(img,0,h);
     return c;
+  };
+})();
+
+/* ===== [1100] JS: reposicao-compartilhar | MARCADOR: reposicao-compartilhar ===== */
+// Depois de montar o PDF da Reposicao: baixar, compartilhar PDF ou compartilhar imagens.
+(function(){
+  if(typeof window.repoBaixarPdf!=='function') return;
+  var baixarPdf=window.repoBaixarPdf;
+  function aviso(m){ if(typeof window.mostrarAlertaApp==='function') window.mostrarAlertaApp(m,'⚠️'); else alert(m); }
+  function paraBase64(blob){ return new Promise(function(ok,erro){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(',')[1]); }; r.onerror=erro; r.readAsDataURL(blob); }); }
+  function enviar(blobs,nomes,tipo){
+    var A=window.Android, files=blobs.map(function(b,i){ return new File([b],nomes[i],{type:tipo}); });
+    function falhou(e){ if(e&&e.name==='AbortError') return; console.error(e); aviso('Não foi possível compartilhar. Use Baixar PDF.'); }
+    if(A&&(files.length===1?typeof A.shareFile==='function':typeof A.shareFiles==='function')){
+      Promise.all(blobs.map(paraBase64)).then(function(d){
+        if(d.length===1) A.shareFile(d[0],nomes[0],tipo);
+        else A.shareFiles(JSON.stringify(d.map(function(x,i){ return {nome:nomes[i],base64:x}; })),tipo);
+      }).catch(falhou); return;
+    }
+    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:files}))) navigator.share({files:files}).catch(falhou);
+    else falhou(new Error('sem compartilhar'));
+  }
+  // Imagens em preto e branco, textos em espanhol
+  function paginas(info){
+    var W=1080, M=36, LH=34, A=window.Android;
+    // APK so com shareFile envia um arquivo: junta tudo numa imagem comprida
+    var max=(A&&typeof A.shareFile==='function'&&typeof A.shareFiles!=='function')?16000:1900;
+    var med=document.createElement('canvas').getContext('2d');
+    function fonte(x,n,b){ x.font=(b?'bold ':'')+n+'px Arial'; }
+    function quebrar(t,larg){
+      var out=[];
+      String(t).split('\n').forEach(function(par){
+        var l='';
+        par.split(' ').forEach(function(p){
+          var t2=l?l+' '+p:p;
+          if(med.measureText(t2).width<=larg){ l=t2; return; }
+          if(l) out.push(l);
+          l=p; while(l.length>1&&med.measureText(l).width>larg){ var n=l.length-1; while(n>1&&med.measureText(l.slice(0,n)).width>larg) n--; out.push(l.slice(0,n)); l=l.slice(n); }
+        });
+        out.push(l);
+      });
+      return out;
+    }
+    var pags=[], ops=[], y=0;
+    function nova(){ ops=[]; pags.push({ops:ops}); y=130; }
+    function fim(){ pags[pags.length-1].h=y+M; }
+    nova();
+    info.blocos.forEach(function(b){
+      var n=b.head.length, num=n-2, wc=130, wn=Math.min(130,Math.floor(460/num)), wp=W-2*M-wc-wn*num;
+      var cols=[wc,wp]; for(var i=0;i<num;i++) cols.push(wn);
+      function linha(cel,neg,tam){
+        fonte(med,tam,neg);
+        var ls=cel.map(function(t,i){ return quebrar(t,cols[i]-16); });
+        var h=Math.max.apply(null,ls.map(function(l){ return l.length; }))*LH+16;
+        return {ls:ls,h:h,neg:neg,tam:tam,cols:cols};
+      }
+      var cab=linha(b.head,true,22);
+      fonte(med,28,true); var sub=quebrar(b.sub,W-2*M);
+      function abrir(){ ops.push({y:y,sub:sub}); y+=sub.length*LH+10; cab.y=y; ops.push(Object.assign({},cab)); y+=cab.h; }
+      var primeiro=true;
+      b.linhas.forEach(function(c){
+        var r=linha(c,false,25);
+        var extra=primeiro?sub.length*LH+10+cab.h:0;
+        if(y+extra+r.h+M>max&&y>130){ fim(); nova(); primeiro=true; }
+        if(primeiro){ abrir(); primeiro=false; }
+        r.y=y; ops.push(r); y+=r.h;
+      });
+      y+=28;
+    });
+    fim();
+    var data=new Date().toLocaleString('es-PY');
+    return pags.map(function(p,k){
+      var c=document.createElement('canvas'); c.width=W; c.height=p.h;
+      var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,p.h); x.fillStyle='#000'; x.strokeStyle='#000'; x.lineWidth=1.5; x.textBaseline='top';
+      fonte(x,40,true); x.fillText(info.titulo,M,34);
+      fonte(x,22,false); x.fillText(data+(pags.length>1?'  ·  Página '+(k+1)+' de '+pags.length:''),M,88);
+      p.ops.forEach(function(o){
+        if(o.sub){ fonte(x,28,true); o.sub.forEach(function(t,i){ x.fillText(t,M,o.y+i*LH); }); return; }
+        var px=M; fonte(x,o.tam,o.neg);
+        o.ls.forEach(function(ls,i){
+          x.strokeRect(px,o.y,o.cols[i],o.h);
+          ls.forEach(function(t,j){ x.fillText(t,px+8,o.y+10+j*LH); });
+          px+=o.cols[i];
+        });
+      });
+      return c;
+    });
+  }
+  function imagens(info){
+    try{
+      var cs=paginas(info);
+      if(cs.some(function(c){ return c.height>16000; })){ aviso('Lista grande demais para imagem. Use Compartilhar PDF.'); return; }
+      Promise.all(cs.map(function(c){ return new Promise(function(ok,erro){ c.toBlob(function(b){ b?ok(b):erro(new Error('jpg')); },'image/jpeg',0.92); }); }))
+        .then(function(bs){ enviar(bs,bs.map(function(_,i){ return 'reposicion'+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg'); })
+        .catch(function(e){ console.error(e); aviso('Não foi possível gerar as imagens.'); });
+    }catch(e){ console.error(e); aviso('Não foi possível gerar as imagens.'); }
+  }
+  function pdf(doc,nome){
+    function ir(n){ try{ enviar([doc.output('blob')],[/\.pdf$/i.test(n)?n:n+'.pdf'],'application/pdf'); }catch(e){ console.error(e); aviso('Não foi possível gerar o PDF.'); } }
+    if(typeof window.estoqPedirNome==='function') window.estoqPedirNome(nome,{titulo:'Compartilhar PDF',botao:'Compartilhar'},ir);
+    else ir(nome);
+  }
+  window.repoBaixarPdf=function(doc,nome){
+    if(!doc.__img) return baixarPdf(doc,nome);
+    var m=document.createElement('div');
+    m.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;';
+    var cx=document.createElement('div');
+    cx.style.cssText='background:var(--card-bg);color:var(--text-color);border-radius:24px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.35);';
+    cx.innerHTML='<div style="font-size:1.05rem;font-weight:800;text-align:center;">Reposição</div>';
+    function botao(txt,azul,acao){
+      var b=document.createElement('button'); b.type='button'; b.textContent=txt;
+      b.style.cssText='width:100%;padding:14px;border-radius:14px;font-size:.95rem;font-weight:800;cursor:pointer;margin-top:10px;border:1px solid var(--input-border);'+(azul?'background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;':'background:var(--card-bg);color:var(--text-color);');
+      b.onclick=function(){ m.remove(); if(acao) acao(); }; cx.appendChild(b);
+    }
+    botao('📤 Compartilhar PDF',true,function(){ pdf(doc,nome); });
+    botao('🖼️ Compartilhar imagens',true,function(){ imagens(doc.__img); });
+    botao('⬇️ Baixar PDF',false,function(){ baixarPdf(doc,nome); });
+    botao('Cancelar',false);
+    m.onclick=function(e){ if(e.target===m) m.remove(); };
+    m.appendChild(cx); document.body.appendChild(m);
   };
 })();
