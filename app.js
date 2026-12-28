@@ -14226,6 +14226,7 @@ function gedRecarregar(){
   var ren=c.renomes||{}, ic=c.icones||{}, cri=Array.isArray(c.criados)?c.criados:[], out=[];
   GED_BASE.forEach(function(g,i){
     if(i===GED_BASE.length-1){ cri.forEach(function(x){ out.push([ren[x.id]||x.nome,ic[x.id]||x.icone||'📁',/$^/,x.id]); }); }
+    if(g[0]!=='Outros'&&g[0]!=='Motos'&&(c.excluidos||[]).indexOf(g[0])>=0) return;
     out.push([ren[g[0]]||g[0],ic[g[0]]||g[1],g[2],g[0]]);
   });
   GRUPOS_APP.length=0; out.forEach(function(g){ GRUPOS_APP.push(g); });
@@ -25101,7 +25102,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
 
   /* ---------- grupos online: o administrador publica, as contas aprovadas atualizam ---------- */
   var TG='estoq_grupos_online', VER='estoq_grupos_online_ver', ON={admin:false, msg:'', ocupado:false};
-  var CAMPOS=['criados','renomes','icones','atrib','subs','subAtrib','ult','ultGeral'];
+  var CAMPOS=['excluidos','criados','renomes','icones','atrib','subs','subAtrib','ult','ultGeral'];
   function barraOnline(){
     var h=ON.admin?'<div class="ed-topo"><span></span><button type="button" class="ed-novo" data-a="g-publicar"'+(ON.ocupado?' disabled':'')+'>⬆ Publicar para todos</button></div>':'';
     return h+(ON.msg?'<p class="ed-sub" style="margin:4px 0 10px">'+esc(ON.msg)+'</p>':'');
@@ -25182,12 +25183,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     if(totN) h+='<button type="button" class="ed-aviso" data-a="novos">🆕 '+totN+(totN===1?' produto novo':' produtos novos')+' nesta loja — ver onde ficaram ›</button>';
     var linha=function(x,fora){
       var n=cont[x[3]]||0, custom=String(x[3]).indexOf('c_')===0;
-      return '<div class="ed-grp'+(fora?' fora':'')+'"><button type="button" class="ed-grp-main" data-a="grupo" data-v="'+esc(x[3])+'"><span class="ed-ic">'+x[1]+'</span><b>'+esc(x[0])+'</b><small>'+(fora?n+' fora dos grupos':n)+(contN[x[3]]?' · 🆕 '+contN[x[3]]:'')+'</small></button><button type="button" class="ed-mini" data-a="ren" data-v="'+esc(x[3])+'" aria-label="Renomear">✏️</button>'+(custom?'<button type="button" class="ed-mini" data-a="del" data-v="'+esc(x[3])+'" aria-label="Apagar">🗑️</button>':'')+'</div>';
+      return '<div class="ed-grp'+(fora?' fora':'')+'"><button type="button" class="ed-grp-main" data-a="grupo" data-v="'+esc(x[3])+'"><span class="ed-ic">'+x[1]+'</span><b>'+esc(x[0])+'</b><small>'+(fora?n+' fora dos grupos':n)+(contN[x[3]]?' · 🆕 '+contN[x[3]]:'')+'</small></button><button type="button" class="ed-mini" data-a="ren" data-v="'+esc(x[3])+'" aria-label="Renomear">✏️</button>'+((custom||(x[3]!=='Outros'&&x[3]!=='Motos'))?'<button type="button" class="ed-mini" data-a="del" data-v="'+esc(x[3])+'" aria-label="Apagar">🗑️</button>':'')+'</div>';
     };
     h+='<div id="edGrpLista">';
     if(out&&(cont['Outros']||0)>0) h+=linha(out,true);
     resto.forEach(function(x){ h+=linha(x,false); });
     if(out&&!(cont['Outros']||0)) h+=linha(out,false);
+    if((c.excluidos||[]).length) h+='<button type="button" class="ed-mais" data-a="restaurar">↺ Restaurar grupos apagados ('+c.excluidos.length+')</button>';
     h+='</div><div id="edBuscaRes" style="display:none"></div>';
     el.innerHTML=h; renderBuscaGrupos();
   }
@@ -25348,13 +25350,17 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       });
     }
     if(a==='del'){
-      return dialogoConfirma('Apagar o grupo “'+nomeDe(b.v)+'”? Os produtos que estavam nele voltam ao automático.',function(){
+      return dialogoConfirma('Apagar o grupo “'+nomeDe(b.v)+'”? Os produtos dele vão para outro grupo ou para “Outros”.',function(){
+        if(String(b.v).indexOf('c_')!==0){ c.excluidos=(c.excluidos||[]).concat(b.v); }
+        c.subs.filter(function(x){ return x.g===b.v; }).forEach(function(x){ Object.keys(c.subAtrib).forEach(function(k){ if(c.subAtrib[k]===x.id) delete c.subAtrib[k]; }); });
+        c.subs=c.subs.filter(function(x){ return x.g!==b.v; });
         c.criados=c.criados.filter(function(x){ return x.id!==b.v; }); delete c.renomes[b.v]; if(c.icones) delete c.icones[b.v];
         Object.keys(c.atrib).forEach(function(k){ if(c.atrib[k]===b.v) delete c.atrib[k]; });
         carimbo(c);
         if(salvar(c)) render();
       });
     }
+    if(a==='restaurar'){ c.excluidos=[]; carimbo(c); if(salvar(c)) render(); return; }
     if(a==='multi'){ S.multi=!S.multi; S.sel={}; return renderLista(); }
     if(a==='sel'){
       if(S.sel[b.c]) delete S.sel[b.c]; else S.sel[b.c]=1;
@@ -27219,6 +27225,7 @@ function desenharImagensHistorico(reg,linhas){
     const total=Math.max(1,Math.ceil(linhas.length/POR_PAGINA)), paginas=[];
     const fonte=(t,p)=>(p||400)+' '+t+'px Arial, sans-serif';
     const logo=LOGO_RELATORIO;
+    const origemLinha=window.estoqOrigemImagem?window.estoqOrigemImagem(reg,linhas):'';
     const data=new Date(reg.data||reg.dataInicio||'');
     const quando=isNaN(data)?String(reg.data||reg.dataInicio||''):data.toLocaleDateString('es-PY')+(data.getHours()||data.getMinutes()?' '+data.toLocaleTimeString('es-PY',{hour:'2-digit',minute:'2-digit'}):'');
     for(let p=0;p<total;p++){
@@ -27282,6 +27289,7 @@ function desenharImagensHistorico(reg,linhas){
 
         const infoY=Math.max(y+54,260);
         txt('Responsable del conteo: '+conferente,M,infoY,fonte(21),'#17315f');
+        if(origemLinha) txt(origemLinha,M,infoY+30,fonte(21,700),'#17315f');
         if(quando) txt('Fecha: '+quando,W-M,infoY,fonte(21),'#17315f','right');
         const stockEm=dataStockImagem(reg);
         if(stockEm) txt('Stock actualizado el: '+stockEm,W-M,infoY+30,fonte(21),'#17315f','right');
@@ -27392,4 +27400,81 @@ window.__localPdf=function(reg){
     var nm=(LOJAS_MANTIDAS_APP[c]||{}).nome;
     return '  |  Conferido em: '+(nm?nm+' ('+String(c).replace(/\s+/g,'')+')':c);
   }catch(_){ return ''; }
+};
+
+/* ===== [1000] JS: imagem-observacoes | IMAGEM DO HISTORICO COM OBSERVACOES E FOTOS DA CONFERENCIA ===== */
+(function(){
+  var anterior=carregarObservacoesImagemHistorico;
+  var cod=function(v){ return String(v==null?'':v).trim().replace(/^0+/,'').toLowerCase(); };
+  var AVISO='Foto anexada nas Anotações Importantes.';
+  function abrir(src){
+    return new Promise(function(ok){
+      var im=new Image(); im.onload=function(){ok(im);}; im.onerror=function(){ok(null);}; im.src=src;
+    });
+  }
+  carregarObservacoesImagemHistorico=async function(reg){
+    var out=await anterior(reg);
+    try{
+      var novas={};
+      var juntar=function(c,texto,fotos){
+        var k=cod(c); if(!k) return;
+        var o=out[k]||(out[k]={texto:'',fotos:[],imgs:[]});
+        var t=String(texto||'').trim();
+        if(t&&t!==AVISO&&String(o.texto||'').indexOf(t)<0) o.texto=o.texto?o.texto+' · '+t:t;
+        (fotos||[]).filter(Boolean).forEach(function(f){
+          var l=novas[k]||(novas[k]=[]);
+          if((o.fotos||[]).indexOf(f)<0&&l.indexOf(f)<0) l.push(f);
+        });
+      };
+      /* 1) Anotacoes (texto e fotos) feitas na conferencia */
+      var notas=(reg.anotacoesImportantesCards||[]).slice();
+      if(typeof window.obterNotasImportantesConferencia==='function'){
+        var ids={}; notas.forEach(function(n){ids[n.id]=1;});
+        (await window.obterNotasImportantesConferencia(reg.id)).forEach(function(n){ if(!ids[n.id]) notas.push(n); });
+      }
+      notas.forEach(function(n){ if(n) juntar(n.cod,n.texto,n.fotos); });
+      /* 2) Observacao gravada no proprio item */
+      ['itens','moveis','aires','sofas','motos'].forEach(function(lista){
+        (reg[lista]||[]).forEach(function(i){
+          if(!i) return;
+          juntar(i.cod,i.obs);
+          (i.chassis||[]).forEach(function(ch){ if(ch&&ch.obs) juntar(i.cod,ch.obs); });
+        });
+      });
+      await Promise.all(Object.keys(novas).map(async function(k){
+        var imgs=(await Promise.all(novas[k].map(abrir))).filter(Boolean);
+        out[k].imgs=(out[k].imgs||[]).concat(imgs);
+      }));
+    }catch(e){ console.error('Observacoes na imagem:',e); }
+    return out;
+  };
+})();
+
+/* ===== [1001] JS: imagem-proveedor-grupo | LINHA PROVEEDOR OU GRUPO NA IMAGEM DO HISTORICO ===== */
+window.estoqOrigemImagem=function(reg,linhas){
+  try{
+    var k=function(v){ return String(v==null?'':v).trim().replace(/^0+/,'').toLowerCase(); };
+    var ES={'Aires':'Aires acondicionados','Colchões':'Colchones','Sofás':'Sofás','Geladeiras e freezers':'Heladeras y freezers',
+      'Lavadoras e secadoras':'Lavarropas y secarropas','TVs e áudio':'TV y audio','Celulares e informática':'Celulares e informática',
+      'Papelaria':'Papelería','Móveis':'Muebles','Cozinha':'Cocina','Ventiladores e aquecedores':'Ventiladores y calefactores',
+      'Eletroportáteis':'Electrodomésticos pequeños','Capacetes':'Cascos','Bicicletas':'Bicicletas','Motos':'Motos',
+      'Ferramentas e elétrica':'Herramientas y electricidad','Outros':'Otros'};
+    var geral={}, meus={}, enr={};
+    try{ (obterEstoqueGeralSalvo()||[]).forEach(function(i){ if(i) geral[k(i.cod)]=i; }); }catch(_){}
+    try{ enr=(JSON.parse(localStorage.getItem('estoq_enriquecimento_v1')||'{}')||{}).map||{}; }catch(_){}
+    ['itens','moveis','motos','aires','sofas'].forEach(function(n){ (reg[n]||[]).forEach(function(i){ if(i&&!meus[k(i.cod)]) meus[k(i.cod)]=i; }); });
+    var fabs={}, grupos={}, semFab=false;
+    linhas.forEach(function(l){
+      var c=k(l.cod), a=meus[c]||{}, g=geral[c]||{};
+      var f=String(a.fab||g.fab||(enr[String(l.cod).trim()]||{}).f||'').trim();
+      if(f) fabs[f.toUpperCase()]=1; else semFab=true;
+      var it=geral[c]||meus[c];
+      if(it){ var gr=grupoAppDe(it); grupos[ES[gr]||gr]=1; }
+    });
+    var f=Object.keys(fabs);
+    if(f.length===1&&!semFab) return 'Proveedor: '+f[0];
+    var g=Object.keys(grupos);
+    if(!g.length) return '';
+    return 'Grupo: '+g.slice(0,3).join(', ')+(g.length>3?' (+'+(g.length-3)+')':'');
+  }catch(e){ console.error('Proveedor/grupo na imagem:',e); return ''; }
 };
