@@ -14546,6 +14546,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var sel=selOrd.slice();
     var nomes=sel.map(function(k){ return nomeLoja(lojas[k]); });
     var doc=new window.jspdf.jsPDF({orientation:sel.length>3?'landscape':'portrait'});
+    doc.__lugares=[lojas[sel[0]]];
     var W=doc.internal.pageSize.getWidth();
     doc.setTextColor(0, 0, 0); doc.setFont(undefined,'bold'); doc.setFontSize(21);
     doc.text(T('Comparativo de estoque'),14,14);
@@ -15273,6 +15274,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     if(!window.jspdf||!window.jspdf.jsPDF){ if(typeof mostrarAlertaApp==='function') mostrarAlertaApp('Biblioteca de PDF indisponível.','⚠️'); return; }
     var T=function(s){ return (typeof repoTextoPdf==='function')?repoTextoPdf(s):String(s); };
     var doc=new window.jspdf.jsPDF();
+    doc.__lugares=gs.map(function(g){ return g.origem; });
     doc.setFont(undefined,'bold'); doc.setFontSize(20); doc.text(T('Mercadorias a serem enviadas'),14,15);
     doc.setFont(undefined,'normal'); doc.setFontSize(9.5); doc.text(T('Data e hora: '+new Date().toLocaleString('pt-BR')),14,22);
     var y=36;
@@ -15772,7 +15774,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   }
   // PDF 100% ASCII (JPEG em hexadecimal): sobrevive ao download do WebView.
   function pdfDe(i){
-    var c=pgs[i], bin=atob(c.toDataURL('image/jpeg',0.92).split(',')[1]), hx=[], k;
+    var c=window.__canvasComLugar(pgs[i]), bin=atob(c.toDataURL('image/jpeg',0.92).split(',')[1]), hx=[], k;
     for(k=0;k<bin.length;k++){ var h=bin.charCodeAt(k).toString(16); hx.push(h.length<2?'0'+h:h); }
     var hex=hx.join('')+'>', w=c.width, hh=c.height, pw=(w*0.5).toFixed(2), ph=(hh*0.5).toFixed(2);
     var cont='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q', out='%PDF-1.4\n', off=[];
@@ -19442,6 +19444,7 @@ function atualizarBadgeDiferencasHistorico(reg) {
       var oo=idOverride&&histReg&&window.origemDoRegistroApp?window.origemDoRegistroApp(histReg,'history'):lojaAtual();
       var origem=(oo&&oo.nome)?(oo.nome+(oo.cod?' '+oo.cod:'')):(lojaSelecionadaConferenciaNome||'Nao informada');
       var tituloConf=(histReg&&histReg.titulo)||tituloConferenciaAtual||'';
+      if(oo&&oo.cod) doc.__lugares=[oo.cod];
       var porLoja={};
       cods.forEach(function(c){var e=dist[c];Object.keys(e.lojas).forEach(function(lc){var extra='';if(e.chassis){var lst=Object.keys(e.chassis).filter(function(ch){return e.chassis[ch]===lc;}).map(function(ch){var inf=(e.chassisInfo||{})[ch]||{};return ch+(inf.cor?' ('+inf.cor+')':'')+(inf.chapa?' '+inf.chapa:'');});if(lst.length)extra=' - Chassi: '+lst.join(', ');}(porLoja[lc]=porLoja[lc]||[]).push({ref:e.ref,cod:e.cod,nome:e.nome+extra,qtd:e.lojas[lc]});});});
       var y=0;
@@ -20989,7 +20992,7 @@ function gerarExcel(){
 }
 function gerarPdf(){
   if(!pronto())return;
-  try{var doc=window.RelEstoqCore.buildPdf(S.d,window.jspdf.jsPDF,idiomaPdf());entregar(doc.output('blob'),window.RelEstoqCore.nomeArquivo(S.d,'pdf'));}
+  try{window.__regPdfAtual=(HistoricoStore.ler()||[]).filter(function(h){return String(h.id)===String(S.id);})[0]||null;var doc=window.RelEstoqCore.buildPdf(S.d,window.jspdf.jsPDF,idiomaPdf());entregar(doc.output('blob'),window.RelEstoqCore.nomeArquivo(S.d,'pdf'));}
   catch(e){console.error(e);aviso('Não consegui gerar o PDF.','⚠️');}
 }
 function init(){
@@ -21630,6 +21633,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
       var agora=new Date(), dh=agora.toLocaleDateString('pt-BR')+' '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
       var varias=S.lojas.length>1;
+      doc.__lugares=S.lojas.slice();
       doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(0);
       doc.text(t('LISTA DE PRODUTOS - '+nomesLojas().toUpperCase()),14,15);
       doc.setFont('helvetica','normal'); doc.setFontSize(9);
@@ -27390,17 +27394,8 @@ function gerarImagemHistorico(soDif){
 }
 
 ;
-/* Local da conferência nos cabeçalhos de PDF */
-window.__localPdf=function(reg){
-  try{
-    var c=(reg&&reg.loja)||'';
-    ['itens','motos','moveis'].forEach(function(k){ if(!c&&reg&&reg[k]&&reg[k][0]) c=reg[k][0].loja||''; });
-    if(!c) c=lojaSelecionadaConferencia||'';
-    if(!c) return '';
-    var nm=(LOJAS_MANTIDAS_APP[c]||{}).nome;
-    return '  |  Conferido em: '+(nm?nm+' ('+String(c).replace(/\s+/g,'')+')':c);
-  }catch(_){ return ''; }
-};
+/* Local nos PDFs: ver bloco [pdf-lugar] no fim do arquivo */
+window.__localPdf=function(reg){ window.__regPdfAtual=reg||null; return ''; };
 
 /* ===== [1000] JS: imagem-observacoes | IMAGEM DO HISTORICO COM OBSERVACOES E FOTOS DA CONFERENCIA ===== */
 (function(){
@@ -27478,3 +27473,83 @@ window.estoqOrigemImagem=function(reg,linhas){
     return 'Grupo: '+g.slice(0,3).join(', ')+(g.length>3?' (+'+(g.length-3)+')':'');
   }catch(e){ console.error('Proveedor/grupo na imagem:',e); return ''; }
 };
+
+/* ===== [260] JS: pdf-lugar | MARCADOR: PDF local onde foi conferido/impresso ===== */
+(function(){
+  function codigoDe(v){
+    v=String(v||'').trim(); if(!v) return '';
+    if(LOJAS_MANTIDAS_APP[v]) return v;
+    var n=v.toLowerCase();
+    return Object.keys(LOJAS_MANTIDAS_APP).filter(function(k){ return LOJAS_MANTIDAS_APP[k].nome.toLowerCase()===n; })[0]||'';
+  }
+  function texto(lista){
+    var vistos=[];
+    (lista||[]).forEach(function(v){
+      var c=codigoDe(v); if(!c) return;
+      var t=LOJAS_MANTIDAS_APP[c].nome.toUpperCase()+' ('+c.replace(/\s+/g,'')+')';
+      if(vistos.indexOf(t)<0) vistos.push(t);
+    });
+    return vistos.length?'LUGAR: '+vistos.join(', '):'';
+  }
+  function doRegistro(reg){
+    if(!reg) return '';
+    var c=codigoDe(reg.loja);
+    ['itens','motos','moveis','aires','sofas'].forEach(function(k){
+      (Array.isArray(reg[k])?reg[k]:[]).forEach(function(i){ if(!c&&i) c=codigoDe(i.loja); });
+    });
+    // registro salvo no Histórico sem código: descobre pela pasta
+    if(!c&&reg.id&&window.origemDoRegistroApp){ try{ c=codigoDe(window.origemDoRegistroApp(reg,'history').cod); }catch(_){} }
+    return c;
+  }
+  window.__textoLugar=function(lugares){
+    var t=texto(lugares);
+    if(!t){
+      var reg=window.__regPdfAtual, c=doRegistro(reg);
+      if(!c&&!(reg&&reg.id)) c=lojaSelecionadaConferencia;
+      t=texto([c]);
+    }
+    return t||'LUGAR: NO INFORMADO';
+  };
+  function carimbar(doc){
+    if(doc.__carimbado) return; doc.__carimbado=true;
+    var t=window.__textoLugar(doc.__lugares);
+    var mm=(72/25.4)/doc.internal.scaleFactor, total=doc.internal.getNumberOfPages();
+    var atual=doc.internal.getCurrentPageInfo().pageNumber;
+    for(var p=1;p<=total;p++){
+      doc.setPage(p);
+      var W=doc.internal.pageSize.getWidth();
+      doc.setFont('helvetica','bold'); doc.setTextColor(0,0,0);
+      var tam=10; doc.setFontSize(tam);
+      while(tam>6&&doc.getTextWidth(t)>W-16*mm){ tam-=0.5; doc.setFontSize(tam); }
+      doc.text(t,W-8*mm,6*mm,{align:'right'});
+    }
+    doc.setPage(atual);
+    window.__regPdfAtual=null;
+  }
+  // vale para qualquer PDF criado com jsPDF (inclusive os futuros)
+  if(window.jspdf&&window.jspdf.jsPDF){
+    window.jspdf.jsPDF.API.events.push(['initialized',function(){
+      var doc=this;
+      ['save','output'].forEach(function(nome){
+        var orig=doc[nome];
+        if(typeof orig!=='function') return;
+        doc[nome]=function(){ carimbar(doc); return orig.apply(this,arguments); };
+      });
+    }]);
+  }
+  // PDF feito de imagem (Compartilhar produtos): faixa branca no topo com o local
+  window.__canvasComLugar=function(img){
+    var h=Math.round(img.width*0.05), c=document.createElement('canvas');
+    c.width=img.width; c.height=img.height+h;
+    var x=c.getContext('2d');
+    x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    var sel=null;
+    try{ sel=window.__repoSug.lojas(); }catch(_){}
+    var t=window.__textoLugar([lojaSelecionadaConferencia||(sel&&sel.length===1?sel[0]:'')]);
+    x.fillStyle='#000'; x.textAlign='right'; x.textBaseline='middle';
+    x.font='bold '+Math.round(h*0.5)+'px Arial';
+    x.fillText(t,c.width-h*0.4,h/2,c.width-h*0.8);
+    x.drawImage(img,0,h);
+    return c;
+  };
+})();
