@@ -4405,3 +4405,16 @@ html.estoq-status-fora body.is-tablet .container:has(> #screenCheck:not(.hidden)
 
 /* ===== [919] CSS: diferencas-topo-rola | MARCADOR: diferencas topo rola com a tela ===== */
 html body #screenDiferencas .dif-topo{position:relative !important;top:0 !important}
+
+/* ===== [1103] CSS: acesso-permissoes-online | MARCADOR: acesso-permissoes-online ===== */
+#estoqPorta{position:fixed;inset:0;z-index:200500;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg-color);color:var(--text-color);}
+#estoqPorta .pt-box{width:100%;max-width:360px;text-align:center;}
+#estoqPorta b{font-size:2rem;}
+#estoqPorta button{display:block;width:100%;margin-top:12px;padding:14px;border-radius:14px;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font:800 .95rem inherit;font-family:inherit;}
+#estoqPorta button[data-p="entrar"]{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;}
+#estoqAuthOverlay.aberto{z-index:200600;}
+.pm-visto{display:block;}
+.pm-det{margin:-2px 0 10px;padding:8px 12px;border:1px solid var(--input-border);border-radius:12px;text-align:left;}
+.pm-det summary{font-weight:800;cursor:pointer;}
+.pm-det label{display:flex;gap:10px;align-items:center;padding:8px 0;}
+.pm-det input{width:20px;height:20px;}

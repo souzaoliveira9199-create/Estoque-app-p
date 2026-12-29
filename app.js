@@ -25743,12 +25743,13 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
       else if(p.status==='pendente') bt='<button type="button" class="ea-mini ok" data-id="'+esc(p.id)+'" data-st="aprovado">Aprovar</button><button type="button" class="ea-mini no" data-id="'+esc(p.id)+'" data-st="bloqueado">Recusar</button>';
       else if(p.status==='aprovado') bt='<button type="button" class="ea-mini no" data-id="'+esc(p.id)+'" data-st="bloqueado">Bloquear</button>';
       else bt='<button type="button" class="ea-mini ok" data-id="'+esc(p.id)+'" data-st="aprovado">Aprovar</button>';
-      h+='<div class="ea-lin st-'+esc(p.status)+'"><div class="ea-em"><b>'+esc(p.email||'(sem e-mail)')+'</b><small>'+esc(ROT[p.status]||p.status)+' · criada '+esc(fmtData(p.criado_em))+'</small></div><div class="ea-bt">'+bt+'</div></div>';
+      h+='<div class="ea-lin st-'+esc(p.status)+'" data-conta="'+esc(p.id)+'"><div class="ea-em"><b>'+esc(p.email||'(sem e-mail)')+'</b><small>'+esc(ROT[p.status]||p.status)+' · criada '+esc(fmtData(p.criado_em))+'</small></div><div class="ea-bt">'+bt+'</div></div>';
     });
     h+='<button type="button" class="ea-btn" data-envio="grupos">Publicar grupos para todos</button>';
     h+='<button type="button" class="ea-btn" data-envio="estoque">Enviar estoque para todos</button>';
     h+='<button type="button" class="ea-btn" data-a="adm-atualizar"'+(admOcupado?' disabled':'')+'>Atualizar lista</button>';
     b.innerHTML=h;
+    if(window.__acessoPainel) window.__acessoPainel(b,lista,admOcupado);
   }
   async function carregarLista(){
     admOcupado=true; renderAdm();
@@ -27011,7 +27012,7 @@ window.estoqPrecoTroca = function (a, b, recalcular) {
     window.estoqSalvarBlob(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'movimientos_stock_'+iso(Date.now())+'.xlsx');
   }
   window.movAbrir=function(){
-    if(!document.documentElement.classList.contains('estoq-admin')) return;
+    if(!document.documentElement.classList.contains('estoq-admin')&&!document.documentElement.classList.contains('perm-movest')) return;
     montarDom(); f={q:'',loja:'',tipo:'',de:'',ate:'',lim:POR}; $('movBusca').value='';
     processar().then(carregar).then(function(){ render(); openModal('movOverlay'); window.bqToggle('movFiltroBtn','movPainel',false); })
       .catch(function(){ mostrarAlertaApp('Não consegui abrir o registro neste aparelho.','⚠️'); });
@@ -27778,4 +27779,136 @@ window.estoqOrigemImagem=function(reg,linhas){
     }catch(e){ return original.call(this,cb,tipo,qualidade); }
     setTimeout(function(){ cb(blob); },0);
   };
+})();
+
+/* ===== [1102] JS: acesso-permissoes-online | MARCADOR: acesso-permissoes-online ===== */
+// Login obrigatorio, funcoes ocultas por conta e "online agora" no Painel de administrador.
+(function(){
+  'use strict';
+  var K='estoq_acesso_v1', DIAS=7, ONLINE_MS=150000, ocupado=false, ultimo=0, extra={}, extraEm=0, semSql=false;
+  var FUNCOES=[['repo','Reposição'],['estoque','Estoque Geral'],['vendidos','Mais vendidos'],['movest','Movimentação de estoque'],['remanejar','Remanejar parados'],['obsprod','Observações de produto'],['compartilhar','Compartilhar'],['espec','Específicas'],['provedor','Provedor'],['contador','Contador de móveis']];
+  function $(i){ return document.getElementById(i); }
+  function ler(){ try{ return JSON.parse(localStorage.getItem(K)||'null'); }catch(e){ return null; } }
+  function guardar(o){ try{ if(o) localStorage.setItem(K,JSON.stringify(o)); else localStorage.removeItem(K); }catch(e){} }
+  function liberado(c){ return !!(c&&c.status==='aprovado'&&Date.now()-c.em<DIAS*864e5); }
+  function pode(perm,k){ return perm&&typeof perm[k]==='boolean'?perm[k]:k!=='movest'; }
+  function cliente(){ try{ return window.ccOnlineCliente(); }catch(e){ return null; } }
+
+  function aplicar(c){
+    var st=$('estoqPermCss');
+    if(!st){ st=document.createElement('style'); st.id='estoqPermCss'; document.head.appendChild(st); }
+    var css='', forte=':not(#_a):not(#_b):not(#_c)', movest=false;
+    if(c&&!c.admin){
+      css+='[data-hub="editorgrupos"]'+forte+'{display:none !important;}';
+      FUNCOES.forEach(function(f){ if(!pode(c.perm,f[0])) css+='[data-hub="'+f[0]+'"]'+forte+'{display:none !important;}'; });
+      movest=pode(c.perm,'movest');
+      if(movest) css+='html.perm-movest [data-hub="movest"]'+forte+'{display:flex !important;}';
+    }
+    st.textContent=css;
+    document.documentElement.classList.toggle('perm-movest',movest);
+  }
+
+  function porta(texto){
+    var p=$('estoqPorta');
+    if(texto===null){ if(p) p.remove(); return; }
+    if(!p){
+      p=document.createElement('div'); p.id='estoqPorta';
+      p.innerHTML='<div class="pt-box"><b>EstoQ</b><p></p><button type="button" data-p="entrar">Entrar ou criar conta</button><button type="button" data-p="de-novo">Verificar de novo</button></div>';
+      document.body.appendChild(p);
+      p.addEventListener('click',function(e){
+        var a=e.target.getAttribute&&e.target.getAttribute('data-p');
+        if(a==='entrar'&&window.estoqAuthAbrirConta) window.estoqAuthAbrirConta();
+        if(a==='de-novo') verificar();
+      });
+    }
+    p.querySelector('p').textContent=texto;
+  }
+  function fechado(texto){
+    var c=ler();
+    if(liberado(c)){ aplicar(c); porta(null); } else porta(texto);
+  }
+
+  async function perfil(cli,id){
+    var r=await cli.from('estoq_perfis').select('status,admin,permissoes').eq('id',id).maybeSingle();
+    semSql=!!(r.error&&/permissoes|column/i.test(r.error.message||''));
+    if(semSql) r=await cli.from('estoq_perfis').select('status,admin').eq('id',id).maybeSingle();
+    return r;
+  }
+  async function verificar(){
+    if(ocupado) return;
+    ocupado=true; ultimo=Date.now();
+    try{
+      var cli=cliente();
+      if(!cli||!navigator.onLine){ fechado('Conecte o aparelho à internet para entrar.'); return; }
+      var s=await cli.auth.getSession(), u=s.data&&s.data.session&&s.data.session.user;
+      if(!u||u.is_anonymous){
+        if(!s.error){ guardar(null); porta('Para usar o app, entre com a sua conta.'); }
+        else fechado('Não consegui conferir a conta.');
+        return;
+      }
+      var r=await perfil(cli,u.id);
+      if(r.error){ fechado('Não consegui conferir a conta. Verifique a internet.'); return; }
+      var d=r.data||{status:'pendente'};
+      if(d.status!=='aprovado'){
+        guardar(null);
+        porta(d.status==='bloqueado'?'O acesso desta conta foi bloqueado.':'Sua conta está aguardando a aprovação do administrador.');
+        return;
+      }
+      var c={id:u.id,status:'aprovado',admin:!!d.admin,perm:d.permissoes||{},em:Date.now()};
+      guardar(c); aplicar(c); porta(null);
+      if(!semSql) await cli.rpc('estoq_ping');
+    }catch(e){ fechado('Não consegui conferir a conta. Verifique a internet.'); }
+    finally{ ocupado=false; }
+  }
+
+  function quando(ts){
+    var d=new Date(ts), h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return d.toDateString()===new Date().toDateString()?'hoje às '+h:d.toLocaleDateString('pt-BR')+' às '+h;
+  }
+  function pintar(caixa){
+    if(semSql){
+      if(!caixa.querySelector('.pm-aviso')) caixa.insertAdjacentHTML('beforeend','<div class="ea-msg erro pm-aviso">Falta rodar o permissoes.sql no Supabase.</div>');
+      return;
+    }
+    Array.prototype.forEach.call(caixa.querySelectorAll('[data-conta]'),function(lin){
+      var p=extra[lin.getAttribute('data-conta')]; if(!p||lin.querySelector('.pm-visto')) return;
+      var on=p.visto_em&&Date.now()-new Date(p.visto_em).getTime()<ONLINE_MS;
+      lin.querySelector('.ea-em').insertAdjacentHTML('beforeend','<small class="pm-visto">'+(on?'🟢 Online agora':(p.visto_em?'⚪ Visto '+quando(p.visto_em):'⚪ Ainda sem registro'))+'</small>');
+      if(p.admin||p.status!=='aprovado') return;
+      var h='<details class="pm-det" data-alvo="'+p.id+'"><summary>Funções que pode ver</summary>';
+      FUNCOES.forEach(function(f){ h+='<label><input type="checkbox" data-f="'+f[0]+'"'+(pode(p.permissoes,f[0])?' checked':'')+'> '+f[1]+'</label>'; });
+      lin.insertAdjacentHTML('afterend',h+'</details>');
+    });
+  }
+  window.__acessoPainel=function(caixa,lista,carregando){
+    if(carregando){ extraEm=0; return; }
+    if(Date.now()-extraEm<5000){ pintar(caixa); return; }
+    var cli=cliente(); if(!cli||!lista.length) return;
+    cli.from('estoq_perfis').select('id,status,admin,permissoes,visto_em').then(function(r){
+      if(r.error){ semSql=/permissoes|visto_em|column/i.test(r.error.message||''); }
+      else { semSql=false; extra={}; (r.data||[]).forEach(function(p){ extra[p.id]=p; }); extraEm=Date.now(); }
+      pintar(caixa);
+    });
+  };
+  document.addEventListener('change',function(e){
+    var det=e.target.closest&&e.target.closest('.pm-det'); if(!det) return;
+    var id=det.getAttribute('data-alvo'), cx=e.target, perm={};
+    Array.prototype.forEach.call(det.querySelectorAll('input[data-f]'),function(i){ perm[i.getAttribute('data-f')]=i.checked; });
+    function falhou(){ cx.checked=!cx.checked; if(window.mostrarAlertaApp) window.mostrarAlertaApp('Não consegui salvar. Verifique a internet.','⚠️'); }
+    cliente().rpc('estoq_definir_permissoes',{alvo:id,novas:perm}).then(function(r){
+      if(r.error) falhou(); else if(extra[id]) extra[id].permissoes=perm;
+    },falhou);
+  });
+
+  function iniciar(){
+    fechado('Verificando a sua conta…');
+    var cli=cliente();
+    if(cli) cli.auth.onAuthStateChange(function(ev){ if(ev==='SIGNED_OUT'){ guardar(null); porta('Para usar o app, entre com a sua conta.'); } });
+    verificar();
+    // com a porta fechada confere a cada 3 s; liberado, avisa presenca a cada 60 s
+    setInterval(function(){ if(!document.hidden&&Date.now()-ultimo>($('estoqPorta')?2900:59000)) verificar(); },3000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) verificar(); });
+    window.addEventListener('online',verificar);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
 })();
