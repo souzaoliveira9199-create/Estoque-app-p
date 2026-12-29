@@ -24015,7 +24015,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     return (a&&a.matches&&a.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=range]),textarea'))?a:null;
   }
   function achar(c){
-    if(c.closest('#edModal')) return null;               // o editor de grupos já tem ajuste próprio
+    if(c.closest('#edModal,#modalPesquisaEstoque')) return null; // editor de grupos e pesquisa flutuante têm ajuste próprio
     for(var box=c, p=c.parentElement; p&&p!==document.body; box=p, p=p.parentElement){
       if(box!==c&&p.matches(JANELA)&&getComputedStyle(p).position==='fixed') return {fundo:p,box:box};
     }
@@ -27911,4 +27911,28 @@ window.estoqOrigemImagem=function(reg,linhas){
     window.addEventListener('online',verificar);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
+})();
+
+;
+/* ===================== [260] JS: pesquisa-flutuante-teclado-2026-12-29 | Geral-busca | MARCADOR: Pesquisa de estoque flutuante (teclado) ===================== */
+(function(){
+  // Com o teclado aberto, a janela flutuante só diminui a altura para terminar acima dele.
+  var vv=window.visualViewport, base=window.innerHeight, timers=[];
+  function ajustar(){
+    var win=document.getElementById('pesquisaEstoqueWindow'), input=document.getElementById('pesquisaEstoqueInput');
+    if(!win||!input) return;
+    var H=window.innerHeight;
+    if(document.activeElement!==input){ win.style.removeProperty('max-height'); base=H; return; }
+    var fim;
+    if(H<base-80) fim=H;
+    else if(vv&&vv.height<H-80) fim=vv.offsetTop+vv.height;
+    else fim=H*(window.innerWidth>H?0.48:0.55);
+    var k=pesquisaEstoqueZoom();
+    win.style.setProperty('max-height',Math.max(200,Math.round(fim/k-win.offsetTop-8))+'px','important');
+  }
+  function agendar(){ timers.forEach(clearTimeout); timers=[0,150,350,600].map(function(ms){ return setTimeout(ajustar,ms); }); }
+  document.addEventListener('focusin',function(e){ if(e.target.id==='pesquisaEstoqueInput') agendar(); });
+  document.addEventListener('focusout',function(e){ if(e.target.id==='pesquisaEstoqueInput') agendar(); });
+  if(vv) vv.addEventListener('resize',agendar);
+  window.addEventListener('resize',agendar);
 })();
