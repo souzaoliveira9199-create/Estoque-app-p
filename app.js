@@ -27194,7 +27194,11 @@ function linhasImagemHistorico(reg,soDif,obsPorCodigo){
         else if(/SOBRA/.test(t)){st='Sobra'+v;cor='#b45309';}
         else if(/ADICIONADO/.test(t)){st='Agregado';cor='#1d4ed8';}
         const obs=(obsPorCodigo&&obsPorCodigo[normalizarCodigo(i.cod)])||null;
-        return {cod:i.cod||'-',ref:i.ref||'-',nome:i.nome||'-',sis:i.sis??0,fis:st==='Sin contar'?'-':(i.fisico??0),st,cor,
+        // mesma regra do PDF: situacao da diferenca e comentario de resolucao
+        const rd=aplicarResolucaoPDF(reg.id,chaveDifItem(i),t,i.obs?String(i.obs).trim():'');
+        const res=/RESOLVIDO/.test(rd.status)?'Resuelto':(/PENDENTE/.test(rd.status)?'Pendiente':'');
+        const obsDif=String(rd.obs||'').replace(/RESOLVIDO: /g,'Resuelto: ');
+        return {res,obsDif,cod:i.cod||'-',ref:i.ref||'-',nome:i.nome||'-',sis:i.sis??0,fis:st==='Sin contar'?'-':(i.fisico??0),st,cor,
             obsTexto:obs?String(obs.texto||'').trim():'',obsFotos:obs&&Array.isArray(obs.fotos)?obs.fotos.slice():[],obsImgs:obs&&Array.isArray(obs.imgs)?obs.imgs.slice():[]};
     });
     return soDif?linhas.filter(l=>l.st!=='OK'):linhas;
@@ -27254,7 +27258,7 @@ function dataStockImagem(reg){
     }catch(_){ return ''; }
 }
 function desenharImagensHistorico(reg,linhas){
-    const W=1240,M=40,POR_PAGINA=20;
+    const W=1240,M=40,POR_PAGINA=400; // tudo em uma imagem (400 = limite de seguranca do aparelho)
     const cols=[['Código',130],['Referencia',190],['Nombre',470],['Sistema',100],['Físico',100],['Estado',170]];
     const loja=(window.origemDoRegistroApp&&window.origemDoRegistroApp(reg,'history'))||{};
     const especifica=['especifica','provedor'].includes(reg.tipoConferencia)||/^conf_(provedor|especifica)/.test(String(reg.id));
@@ -27280,7 +27284,8 @@ function desenharImagensHistorico(reg,linhas){
         x.font=fonte(19);
         const rows=linhas.slice(p*POR_PAGINA,(p+1)*POR_PAGINA).map(l=>{
             const cel=[l.cod,l.ref,l.nome,l.sis,l.fis,l.st].map((v,i)=>quebrar(v,cols[i][1]-20));
-            const obsLin=l.obsTexto?quebrar('Observación: '+l.obsTexto,W-2*M-28):[];
+            if(l.res) cel[5].push(l.res);
+            const obsLin=[l.obsDif,l.obsTexto].filter(Boolean).flatMap((o,n)=>String(o).split('\n').flatMap((t,k)=>quebrar((k?'':'Observación: ')+t,W-2*M-60)));
             const fotos=(l.obsImgs||[]).filter(im=>im&&im.naturalWidth>0&&im.naturalHeight>0);
             const linhasCel=Math.max(1,...cel.map(a=>a.length));
             const alturaCel=linhasCel*26;
