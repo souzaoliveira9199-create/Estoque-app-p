@@ -15321,8 +15321,8 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function $(i){ return document.getElementById(i); }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
-  try{ localStorage.removeItem(KEY); }catch(e){}
-  function salvar(){}   // seleção só na memória: ao fechar o app, volta limpo
+  try{ var r0=JSON.parse(localStorage.getItem(KEY)||'null'); if(r0&&typeof r0==='object') sel=r0; }catch(e){}
+  function salvar(){ try{ localStorage.setItem(KEY,JSON.stringify(sel)); }catch(e){} }   // fica salvo até tocar em Limpar
   function S(){ return window.__repoSug; }
   function bloq(){ try{ atualizarBloqueioModais(); }catch(_){} }
   function nomeLoja(c){ try{ return S().nome(c); }catch(e){ return String(c); } }
@@ -15754,6 +15754,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
             i++;
             if(i<n){ $('repoShPrevTit').textContent='Gerando '+(i+1)+' de '+n+'…'; setTimeout(prox,30); }
             else $('repoShPrevTit').textContent=(n>1?n+' imagens prontas':'Imagem pronta')+(pular?' ('+pular+' sem saldo, fora)':'')+(semObs?' (sem observações)':'');
+            if(i>=n&&window.__shDepois){ var depois=window.__shDepois; window.__shDepois=null; depois(); }
           },'image/jpeg',0.88);
         }catch(e){ falhou(e); }
       }
@@ -15864,6 +15865,21 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
       } else aviso('Este app não permite compartilhar imagem. Use Baixar imagem.');
     },'image/jpeg',0.92);
   }
+  window.__shInterno={
+    n:nSel,
+    paginas:function(){ return pgs; },
+    itens:function(){
+      var m={}; S().base().forEach(function(e){ m[e.it.cod]=e; });
+      var L=S().lojas();
+      return {
+        lojas:L, filtro:ljSel.slice(), preco:mostrarPreco, nome:nomeLoja, dias:diasDe, usuario:usuario(),
+        lista:Object.keys(sel).map(function(c){ return {e:m[c],s:sel[c]}; })
+          .filter(function(o){ return o.e; })
+          .sort(function(a,b){ return (a.s.t||0)-(b.s.t||0); }),
+        etiqueta:function(p){ return ES[p]||p||''; }
+      };
+    }
+  };
   $('repoShPgs').addEventListener('click',function(ev){
     var b=ev.target.closest('button[data-a]'); if(!b) return;
     var i=Number(b.getAttribute('data-i')); var ac=b.getAttribute('data-a'); if(ac==='s') enviar(i); else if(ac==='b') baixar(i); else if(ac==='p') baixarPdf(i); else if(ac==='c') abrirChrome(i); else baixar(i);
@@ -21768,20 +21784,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       if(!n) $('qrlModalPrevia').classList.remove('on');
     });
     // botões de entrada: aba Conferência e menu de opções
-    var hub=document.getElementById('screenHub'), grid=hub&&hub.querySelector('.hub-grid');
-    if(grid&&!grid.querySelector('[data-hub="qrlista"]')){
-      var b=document.createElement('button'); b.type='button'; b.className='hub-card'; b.setAttribute('data-hub','qrlista');
-      b.innerHTML='<div class="hub-ico"><svg class="n3-ic" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></div><div class="hub-tx"><b>Compartilhar produtos</b><span>Lista de produtos por loja para marcar e imprimir</span></div>';
-      b.addEventListener('click',function(e){ e.stopPropagation(); abrir(); });
-      grid.appendChild(b);
-    }
-    var dd=document.getElementById('dropdownMenu');
-    if(dd&&!dd.querySelector('[data-qrlista]')){
-      var ref=[].slice.call(dd.querySelectorAll('button')).filter(function(x){ return /abrirPesquisaEstoque/.test(x.getAttribute('onclick')||''); })[0];
-      var d=document.createElement('button'); d.type='button'; d.className='menu-item-normal'; d.setAttribute('data-qrlista','1'); d.textContent='⤴ Compartilhar produtos';
-      d.addEventListener('click',function(){ abrir(); });
-      if(ref&&ref.parentNode) ref.parentNode.insertBefore(d,ref.nextSibling); else dd.appendChild(d);
-    }
     // voltou do navegador (busca de imagem) e o app recarregou: reabre onde estava
     try{
       var o=carregar();
@@ -24584,7 +24586,6 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     item(L,'repo','Reposição de mercadorias','Reponha mercadorias faltantes nas lojas');
     item(L,'vendidos','Mais vendidos','Ranking de produtos mais vendidos por ano');
     item(L,'compartilhar','Compartilhar imagens','Gere e compartilhe imagens e informações de produtos');
-    item(L,'qrlista','Compartilhar produtos','Crie e compartilhe listas de produtos específicos');
     item(L,'remanejar','Remanejar parados','Mova de loja em loja e acompanhe até vender');
     item(L,'obsprod','Observações de produto','Acompanhe produtos com detalhe, fotos e data por loja');
     item(L,'editorgrupos','Editor de grupos','Edite os grupos dos produtos e o que fica fora deles');
@@ -27940,4 +27941,106 @@ window.estoqOrigemImagem=function(reg,linhas){
   document.addEventListener('focusout',function(e){ if(e.target.id==='pesquisaEstoqueInput') agendar(); });
   if(vv) vv.addEventListener('resize',agendar);
   window.addEventListener('resize',agendar);
+})();
+
+/* ===== [1103] JS: compartilhar-unificado | MARCADOR: compartilhar-unificado ===== */
+// Botao "Compartilhar" na tela Compartilhar imagens: Imagem ou PDF lista, direto no menu do Android.
+(function(){
+  var rod=document.querySelector('#repoShare .sh-rod'), info=document.getElementById('repoShInfo');
+  if(!rod||!info) return;
+  function aviso(m){ if(typeof mostrarAlertaApp==='function') mostrarAlertaApp(m,'⚠️'); else alert(m); }
+  function H(){ return window.__shInterno; }
+  function base64(blob){ return new Promise(function(ok,erro){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(',')[1]); }; r.onerror=erro; r.readAsDataURL(blob); }); }
+  function enviar(blobs,nomes,tipo){
+    var A=window.Android, files=blobs.map(function(b,i){ return new File([b],nomes[i],{type:tipo}); });
+    function falhou(e){ if(e&&e.name==='AbortError') return; console.error(e); aviso('Não foi possível compartilhar.'); }
+    if(A&&(files.length===1?typeof A.shareFile==='function':typeof A.shareFiles==='function')){
+      Promise.all(blobs.map(base64)).then(function(d){
+        if(d.length===1) A.shareFile(d[0],nomes[0],tipo);
+        else A.shareFiles(JSON.stringify(d.map(function(x,i){ return {nome:nomes[i],base64:x}; })),tipo);
+      }).catch(falhou); return;
+    }
+    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:files}))) navigator.share({files:files}).catch(falhou);
+    else falhou(new Error('sem compartilhar'));
+  }
+  function jpg(c){ return new Promise(function(ok,erro){ c.toBlob(function(b){ b?ok(b):erro(new Error('jpg')); },'image/jpeg',0.92); }); }
+  function mandarImagens(){
+    var cs=H().paginas().slice(), A=window.Android;
+    if(!cs.length) return;
+    // APK que so envia um arquivo: junta as paginas numa imagem comprida
+    if(cs.length>1&&A&&typeof A.shareFile==='function'&&typeof A.shareFiles!=='function'){
+      var alt=cs.reduce(function(n,c){ return n+c.height; },0);
+      if(alt>16000){ aviso('Lista grande demais para uma imagem só. Use o PDF lista ou compartilhe cada imagem abaixo.'); return; }
+      var t=document.createElement('canvas'); t.width=cs[0].width; t.height=alt;
+      var x=t.getContext('2d'), y=0; cs.forEach(function(c){ x.drawImage(c,0,y); y+=c.height; }); cs=[t];
+    }
+    Promise.all(cs.map(jpg)).then(function(bs){
+      enviar(bs,bs.map(function(_,i){ return 'productos'+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg');
+    }).catch(function(e){ console.error(e); aviso('Não consegui gerar a imagem.'); });
+  }
+  function imagem(){
+    window.__shDepois=null;
+    window.repoShareGerar();
+    window.__shDepois=mandarImagens;
+  }
+  // so Latin-1 no PDF (fonte padrao do jsPDF)
+  function tx(v){ return String(v==null?'':v).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').normalize('NFC').replace(/[^\x20-\xFF]/g,' ').replace(/\s+/g,' ').trim(); }
+  function pdf(){
+    if(!window.jspdf||!window.jspdf.jsPDF){ aviso('Biblioteca de PDF indisponível.'); return; }
+    try{
+      var d=H().itens(), L=d.lojas, doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}), y=28, usadas=[];
+      doc.setTextColor(0); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+      doc.text('LISTA DE PRODUCTOS PARADOS EN STOCK',10,14);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9);
+      doc.text(tx('Generado el: '+new Date().toLocaleString('es-PY')+(d.usuario?'   |   Generado por: '+d.usuario:'')),10,21);
+      L.forEach(function(cod,i){
+        if(d.filtro.length&&d.filtro.indexOf(i)<0) return;
+        var itens=d.lista.filter(function(o){ return o.e.qs[i]>0; });
+        if(!itens.length) return;
+        usadas.push(cod);
+        if(y>255){ doc.addPage(); y=15; }
+        doc.setFont('helvetica','bold'); doc.setFontSize(11);
+        doc.text(tx(d.nome(cod).toUpperCase()+'  ('+itens.length+' producto'+(itens.length===1?'':'s')+')'),10,y);
+        var cab=['#','PRODUCTO','CÓD','REF'].concat(d.preco?['PRECIO']:[],['DÍAS SIN VENTA','SALDO']);
+        var corpo=itens.map(function(o,n){
+          var it=o.e.it, dias=d.dias(o.e,i), nome=tx(it.nome), extra=[d.etiqueta(o.s.p),o.s.n].map(tx).filter(Boolean).join(' - ');
+          if(extra) nome+='\n'+extra;
+          return [String(n+1),nome,tx(it.cod),tx(it.ref||'-')].concat(d.preco?[Number(it.preco)>0?'Gs. '+Math.round(it.preco).toLocaleString('es-PY'):'-']:[],[dias==null?'-':String(dias),String(o.e.qs[i])]);
+        });
+        var u=cab.length-1, cs={0:{cellWidth:9,halign:'center'},1:{cellWidth:'auto',fontStyle:'bold'},2:{cellWidth:18,halign:'center'},3:{cellWidth:24,halign:'center'}};
+        if(d.preco) cs[4]={cellWidth:24,halign:'right'};
+        cs[u-1]={cellWidth:18,halign:'center'}; cs[u]={cellWidth:15,halign:'center',fontStyle:'bold'};
+        doc.autoTable({ startY:y+3, head:[cab], body:corpo, theme:'grid',
+          styles:{fontSize:9,textColor:[0,0,0],lineColor:[0,0,0],lineWidth:0.2,cellPadding:2,valign:'middle'},
+          headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold',halign:'center'},
+          alternateRowStyles:{fillColor:[255,255,255]}, columnStyles:cs, margin:{left:10,right:10} });
+        y=doc.lastAutoTable.finalY+10;
+      });
+      if(!usadas.length){ aviso('Os produtos marcados não têm saldo nas lojas escolhidas.'); return; }
+      doc.__lugares=usadas;
+      enviar([doc.output('blob')],['lista_productos_'+new Date().toISOString().slice(0,10)+'.pdf'],'application/pdf');
+    }catch(e){ console.error(e); aviso('Não consegui gerar o PDF.'); }
+  }
+  function escolher(){
+    var m=document.createElement('div');
+    m.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;';
+    var cx=document.createElement('div');
+    cx.style.cssText='background:var(--card-bg);color:var(--text-color);border-radius:24px;padding:20px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.35);';
+    cx.innerHTML='<div style="font-size:1.05rem;font-weight:800;text-align:center;">Compartilhar</div>';
+    function botao(txt,azul,acao){
+      var b=document.createElement('button'); b.type='button'; b.textContent=txt;
+      b.style.cssText='width:100%;padding:14px;border-radius:14px;font-size:.95rem;font-weight:800;cursor:pointer;margin-top:10px;border:1px solid var(--input-border);'+(azul?'background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;':'background:var(--card-bg);color:var(--text-color);');
+      b.onclick=function(){ m.remove(); if(acao) acao(); }; cx.appendChild(b);
+    }
+    botao('🖼️ Imagem',true,imagem);
+    botao('📄 PDF lista',true,pdf);
+    botao('Cancelar',false);
+    m.onclick=function(e){ if(e.target===m) m.remove(); };
+    m.appendChild(cx); document.body.appendChild(m);
+  }
+  var bt=document.createElement('button'); bt.type='button'; bt.className='p'; bt.textContent='📤 Compartilhar'; bt.style.display='none';
+  bt.onclick=escolher; rod.appendChild(bt);
+  function atualizar(){ bt.style.display=(H()&&H().n())?'':'none'; }
+  new MutationObserver(atualizar).observe(info,{childList:true,characterData:true,subtree:true});
+  atualizar();
 })();
