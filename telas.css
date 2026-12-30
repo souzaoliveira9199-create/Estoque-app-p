@@ -4428,3 +4428,19 @@ html #repoShare .sh-barra button.sh-lg{flex:1 1 40%;text-align:left;}
 #repoShare .sh-row{position:relative;padding-bottom:14px;}
 #repoShare .sh-seta{position:absolute;right:6px;bottom:4px;width:30px;height:22px;padding:0;border:1px solid var(--input-border);border-radius:8px;background:transparent;color:var(--text-muted);font-size:.8rem;cursor:pointer;}
 #repoShare .sh-limpar{margin-left:8px;padding:3px 10px;border:1px solid var(--input-border);border-radius:9px;background:transparent;color:var(--text-color);font:inherit;font-weight:800;cursor:pointer;}
+
+/* ===== [1105] CSS: compartilhar-grupos | MARCADOR: compartilhar-unificado ===== */
+#shGrupos{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;}
+#shGrupos .shg-cx{width:100%;max-width:440px;max-height:80vh;display:flex;flex-direction:column;background:var(--card-bg);color:var(--text-color);border-radius:20px;padding:16px;}
+#shGrupos .shg-tit{font-weight:800;font-size:1.05rem;margin-bottom:8px;}
+#shGrupos .shg-lista{flex:1;min-height:0;overflow-y:auto;}
+#shGrupos .shg-g{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--input-border);}
+#shGrupos .shg-g label{flex:1;display:flex;align-items:center;gap:10px;padding:10px 2px;margin:0;cursor:pointer;}
+#shGrupos .shg-g label span{flex:1;}
+#shGrupos .shg-g small{color:var(--text-muted);}
+#shGrupos .shg-g input{width:20px;height:20px;flex:0 0 20px;margin:0;}
+#shGrupos .shg-s{padding-left:28px;}
+#shGrupos .shg-g button{width:38px;height:34px;border:0;background:transparent;color:var(--text-muted);font-size:1rem;cursor:pointer;}
+#shGrupos .shg-rod{display:flex;gap:8px;margin-top:12px;}
+#shGrupos .shg-rod button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--input-border);background:var(--card-bg);color:var(--text-color);font-weight:800;cursor:pointer;}
+#shGrupos .shg-rod button.p{background:var(--primary-blue);border-color:var(--primary-blue);color:#fff;}

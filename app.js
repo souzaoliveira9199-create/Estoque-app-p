@@ -15316,7 +15316,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function diasES(n){ return n+(n===1?' día':' días'); }
   var COR={'Promoção':'#f59e0b','Combo com moto':'#3b82f6','Liquidação':'#ef4444','Destaque na vitrine':'#a855f7'};
   var sel={}, lj=-1, q='', lim=POR, pgs=[];
-  var chave='venda', dir={venda:1,stock:-1,preco:-1}, gsel=[], gruposAberto=false, aberto={};
+  var ativo={venda:1,stock:0,preco:0}, gsel=[], ssel={}, gAbertos={}, aberto={};   // 1 = maior primeiro, -1 = menor, 0 = fora
   var SIGLA={'1 - 1':'SA','9 - 39':'ITK','10 - 43':'SF','19 - 6':'CDE','19 - 50':'DEP CDE','20 - 165':'CD'};
   function sigla(c){ return SIGLA[c]||nomeLoja(c); }
   function grupoDe(e){ try{ return window.__gedApi.de(e.it); }catch(_){ return e.grp||'Outros'; } }
@@ -15349,7 +15349,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function lista(){
     var b=S().base(), nq=norm(q).split(' ').filter(Boolean), bsr=new Map();
     var out=b.filter(function(e){
-      if(gsel.length && gsel.indexOf(grupoDe(e))<0) return false;
+      if(!grupoOk(e)) return false;
       if(ljSel.length && !ljSel.some(function(i){ return e.qs[i]>0; })) return false;
       if(nq.length){ var sc=window.EstoqBusca.pontuar([e.it.ref,e.it.cod,e.it.nome],q); if(sc<0) return false; bsr.set(e,sc); }
       return true;
@@ -15362,24 +15362,75 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     });
     return out;
   }
-  // ordem escolhida (venda, stock ou preco); vale na tela, na imagem e na lista
+  // ordens combinadas: cada criterio marcado da uma posicao; vence a menor soma
   function ordenar(arr,pega){
     pega=pega||function(x){ return x; };
-    function valor(e){
-      if(chave==='preco') return Number(e.it.preco)>0?Number(e.it.preco):null;
+    var ks=['venda','stock','preco'].filter(function(k){ return ativo[k]; });
+    if(!ks.length) return arr;
+    function valor(e,k){
+      if(k==='preco') return Number(e.it.preco)>0?Number(e.it.preco):null;
       var t=0, m=null;
       for(var i=0;i<e.qs.length;i++){
         if(!lojaOk(i)||!(e.qs[i]>0)) continue;
         t+=e.qs[i]; var d=diasDe(e,i); if(d!=null&&(m==null||d>m)) m=d;
       }
-      return chave==='stock'?t:m;
+      return k==='stock'?t:m;
     }
-    var v=new Map(); arr.forEach(function(x){ v.set(x,valor(pega(x))); });
-    return arr.sort(function(a,b){
-      var x=v.get(a), y=v.get(b);
-      if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1;
-      return (y-x)*(chave==='venda'?dir.venda:-dir[chave]);
+    var soma=new Map(); arr.forEach(function(x){ soma.set(x,0); });
+    ks.forEach(function(k){
+      var v=arr.map(function(x){ return {x:x,v:valor(pega(x),k)}; });
+      v.sort(function(a,b){ if(a.v==null&&b.v==null) return 0; if(a.v==null) return 1; if(b.v==null) return -1; return (b.v-a.v)*ativo[k]; });
+      var pos=0; v.forEach(function(o,i){ if(i&&o.v!==v[i-1].v) pos=i; soma.set(o.x,soma.get(o.x)+pos); });
     });
+    return arr.sort(function(a,b){ return soma.get(a)-soma.get(b); });
+  }
+  function subId(e){ var sb=null; try{ sb=subgruposDeItem(e.it); }catch(_){} return sb?sb.id:'sem|'+grupoDe(e); }
+  function grupoOk(e){
+    if(!gsel.length&&!Object.keys(ssel).length) return true;
+    return gsel.indexOf(grupoDe(e))>=0||!!ssel[subId(e)];
+  }
+  // janela de grupos, como no Estoque Geral
+  function abrirGrupos(){
+    var m=document.createElement('div'); m.id='shGrupos';
+    var cx=document.createElement('div'); cx.className='shg-cx';
+    m.appendChild(cx); document.body.appendChild(m);
+    function mudou(){ lim=POR; renderLojas(); renderLista(); desenhar(); }
+    function desenhar(){
+      var gs={};
+      S().base().forEach(function(e){
+        var g=grupoDe(e), o=gs[g]||(gs[g]={n:0,subs:{},soltos:0}), sb=null;
+        try{ sb=subgruposDeItem(e.it); }catch(_){}
+        o.n++;
+        if(sb){ (o.subs[sb.id]=o.subs[sb.id]||{id:sb.id,nome:sb.nome,n:0}).n++; } else o.soltos++;
+      });
+      var topo=cx.querySelector('.shg-lista'), y=topo?topo.scrollTop:0;
+      var h='<div class="shg-tit">Grupos</div><div class="shg-lista">';
+      Object.keys(gs).sort().forEach(function(g){
+        var o=gs[g], subs=Object.keys(o.subs).map(function(k){ return o.subs[k]; }), marc=gsel.indexOf(g)>=0;
+        if(subs.length&&o.soltos) subs.push({id:'sem|'+g,nome:'Sem subgrupo',n:o.soltos});
+        h+='<div class="shg-g"><label><input type="checkbox" data-g="'+esc(g)+'"'+(marc?' checked':'')+'><span>'+esc(g)+'</span><small>'+o.n+'</small></label>'
+          +(subs.length?'<button type="button" data-ab="'+esc(g)+'">'+(gAbertos[g]?'▾':'▸')+'</button>':'')+'</div>';
+        if(subs.length&&gAbertos[g]) subs.forEach(function(x){
+          h+='<div class="shg-g shg-s"><label><input type="checkbox" data-s="'+esc(x.id)+'"'+(marc||ssel[x.id]?' checked':'')+(marc?' disabled':'')+'><span>'+esc(x.nome)+'</span><small>'+x.n+'</small></label></div>';
+        });
+      });
+      cx.innerHTML=h+'</div><div class="shg-rod"><button type="button" data-lim="1">Limpar</button><button type="button" class="p" data-ok="1">Aplicar</button></div>';
+      cx.querySelector('.shg-lista').scrollTop=y;
+    }
+    cx.addEventListener('change',function(ev){
+      var i=ev.target, g=i.getAttribute('data-g'), id=i.getAttribute('data-s');
+      if(g){
+        var p=gsel.indexOf(g); if(p>=0) gsel.splice(p,1);
+        if(i.checked){ gsel.push(g); S().base().forEach(function(e){ if(grupoDe(e)===g) delete ssel[subId(e)]; }); }
+      } else if(id){ if(i.checked) ssel[id]=1; else delete ssel[id]; }
+      mudou();
+    });
+    m.addEventListener('click',function(ev){
+      if(ev.target===m||ev.target.closest('[data-ok]')){ m.remove(); return; }
+      if(ev.target.closest('[data-lim]')){ gsel=[]; ssel={}; mudou(); return; }
+      var a=ev.target.closest('[data-ab]'); if(a){ var k=a.getAttribute('data-ab'); gAbertos[k]=!gAbertos[k]; desenhar(); }
+    });
+    desenhar();
   }
   function saldoTxt(e){
     var L=S().lojas();
@@ -15391,17 +15442,13 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
     var L=S().lojas();
     ljSel=ljSel.filter(function(i){ return i<L.length; }); lj=(ljSel.length===1)?ljSel[0]:-1;
     var nm=!ljSel.length?'Todas as lojas':(ljSel.length===1?nomeLoja(L[ljSel[0]]):ljSel.length+' lojas');
-    function ordBt(k,txt){ var on=chave===k; return '<button type="button" class="'+(on?'on':'')+'" data-o="'+k+'">'+txt+(on?(dir[k]>0&&k!=='venda'?' ↑':(k==='venda'&&dir[k]<0?' ↑':' ↓')):'')+'</button>'; }
+    function ordBt(k,txt){ var v=ativo[k]; return '<button type="button" class="'+(v?'on':'')+'" data-o="'+k+'">'+txt+(v?(v>0?' ↓':' ↑'):'')+'</button>'; }
+    var ng=gsel.length+Object.keys(ssel).length;
     var h='<div class="sh-barra"><button type="button" class="sh-lg'+(ljSel.length?' on':'')+'" data-lg="1">🏬 '+esc(nm)+' '+(lojasAberto?'▴':'▾')+'</button>'
-      +'<button type="button" class="'+(gsel.length?'on':'')+'" data-gr="1">🧩 Grupo'+(gsel.length?' ('+gsel.length+')':'')+' '+(gruposAberto?'▴':'▾')+'</button>'
+      +'<button type="button" class="'+(ng?'on':'')+'" data-gr="1">🧩 Grupo'+(ng?' ('+ng+')':'')+'</button>'
       +'<button type="button" data-eg="1" title="Estoque Geral" aria-label="Estoque Geral">🔍</button>'
       +ordBt('venda','⏱ Venda')+ordBt('stock','📦 Stock')+ordBt('preco','💲 Preço')
       +'<button type="button" class="'+(mostrarPreco?'on':'')+'" data-pr="1">'+(mostrarPreco?'👁️ Preço visível':'🙈 Preço oculto')+'</button></div>';
-    if(gruposAberto){
-      var gs={}; S().base().forEach(function(e){ gs[grupoDe(e)]=1; });
-      h+='<div class="sh-lista-lj sh-grupos"><button type="button" data-g="" class="'+(!gsel.length?'on':'')+'">Todos</button>'
-        +Object.keys(gs).sort().map(function(g){ return '<button type="button" data-g="'+esc(g)+'" class="'+(gsel.indexOf(g)>=0?'on':'')+'">'+esc(g)+'</button>'; }).join('')+'</div>';
-    }
     if(lojasAberto){
       h+='<div class="sh-lista-lj"><button type="button" data-l="-1" class="'+(!ljSel.length?'on':'')+'">Todas</button>';
       L.forEach(function(c,i){ h+='<button type="button" data-l="'+i+'" class="'+(ljSel.indexOf(i)>=0?'on':'')+'">'+esc(nomeLoja(c))+'</button>'; });
@@ -15508,6 +15555,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   window.repoShareFechar=function(){ $('repoShare').classList.remove('active'); bloq(); };
   // Gesto de voltar: fecha primeiro as janelinhas (foto, imagem pronta, carregar dados) e depois a tela.
   window.__shareVoltar=function(){
+    var jg=$('shGrupos'); if(jg){ jg.remove(); return true; }
     var ids=['repoShVer','repoShPrev','repoShDados','repoShare'];
     for(var i=0;i<ids.length;i++){
       var el=$(ids[i]);
@@ -15580,12 +15628,9 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
       if(shLpFired){ shLpFired=false; return; }
       if(ev.target.closest('button[data-eg]')){ if(window.__rkBuscaGeral) window.__rkBuscaGeral(); else if(typeof abrirPesquisaEstoque==='function') abrirPesquisaEstoque(); return; }
       var ob=ev.target.closest('button[data-o]');
-      if(ob){ var k=ob.getAttribute('data-o'); if(chave===k) dir[k]=-dir[k]; else chave=k; lim=POR; renderLojas(); renderLista(); return; }
-      if(ev.target.closest('button[data-gr]')){ gruposAberto=!gruposAberto; lojasAberto=false; renderLojas(); return; }
-      var gb=ev.target.closest('button[data-g]');
-      if(gb){ var g=gb.getAttribute('data-g'), p=gsel.indexOf(g); if(!g) gsel=[]; else if(p>=0) gsel.splice(p,1); else gsel.push(g); lim=POR; renderLojas(); renderLista(); return; }
-      if(ev.target.closest('button[data-pr]')){ mostrarPreco=!mostrarPreco; renderLojas(); renderLista(); return; }
-      if(ev.target.closest('button[data-lg]')){ lojasAberto=!lojasAberto; gruposAberto=false; renderLojas(); return; }
+      if(ob){ var k=ob.getAttribute('data-o'); ativo[k]=ativo[k]===0?1:(ativo[k]===1?-1:0); lim=POR; renderLojas(); renderLista(); return; }
+      if(ev.target.closest('button[data-gr]')){ abrirGrupos(); return; }
+      if(ev.target.closest('button[data-lg]')){ lojasAberto=!lojasAberto; renderLojas(); return; }
       var b=ev.target.closest('button[data-l]'); if(!b) return;
       var i=Number(b.getAttribute('data-l'));
       if(i<0||(ljSel.length===1&&ljSel[0]===i)) ljSel=[]; else ljSel=[i];
@@ -27997,7 +28042,23 @@ window.estoqOrigemImagem=function(reg,linhas){
     else falhou(new Error('sem compartilhar'));
   }
   function jpg(c){ return new Promise(function(ok,erro){ c.toBlob(function(b){ b?ok(b):erro(new Error('jpg')); },'image/jpeg',0.92); }); }
+  function salvar(blob,nome){ var f=window.estoqSalvarBlobDireto||window.estoqSalvarBlob; if(f) f(blob,nome); else aviso('Não foi possível baixar.'); }
+  function pedir(nome,titulo,baixar,compartilhar){
+    if(typeof window.estoqPedirNomeComAcoes==='function') window.estoqPedirNomeComAcoes(nome,{titulo:titulo},baixar,compartilhar);
+    else compartilhar(nome);
+  }
   function mandarImagens(){
+    var hoje=new Date().toISOString().slice(0,10);
+    pedir('productos_parados_'+hoje+'.jpg','Imagem produtos parados',baixarImagens,compartilharImagens);
+  }
+  function baixarImagens(nome){
+    var base=nome.replace(/\.jpg$/i,''), cs=H().paginas().slice();
+    Promise.all(cs.map(jpg)).then(function(bs){
+      bs.forEach(function(b,i){ setTimeout(function(){ salvar(b,base+(bs.length>1?'_'+(i+1):'')+'.jpg'); },i*600); });
+    }).catch(function(e){ console.error(e); aviso('Não consegui gerar a imagem.'); });
+  }
+  function compartilharImagens(nome){
+    var base=nome.replace(/\.jpg$/i,'');
     var cs=H().paginas().slice(), A=window.Android;
     if(!cs.length) return;
     // APK que so envia um arquivo: junta as paginas numa imagem comprida
@@ -28008,7 +28069,7 @@ window.estoqOrigemImagem=function(reg,linhas){
       var x=t.getContext('2d'), y=0; cs.forEach(function(c){ x.drawImage(c,0,y); y+=c.height; }); cs=[t];
     }
     Promise.all(cs.map(jpg)).then(function(bs){
-      enviar(bs,bs.map(function(_,i){ return 'productos'+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg');
+      enviar(bs,bs.map(function(_,i){ return base+(bs.length>1?'_'+(i+1):'')+'.jpg'; }),'image/jpeg');
     }).catch(function(e){ console.error(e); aviso('Não consegui gerar a imagem.'); });
   }
   function imagem(){
@@ -28050,7 +28111,10 @@ window.estoqOrigemImagem=function(reg,linhas){
         headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold',halign:'center'},
         alternateRowStyles:{fillColor:[255,255,255]}, columnStyles:cs, margin:{left:8,right:8} });
       doc.__carimbado=true;
-      enviar([doc.output('blob')],['productos_en_stock_'+new Date().toISOString().slice(0,10)+'.pdf'],'application/pdf');
+      var blob=doc.output('blob');
+      pedir('productos_en_stock_'+new Date().toISOString().slice(0,10)+'.pdf','Lista simples',
+        function(n){ salvar(blob,n); },
+        function(n){ enviar([blob],[n],'application/pdf'); });
     }catch(e){ console.error(e); aviso('Não consegui gerar o PDF.'); }
   }
   function escolher(){
