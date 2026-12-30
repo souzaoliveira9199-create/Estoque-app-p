@@ -4418,3 +4418,13 @@ html body #screenDiferencas .dif-topo{position:relative !important;top:0 !import
 .pm-det summary{font-weight:800;cursor:pointer;}
 .pm-det label{display:flex;gap:10px;align-items:center;padding:8px 0;}
 .pm-det input{width:20px;height:20px;}
+
+
+/* ===== [1104] CSS: compartilhar-filtros | MARCADOR: compartilhar-unificado ===== */
+#repoShare .sh-barra{flex-wrap:wrap;gap:6px;}
+html #repoShare .sh-barra button{flex:0 0 auto;padding:7px 10px;font-size:.72rem;border-radius:11px;}
+html #repoShare .sh-barra button.sh-lg{flex:1 1 40%;text-align:left;}
+#repoShare .sh-grupos{max-height:30vh;overflow-y:auto;}
+#repoShare .sh-row{position:relative;padding-bottom:14px;}
+#repoShare .sh-seta{position:absolute;right:6px;bottom:4px;width:30px;height:22px;padding:0;border:1px solid var(--input-border);border-radius:8px;background:transparent;color:var(--text-muted);font-size:.8rem;cursor:pointer;}
+#repoShare .sh-limpar{margin-left:8px;padding:3px 10px;border:1px solid var(--input-border);border-radius:9px;background:transparent;color:var(--text-color);font:inherit;font-weight:800;cursor:pointer;}
