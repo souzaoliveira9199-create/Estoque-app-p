@@ -15629,6 +15629,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
       if(ev.target.closest('button[data-eg]')){ if(window.__rkBuscaGeral) window.__rkBuscaGeral(); else if(typeof abrirPesquisaEstoque==='function') abrirPesquisaEstoque(); return; }
       var ob=ev.target.closest('button[data-o]');
       if(ob){ var k=ob.getAttribute('data-o'); ativo[k]=ativo[k]===0?1:(ativo[k]===1?-1:0); lim=POR; renderLojas(); renderLista(); return; }
+      if(ev.target.closest('button[data-pr]')){ mostrarPreco=!mostrarPreco; renderLojas(); renderLista(); return; }
       if(ev.target.closest('button[data-gr]')){ abrirGrupos(); return; }
       if(ev.target.closest('button[data-lg]')){ lojasAberto=!lojasAberto; renderLojas(); return; }
       var b=ev.target.closest('button[data-l]'); if(!b) return;
@@ -15871,7 +15872,7 @@ function grupoAppIcone(nome){ for(var i=0;i<GRUPOS_APP.length;i++){ if(GRUPOS_AP
   function ehWebView(){ var u=navigator.userAgent||''; return /; wv\)/.test(u)||/Version\/\d+\.\d+ Chrome/.test(u); }
   function salvarLink(href,nome,revogar){
     fetch(href).then(function(r){return r.blob();}).then(function(b){
-      window.estoqSalvarBlob(b,nome);
+      ((/\.jpg$/i.test(nome)&&window.estoqSalvarBlobDireto)||window.estoqSalvarBlob)(b,nome);
       if(revogar) setTimeout(function(){ try{URL.revokeObjectURL(href);}catch(_){} },4000);
     }).catch(function(){
       var a=document.createElement('a'); a.href=href; a.download=nome; document.body.appendChild(a); a.click();
@@ -24641,7 +24642,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
   var ICONES={
     repo:'<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
     vendidos:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 20h8M10 17h4v3h-4z"/>',
-    compartilhar:'<path d="M4 4h16v16H4zM8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4 17l5-5 4 4 3-3 4 4"/>',
+    compartilhar:'<path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     qrlista:'<path d="M5 8h14l1 13H4zM9 10V6a3 3 0 0 1 6 0v4"/>',
     remanejar:'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
     obsprod:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h5"/>',
@@ -24663,7 +24664,7 @@ window.repoFiltrosFechar=function(){var e=document.getElementById('repoFiltrosSh
     var L=lojas.lastChild, C=conf.lastChild;
     item(L,'repo','Reposição de mercadorias','Reponha mercadorias faltantes nas lojas');
     item(L,'vendidos','Mais vendidos','Ranking de produtos mais vendidos por ano');
-    item(L,'compartilhar','Compartilhar imagens','Gere e compartilhe imagens e informações de produtos');
+    item(L,'compartilhar','Compartilhar produtos','Compartilhe produtos parados no estoque e lista simples de produtos!');
     item(L,'remanejar','Remanejar parados','Mova de loja em loja e acompanhe até vender');
     item(L,'obsprod','Observações de produto','Acompanhe produtos com detalhe, fotos e data por loja');
     item(L,'editorgrupos','Editor de grupos','Edite os grupos dos produtos e o que fica fora deles');
@@ -28075,7 +28076,7 @@ window.estoqOrigemImagem=function(reg,linhas){
   function imagem(){
     window.__shDepois=null;
     window.repoShareGerar();
-    window.__shDepois=mandarImagens;
+    window.__shDepois=null; // abre direto a tela "Imagem pronta", sem pedir nome
   }
   // so Latin-1 no PDF (fonte padrao do jsPDF)
   function tx(v){ return String(v==null?'':v).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').normalize('NFC').replace(/[^\x20-\xFF]/g,' ').replace(/\s+/g,' ').trim(); }
